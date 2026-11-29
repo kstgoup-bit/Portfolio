@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-29 10시 정각] 지피 0930 CR-FIN-P2-R1~R3 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-0930 CR-FIN-P2-R1~R3
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 d4ffb7c)
+BASE: 50ebea1a63db1b8a7ac3ca68218e0f94a4739910 (지피 검토 HEAD)
+HEAD: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088
+REVIEW-SCOPE: git diff 50ebea1 26cacf1 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음.
+UPDATED: 2026-11-29 10시대 KST
+요약: R1 latest 세대 실제 순간 비교(이전 세대 보류·같은 시각 다른 세대/같은 세대 다른 시각·내용 충돌 중단·같은 세대 같은 내용 무변경, Date 셀 정규화), history 세대 전체 일치 시만 완료(불완전 시 변경 없이 중단). R2 설정도 같은 잠금·사전검사·정상 트리거 유지(삭제 없음)·중복 시 중단, history→flush→latest→flush→해제, flush 실패=확정 미확인, 쓰기 경로 latest 서식 변경 제거(설정에서만). R3 latest 고정 영역 A1:L21(밖 자료·수식 중단), 세대·시각·통화·출처·기준일·판단·티커 계약 및 =,+,-,@ 시작 거부, 실제 validateSummary 결합 fixture. 시험 29/29, 전체 2526 중 pass 2522·fail 2(main 동일 재현)·skip 2, 비밀값 0. 새 핀 해시 25e79d59…6fe3(최종 통합에서만).
+지피 지시서 현황: 0930 P2 CHANGES_REQUESTED 처리. Aladdin(GPT-ORDER-20261128-1800) 후순위. 다비 새 문서 없음. 대기: P2 재검토 → P3 DART 식별/캐시 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-29 08시 정각] 지피 0730 P1 APPROVE 기록 → CR-FIN-P2 곡소리 시트 원본 보호 검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2 (GPT-REVIEW-fin-p1-gate-20261129-0730 APPROVE 후 다음 큐)
