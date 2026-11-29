@@ -15,6 +15,13 @@
 //    세대 순서: generatedAt 실제 순간으로 비교 — 이전 세대 재전달은 보류, 같은 시각 다른 세대·같은 세대 다른 시각/내용은 충돌로 중단.
 //    history: 같은 세대 행이 있으면 행 수·시장·티커·순위·원본이 모두 같을 때만 완료로 본다. 불완전·충돌이면 바꾸지 않고 중단(복구 필요).
 //    history 기록 → flush → latest 기록 → flush → 잠금 해제. flush 실패는 '기록 확정 여부 미확인'으로 실패 처리.
+//  · P2-R4~R5(기존 형식만 사용, 새 저널·메타데이터·스키마 없음):
+//    기존 latest는 관리 행 구조(2행부터 연속·시장별 순위 1..n·최대10·값 계약) 또는 '후보 없음' 단독 행이어야 하고,
+//    관리 행이면 같은 세대 history 전체와 정확히 같아야 한다(사람 수정·legacy·근거 없는 행 → 바꾸지 않고 중단, 별도 승인 대상).
+//    history 세대 묶음을 시각으로 정렬해, latest보다 앞선 세대(history만 기록된 미확정 세대)가 있으면
+//    그 세대의 같은 원본 재실행만 latest 복구하고, 다른 세대(과거·미래 모두)는 중단한다. 근거 묶음에 수식·한 세대 여러 시각·
+//    구조 불일치가 있으면 완료로 보지 않는다. 세대·시각을 읽을 수 없는 history 행이 있으면 순서 판단 불가로 중단(과거 행은 고치지 않음).
+//    latest 관리 영역에 셀 메모·병합이 있으면 중단. 글꼴·색 등 다른 사용자 서식은 검사하지 않음(setValues는 바꾸지 않음).
 //  · 한계: 스크립트 잠금은 이 스크립트 실행끼리만 막는다. 사람이 시트를 직접 편집하는 것은 잠금 범위 밖이다.
 //    실제 setValues의 원자성(실패 시 일부만 써질 수 있는지)은 확인하지 않았다 — 실패 후에는 시트를 확인해야 한다.
 // 시험: hasFearSheetWrite 실행 → 로그에 결과 요약. 앞 0 빠진 과거 국내 티커는 hasFearSheetPadKrReport로 개수만 확인(읽기 전용).
@@ -28,6 +35,10 @@ var HAS_FEAR_SHEET_LATEST_ROWS = 1 + 2 * HAS_FEAR_SHEET_LIMIT;   // latest 관�
 var HAS_FEAR_SHEET_TEXT_GROUPS = [[1, 4], [6, 1], [9, 4]];        // 글자 형식 열: A~D, F, I~L (E 순위·G 하락률·H 가격은 숫자)
 var HAS_FEAR_SHEET_SOURCES = ['yahoo-chart-v8-via-gas'];          // 허용 자료출처(그 외는 쓰기 전 보류)
 var HAS_FEAR_SHEET_CURRENCY = { KR: 'KRW', US: 'USD' };
+var HAS_FEAR_SHEET_NONE = '후보 없음(자료가 오래됐거나 부족)';
+var HAS_FEAR_SHEET_GEN_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/;
+var HAS_FEAR_SHEET_AT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+var HAS_FEAR_SHEET_TICK_RE = { KR: /^[0-9][0-9A-Z]{5}$/, US: /^[A-Z][A-Z0-9]*(?:[.\-][A-Z0-9]+)*$/ };
 
 function hasFearSheetRelease_(lock) { try { lock.releaseLock(); } catch (e) { Logger.log('잠금 해제 실패(실행 종료 시 자동 해제): ' + e); } }
 
@@ -93,6 +104,11 @@ function hasFearSheetCheckTab_(sh, name) {
   if (name === 'latest' && sh.getLastRow() > HAS_FEAR_SHEET_LATEST_ROWS) throw Error('fear-sheet-outside-managed-area:latest');
   var f = sh.getRange(1, 1, rowsToCheck, w).getFormulas();
   if (f.some(function (r) { return r.some(function (x) { return x !== ''; }); })) throw Error('fear-sheet-formula-in-managed-area:' + name);
+  if (name === 'latest') {   // 셀 메모·병합은 사람이 남긴 것으로 보고 중단(값 교체로 메모가 엉뚱한 값에 남는 것 방지)
+    var rg = sh.getRange(1, 1, rowsToCheck, w);
+    if (rg.getNotes().some(function (r) { return r.some(function (x) { return x !== ''; }); })) throw Error('fear-sheet-note-in-managed-area:latest');
+    if (rg.getMergedRanges().length) throw Error('fear-sheet-merge-in-managed-area:latest');
+  }
 }
 
 function hasFearSheetLatestFormatOk_(latest) {
@@ -139,7 +155,7 @@ function hasFearSheetNum_(v, field, positive) {
 function hasFearSheetIsDate_(v) { return Object.prototype.toString.call(v) === '[object Date]'; }
 function hasFearSheetInstant_(v) {
   if (hasFearSheetIsDate_(v)) return v.getTime();
-  return typeof v === 'string' && v ? Date.parse(v) : NaN;
+  return typeof v === 'string' && HAS_FEAR_SHEET_AT_RE.test(v) ? Date.parse(v) : NaN;
 }
 // 비교용 정규화(기록시각 A열 제외). 시트가 날짜로 바꾼 셀(Date)은 실제 순간/날짜로 맞춘다.
 function hasFearSheetKey_(r, tz) {
@@ -151,6 +167,27 @@ function hasFearSheetKey_(r, tz) {
   }).join('\u0001');
 }
 function hasFearSheetBlank_(r) { return r.every(function (v) { return v === '' || v == null; }); }
+// 관리 행 구조 검사(읽기 전용). 'rows'(정상 순위 행) | 'none'(후보 없음 단독 행) | null(관리 데이터로 입증 못 함).
+// 허용 타입: A 'yyyy-MM-dd HH:mm' 문자열, B ISO Z 문자열 또는 Date, E 정수 순위, G 유한 숫자, H 양수, J 'yyyy-MM-dd' 문자열 또는 Date. 그 외 문자열.
+function hasFearSheetShape_(rows) {
+  var g = String(rows[0][2]), t = hasFearSheetInstant_(rows[0][1]);
+  if (!HAS_FEAR_SHEET_GEN_RE.test(g) || !isFinite(t)) return null;
+  if (rows.some(function (r) { return String(r[2]) !== g || hasFearSheetInstant_(r[1]) !== t || typeof r[0] !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(r[0]); })) return null;
+  if (rows[0][11] === HAS_FEAR_SHEET_NONE) return rows.length === 1 && rows[0].slice(3, 11).every(function (v) { return v === ''; }) ? 'none' : null;
+  var n = { KR: 0, US: 0 }, phase = 'KR';
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i], m = r[3];
+    if (m !== 'KR' && m !== 'US') return null;
+    if (m === 'KR' && phase === 'US') return null;   // 국내 뒤 미국 순서만
+    phase = m; n[m]++;
+    if (r[4] !== n[m] || n[m] > HAS_FEAR_SHEET_LIMIT) return null;
+    if (typeof r[5] !== 'string' || !HAS_FEAR_SHEET_TICK_RE[m].test(r[5])) return null;
+    if (typeof r[6] !== 'number' || !isFinite(r[6]) || typeof r[7] !== 'number' || !isFinite(r[7]) || r[7] <= 0) return null;
+    if (r[8] !== HAS_FEAR_SHEET_CURRENCY[m] || HAS_FEAR_SHEET_SOURCES.indexOf(r[10]) < 0 || r[11] !== '판단 보류') return null;
+    if (!hasFearSheetIsDate_(r[9]) && !(typeof r[9] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r[9]))) return null;
+  }
+  return 'rows';
+}
 
 function hasFearSheetWrite() {
   var lock = LockService.getScriptLock();
@@ -172,8 +209,8 @@ function hasFearSheetWriteLocked_(now) {
   var pub = hasScreenRead_('PUBLIC');
   if (!pub) { Logger.log('아직 공개된 곡소리 계산이 없음(screen-not-published)'); return { status: 'not-published' }; }
   HASUniverseScreen.validateSummary(pub, now);
-  var gen = hasFearSheetText_(pub.generation, /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/, 'generation');
-  var genAt = hasFearSheetText_(pub.generatedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/, 'generatedAt');
+  var gen = hasFearSheetText_(pub.generation, HAS_FEAR_SHEET_GEN_RE, 'generation');
+  var genAt = hasFearSheetText_(pub.generatedAt, HAS_FEAR_SHEET_AT_RE, 'generatedAt');
   var nt = Date.parse(genAt);
   if (!isFinite(nt)) throw Error('fear-sheet-unsafe-value:generatedAt');
   var ranked = HASUniverseScreen.rank(pub, now).filter(function (r) { return r.scope === 'core'; });
@@ -181,7 +218,7 @@ function hasFearSheetWriteLocked_(now) {
   var rows = [];
   ['KR', 'US'].forEach(function (m) {
     ranked.filter(function (r) { return r.market === m; }).slice(0, HAS_FEAR_SHEET_LIMIT).forEach(function (r, i) {
-      var tick = hasFearSheetText_(r.ticker, m === 'KR' ? /^[0-9][0-9A-Z]{5}$/ : /^[A-Z][A-Z0-9]*(?:[.\-][A-Z0-9]+)*$/, 'ticker');
+      var tick = hasFearSheetText_(r.ticker, HAS_FEAR_SHEET_TICK_RE[m], 'ticker');
       if (r.currency !== HAS_FEAR_SHEET_CURRENCY[m]) throw Error('fear-sheet-unsafe-value:currency');
       if (HAS_FEAR_SHEET_SOURCES.indexOf(r.source) < 0) throw Error('fear-sheet-unsafe-value:source');
       if (r.opinion !== '판단 보류') throw Error('fear-sheet-unsafe-value:opinion');
@@ -190,40 +227,92 @@ function hasFearSheetWriteLocked_(now) {
         r.currency, hasFearSheetText_(r.asOf, /^\d{4}-\d{2}-\d{2}$/, 'asOf'), r.source, r.opinion]);
     });
   });
-  var body = rows.length ? rows : [[stamp, genAt, gen, '', '', '', '', '', '', '', '', '후보 없음(자료가 오래됐거나 부족)']];
+  var body = rows.length ? rows : [[stamp, genAt, gen, '', '', '', '', '', '', '', '', HAS_FEAR_SHEET_NONE]];
   var want = body.map(function (r) { return hasFearSheetKey_(r, tz); });
 
-  // 2) latest 세대 순서(실제 순간 비교, 세대 ID 사전순 비교 없음)
-  var latestSame = false, lr = latest.getLastRow();
-  var cur = lr > 1 ? latest.getRange(2, 1, lr - 1, w).getValues().filter(function (r) { return !hasFearSheetBlank_(r); }) : [];
-  if (cur.length) {
-    var cg = String(cur[0][2]), ct = hasFearSheetInstant_(cur[0][1]);
-    if (!cg || !isFinite(ct) || cur.some(function (r) { return String(r[2]) !== cg || hasFearSheetInstant_(r[1]) !== ct; }))
-      throw Error('fear-sheet-latest-unrecognized (바꾸지 않음 — 확인 필요)');
-    if (cg === gen && ct !== nt) throw Error('fear-sheet-conflict:same-generation-other-time');
-    if (cg !== gen && ct === nt) throw Error('fear-sheet-conflict:same-time-other-generation');
-    if (nt < ct) {
-      Logger.log('이전 세대(' + genAt + ')가 다시 전달돼 보류 — 최신본(' + new Date(ct).toISOString() + ') 유지, 아무것도 쓰지 않음');
-      return { status: 'held', reason: 'older-generation' };
-    }
-    if (cg === gen) {
-      var have = cur.map(function (r) { return hasFearSheetKey_(r, tz); });
-      if (have.join('\n') !== want.join('\n')) throw Error('fear-sheet-conflict:same-generation-other-content');
-      latestSame = true;
-    }
+  // 2) 기존 latest 구조(읽기만): 2행부터 빈 행 없이 이어진 관리 행(정상 순위·시장별 최대10·값 계약) 또는 '후보 없음' 단독 행
+  var lr = latest.getLastRow(), cur = [], gap = false;
+  if (lr > 1) latest.getRange(2, 1, lr - 1, w).getValues().forEach(function (r) {
+    if (hasFearSheetBlank_(r)) { gap = true; return; }
+    if (gap) throw Error('fear-sheet-latest-unrecognized (빈 행 뒤 값 — 바꾸지 않음, 확인 필요)');
+    cur.push(r);
+  });
+  var kind = cur.length ? hasFearSheetShape_(cur) : 'empty';
+  if (!kind) throw Error('fear-sheet-latest-unrecognized (바꾸지 않음 — 확인 필요)');
+  var cg = cur.length ? String(cur[0][2]) : null, ct = cur.length ? hasFearSheetInstant_(cur[0][1]) : -Infinity;
+
+  // 3) history 세대별 묶음(읽기만). 세대·시각을 알 수 없는 행이 있으면 순서를 판단할 수 없어 중단(과거 행은 고치지 않음)
+  var last = hist.getLastRow(), groups = Object.create(null);
+  if (last > 1) {
+    var hr = hist.getRange(2, 1, last - 1, w), hv = hr.getValues(), hf = hr.getFormulas();
+    hv.forEach(function (r, i) {
+      if (hasFearSheetBlank_(r)) return;
+      var t = hasFearSheetInstant_(r[1]);
+      if (r[2] === '' || r[2] == null || !isFinite(t)) throw Error('fear-sheet-history-unrecognized:row' + (i + 2) + ' (바꾸지 않음 — 확인 필요)');
+      var g = String(r[2]), G = groups[g] || (groups[g] = { gen: g, rows: [], times: Object.create(null), nTimes: 0, max: -Infinity, formula: false });
+      G.rows.push(r);
+      if (!G.times[t]) { G.times[t] = true; G.nTimes++; }
+      if (t > G.max) G.max = t;
+      if (hf[i].some(function (x) { return x !== ''; })) G.formula = true;
+    });
+  }
+  function groupKeys(G) {   // 복구·대조 근거로 쓸 묶음: 수식 없음·한 시각·관리 행 구조일 때만 키, 아니면 null
+    if (G.formula) throw Error('fear-sheet-formula-in-history:' + G.gen + ' (바꾸지 않음 — 확인 필요)');
+    if (G.nTimes !== 1 || hasFearSheetShape_(G.rows) !== 'rows') return null;
+    return G.rows.map(function (r) { return hasFearSheetKey_(r, tz); }).join('\n');
+  }
+  var curKeys = cur.map(function (r) { return hasFearSheetKey_(r, tz); }).join('\n');
+
+  // 4) latest가 history로 뒷받침되는지: 관리 행이면 같은 세대 history 전체와 정확히 같아야 함(사람 수정·legacy·근거 없는 행 → 중단)
+  if (kind === 'rows') {
+    var CG = groups[cg], ck = CG ? groupKeys(CG) : null;
+    if (!CG || ck === null || CG.max !== ct || ck !== curKeys)
+      throw Error('fear-sheet-latest-not-backed:' + cg + ' (history와 다름 — 사람 수정·legacy일 수 있어 바꾸지 않음, 확인 필요)');
+  } else if (kind === 'none' && groups[cg]) {
+    throw Error('fear-sheet-latest-not-backed:' + cg + ' (후보 없음인데 history에 같은 세대 — 확인 필요)');
   }
 
-  // 3) history 세대 완전성(행 수·시장·티커·순위·원본 모두 일치해야 완료)
-  var last = hist.getLastRow(), mine = [];
-  if (last > 1) hist.getRange(2, 1, last - 1, w).getValues().forEach(function (r) {
-    if (String(r[2]) === gen) mine.push(hasFearSheetKey_(r, tz));
-    else if (r[2] !== '' && hasFearSheetInstant_(r[1]) === nt) throw Error('fear-sheet-conflict:history-same-time-other-generation');
+  // 5) history만 앞선 미확정 세대(history 기록 뒤 latest 실패·응답 유실): 그 세대의 같은 원본 재실행만 latest 복구, 다른 세대는 중단
+  var top = null, tie = false;
+  Object.keys(groups).forEach(function (g) {
+    var G = groups[g];
+    if (!top || G.max > top.max) { top = G; tie = false; } else if (G.max === top.max) tie = true;
   });
-  var histWant = rows.map(function (r) { return hasFearSheetKey_(r, tz); });
-  var histDone = false;
-  if (mine.length) {
-    if (mine.join('\n') !== histWant.join('\n')) throw Error('fear-sheet-history-incomplete:' + gen + ' (바꾸지 않음 — 복구 필요)');
-    histDone = true;
+  if (top && tie) throw Error('fear-sheet-conflict:history-same-time-other-generation');
+  var pending = top && top.gen !== cg && top.max >= ct ? top : null;
+  if (pending && pending.max === ct) throw Error('fear-sheet-conflict:history-same-time-other-generation');
+  var histWant = rows.map(function (r) { return hasFearSheetKey_(r, tz); }).join('\n');
+  var latestSame = false, histDone = false;
+  if (pending) {
+    if (pending.gen !== gen)
+      throw Error('fear-sheet-pending-generation:' + pending.gen + ' (history에만 있고 latest 미확정 — 다른 세대는 쓰지 않음, 확인 필요)');
+    if (pending.nTimes !== 1 || pending.max !== nt) throw Error('fear-sheet-conflict:same-generation-other-time');
+    if (groupKeys(pending) !== histWant) throw Error('fear-sheet-history-incomplete:' + gen + ' (바꾸지 않음 — 복구 필요)');
+    histDone = true;   // history 완료 확인 → latest만 기록
+  } else {
+    // 6) latest 세대 순서(실제 순간 비교, 세대 ID 사전순 비교 없음)
+    if (cur.length) {
+      if (cg === gen && ct !== nt) throw Error('fear-sheet-conflict:same-generation-other-time');
+      if (cg !== gen && ct === nt) throw Error('fear-sheet-conflict:same-time-other-generation');
+      if (nt < ct) {
+        Logger.log('이전 세대(' + genAt + ')가 다시 전달돼 보류 — 최신본(' + new Date(ct).toISOString() + ') 유지, 아무것도 쓰지 않음');
+        return { status: 'held', reason: 'older-generation' };
+      }
+      if (cg === gen) {
+        if (curKeys !== want.join('\n')) throw Error('fear-sheet-conflict:same-generation-other-content');
+        latestSame = true;
+      }
+    }
+    // 7) history 같은 세대 완전성(행 수·시장·티커·순위·원본 모두 일치해야 완료), 같은 시각 다른 세대는 충돌
+    Object.keys(groups).forEach(function (g) {
+      if (g !== gen && groups[g].times[nt]) throw Error('fear-sheet-conflict:history-same-time-other-generation');
+    });
+    var MG = groups[gen];
+    if (MG) {
+      if (MG.nTimes !== 1 || MG.max !== nt) throw Error('fear-sheet-conflict:same-generation-other-time');
+      if (groupKeys(MG) !== histWant) throw Error('fear-sheet-history-incomplete:' + gen + ' (바꾸지 않음 — 복구 필요)');
+      histDone = true;
+    }
   }
 
   // 4) 쓰기: history → flush → latest → flush
