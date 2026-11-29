@@ -28,6 +28,40 @@ async function getText(fetchFn, url, ua) {
   if (text.length > MAX_BYTES) return { fail: 'sec-response-too-large' };
   return { text };
 }
+// 티커 지도: 같은 티커가 서로 다른 CIK로 나오거나, 대상 티커 행의 CIK가 불량이면 그 티커는 CONFLICT(보류) — 행 순서와 무관.
+const CONFLICT = Symbol('cik-conflict');
+function buildMap(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad-map');
+  const map = new Map();
+  for (const k of Object.keys(raw)) {
+    const r = raw[k];
+    if (!r || typeof r.ticker !== 'string') continue;
+    const t = r.ticker.toUpperCase(), c = cikOf(r.cik_str), prev = map.get(t);
+    if (!c) { map.set(t, CONFLICT); continue; }
+    if (prev === undefined) map.set(t, c); else if (prev !== c) map.set(t, CONFLICT);
+  }
+  return map;
+}
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+// 수집 시점(UTC 날짜) 뒤의 결산일·공시일, 결산 전 공시는 저장하지 않는다(원문 정확성 보증은 아님 — verification은 계속 unverified).
+function datesNotAfter(n, today) {
+  return n.years.every(r => DAY_RE.test(r.end) && r.end <= today && (r.filed === '' || (r.filed >= r.end && r.filed <= today)) &&
+    Object.values(r.sources || {}).every(x => !x || typeof x !== 'object' || x.filed === undefined || x.filed === '' || (typeof x.filed === 'string' && DAY_RE.test(x.filed) && x.filed <= today)));
+}
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+function lastSuccessOf(outDir, t) {
+  try {
+    const rec = JSON.parse(fs.readFileSync(path.join(outDir, t + '.json'), 'utf8'));
+    if (!rec || rec.ticker !== t || typeof rec.fetchedAt !== 'string' || !ISO_RE.test(rec.fetchedAt) || new Date(rec.fetchedAt).toISOString() !== rec.fetchedAt || !F.validNormalized(rec.normalized)) return null;
+    return { fetchedAt: rec.fetchedAt, asOf: rec.normalized.years[0] ? rec.normalized.years[0].end : null };
+  } catch (e) { return null; }
+}
+// 워크플로 커밋 전 검사용(아직 워크플로에 연결하지 않음 — 연결은 순태씨 운영 승인 뒤): 스테이징된 경로가 허용 목록 안인지.
+function checkStagedPaths(paths, tickers) {
+  const allow = new Set(['data/fundamentals/index.json'].concat(tickers.map(t => 'data/fundamentals/' + t + '.json')));
+  const unexpected = paths.filter(p => !allow.has(p));
+  return { ok: unexpected.length === 0, unexpected };
+}
 async function run(opts) {
   const { fetchFn, outDir, tickers, ua, now, sleep, log } = opts;
   const say = log || (() => {}), wait = sleep || sleepReal, stamp = (now || new Date()).toISOString();
@@ -36,11 +70,12 @@ async function run(opts) {
   const items = {}; let halted = null, map = null;
   const m = await getText(fetchFn, MAP_URL, ua);
   if (m.halt) { halted = m.halt; } else if (m.fail) { halted = 'sec-ticker-map-failed'; } else {
-    try { const raw = JSON.parse(m.text); map = {}; for (const k of Object.keys(raw)) { const r = raw[k]; if (r && typeof r.ticker === 'string' && cikOf(r.cik_str)) map[r.ticker.toUpperCase()] = cikOf(r.cik_str); } } catch (e) { halted = 'sec-ticker-map-failed'; }
+    try { map = buildMap(JSON.parse(m.text)); } catch (e) { halted = 'sec-ticker-map-failed'; }
   }
   for (const t of tickers) {
     if (halted) { items[t] = { ok: false, reason: halted, checkedAt: stamp }; continue; }
-    const cik = map && map[t];
+    const cik = map && map.get(t);
+    if (cik === CONFLICT) { items[t] = { ok: false, reason: 'sec-ticker-cik-conflict', checkedAt: stamp }; continue; }
     if (!cik) { items[t] = { ok: false, reason: 'unknown-ticker', checkedAt: stamp }; continue; }
     await wait(GAP_MS);
     let r;
@@ -52,16 +87,23 @@ async function run(opts) {
     const n = F.normalize(raw, { ticker: t });
     if (!F.validNormalized(n) && !(n && n.ok === false)) { items[t] = { ok: false, reason: 'sec-normalize-failed', checkedAt: stamp }; continue; }
     if (n.ok !== true) { items[t] = { ok: false, reason: String(n.reason || 'sec-normalize-failed').slice(0, 40), checkedAt: stamp }; continue; }
+    if (!datesNotAfter(n, stamp.slice(0, 10))) { items[t] = { ok: false, reason: 'sec-date-future', checkedAt: stamp }; continue; }
     const rec = { version: 1, ticker: t, cik, fetchedAt: stamp, source: 'SEC EDGAR companyfacts (https://data.sec.gov/api/xbrl/companyfacts/CIK' + cik.padStart(10, '0') + '.json)', verification: 'unverified', normalized: n };
     const tmp = path.join(outDir, t + '.json.tmp');
     fs.writeFileSync(tmp, JSON.stringify(rec)); fs.renameSync(tmp, path.join(outDir, t + '.json'));
     items[t] = { ok: true, fetchedAt: stamp, asOf: n.years[0] ? n.years[0].end : null };
   }
-  fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ version: 1, updatedAt: stamp, halted: halted, items: items }, null, 1) + '\n');
-  say('done ok=' + Object.values(items).filter(x => x.ok).length + ' failed=' + Object.values(items).filter(x => !x.ok).length + (halted ? ' halted=' + halted : ''));
-  return { ok: !halted, reason: halted, items };
+  // 이번 시도 결과(ok·reason·checkedAt)와 마지막 성공(lastSuccess: 디스크의 기존 성공 파일 기준)을 분리해 적는다.
+  // 화면·사람이 '이번 수집 실패 + 예전 자료 남아 있음'을 '이번에 새로 받음'과 구분할 수 있게 한다.
+  for (const t of tickers) items[t].lastSuccess = lastSuccessOf(outDir, t);
+  const okN = tickers.filter(t => items[t].ok).length, failN = tickers.length - okN;
+  const status = halted ? 'halted' : okN === 0 ? 'all-failed' : failN ? 'partial' : 'complete';
+  const reason = halted || (status === 'all-failed' ? 'sec-all-failed' : null);
+  fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ version: 2, updatedAt: stamp, attemptedAt: stamp, status, halted: halted, verification: 'unverified', items: items }, null, 1) + '\n');
+  say('done ok=' + okN + ' failed=' + failN + ' status=' + status);
+  return { ok: !reason, reason, status, items };
 }
-module.exports = { run, readTickers, GAP_MS };
+module.exports = { run, readTickers, GAP_MS, buildMap, checkStagedPaths };
 if (require.main === module) {
   const root = path.join(__dirname, '..');
   (async () => {
