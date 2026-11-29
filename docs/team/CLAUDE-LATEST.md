@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-29 08시 정각] 지피 0730 P1 APPROVE 기록 → CR-FIN-P2 곡소리 시트 원본 보호 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2 (GPT-REVIEW-fin-p1-gate-20261129-0730 APPROVE 후 다음 큐)
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 a324133)
+BASE: 5af5e2251b8cb6cc0035cb29e16c13707e269b1b (main)
+HEAD: 50ebea1a63db1b8a7ac3ca68218e0f94a4739910
+REVIEW-SCOPE: git diff 5af5e22 50ebea1 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음.
+UPDATED: 2026-11-29 08시대 KST
+요약: 설정/쓰기 분리(쓰기는 생성·탭 추가·트리거·속성 변경 없음), 기존 ID 열기 실패 시 중단(새 시트·ID 덮어쓰기 없음), Sheet1 자동 삭제 제거, 과거 F열 일괄 재기록 제거(읽기 전용 개수 보고), 읽기~마지막 쓰기 전체 잠금, history 전체 세대 멱등, latest는 clearContents 없이 한 번의 setValues로 교체(실패 시 직전본 보존), 머리글 불일치·12열 초과 시 중단, history 먼저·latest 나중. 가짜 Spreadsheet/Lock 시험 13/13. 전체 2510 중 pass 2506·fail 2(BASE 동일)·skip 2, 비밀값 0. fin-wire 핀 갱신 필요(새 해시 b3b7920e…06a7, 최종 통합에서만).
+지피 지시서 현황: 11-29 0730 P1 APPROVE(합성 정적 한정, 병합 승인 아님) 처리. Aladdin(GPT-ORDER-20261128-1800) 후순위. 다비 새 문서 없음. 대기: 이 P2 검토 → P3 DART 식별/캐시 → P4 SEC 자동수집 경계 → fin-wire 최종 → fx-alpha 미검토 → price-verify 재기반 → risk-guard → bench-reason → valuation-v1.
+
 **[11-28 22시 정각] 지피 GPT-REVIEW-fin-p1-gate-20261128-2130 CR-FIN-P1-R4~R5 반영 → 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p1-gate-20261128-2130 CR-FIN-P1-R4~R5
