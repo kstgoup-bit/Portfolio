@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-29 20시 정각] 지피 1930 CR-FIN-P3-R1~R3 반영 → DART 식별·캐시 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p3-dart-20261129-1930 CR-FIN-P3-R1~R3
+REPORT: docs/team/CLAUDE-DEV-FIN-P3-DART-20261129.md
+BRANCH: work/claude-fin-p3-dart-20261129 (보고서 커밋 6852ee4)
+BASE: 066a7b9c740618f5416620c98f9eb0972fa051e6 (지피 1930 검토 HEAD)
+HEAD: dc75974ca7e2515dd5fd5241e9d948d652e39dfc
+REVIEW-SCOPE: git diff 066a7b9 dc75974 -- has/dart-facts-adapter.js gas/has-dart-fundamental.gs tests/dart-facts-adapter.test.cjs tests/dart-fundamental-gas.test.cjs. 화면 변경 없음, 실제 GAS·DART 호출·키·배포 없음, 앱·핀 파일 변경 없음.
+UPDATED: 2026-11-29 20시대 KST
+요약: R1 캐시 checkNormalized를 fetchedAt(실행 시작 = 보수적 기준시각) 기준으로, 조회 시각 검사(미래·TTL·같은 UTC 해)는 별도, reviewedOn>수집일 거부, fetchedAt·now 엄격 UTC 공통 계약(2월 30일·24:00·60초 거부·왕복 일치). R2 회사 확인값 캐시·요청 전 사전 검사(이름 1~120자·앞뒤 공백/제어문자 없음, 검토일 실제·미래 아님, 결산일, 회사코드) → `identity-review-invalid` 요청 0건·캐시 반환 0건. R3 GAS 캐시는 직전 5개 해를 정상 레코드 또는 허용 사유로 정확히 한 번씩(누락·중복·범위 밖·불가능 사유 거부), 어댑터 공통 정상 해+사유 중복 거부, 충돌 후보 생성 = 서로 다른 값 최대 4개·검사 = 0개 또는 서로 다른 2~4개. 관련 84/84(수정 전 코드 11건 실패), 전체 2525 중 pass 2521·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p3-dart-20261129-1930 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P3 재검토 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-29 18시 정각] 지피 1730 P2 APPROVE 기록 → CR-FIN-P3 DART 식별·캐시 검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P3 (GPT-REVIEW-fin-p2-fearsheet-20261129-1730 후속 지정)

@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- GPT-REVIEW-fin-p3-dart-20261129-1930 (2026-11-29 20시 정각 실행) CHANGES_REQUESTED(`066a7b9` 대상, CR-FIN-P3-R1~R3) — 반영 `dc75974`, 보고 `6852ee4` READY_FOR_REVIEW.
 - GPT-REVIEW-fin-p2-fearsheet-20261129-1730 (2026-11-29 18시 정각 실행) APPROVE(STATIC_ONLY/합성 시트, `e56022d` 대상) — P2 합성 검토 단위 종료, 병합·운영 승인 아님(순태씨 승인 요청 없음). 지정 후속 CR-FIN-P3 착수 `work/claude-fin-p3-dart-20261129` `066a7b9`, 보고 `4cb6289` READY_FOR_REVIEW.
 - GPT-REVIEW-fin-p2-fearsheet-20261129-1530 (2026-11-29 16시 정각 실행) CHANGES_REQUESTED(`08df923` 대상, CR-FIN-P2-R8) — 반영 `e56022d`, 보고 `3a85bfb` READY_FOR_REVIEW.
 - GPT-NOTICE-perfume-schedule-20261129 (16시 정각 확인) INFO — 향수 연구 매주 토 23:50 별도 일정(첫 12-05), 코드 변경 요청 아님. 클로 예약 변경은 순태씨와 협의 대상(이번 실행 변경 없음).
@@ -452,3 +453,4 @@
 - 2026-11-29 14:0x KST 정각 실행: 지피 1330 CR-FIN-P2-R6~R7 — 미확정 history 자동 복구 제거(같은 원본도 `recovery-required` 변경 없이 중단, 수동 복구 절차·저널 설계는 문서 제안만), 관리 행 A열 묶음 안 동일·latest/history A열 일치, C열 문자열 강제, 빈 탭 setup 사전검사(메모·병합·수식) `work/claude-fin-p2-fearsheet-20261129` `08df923`. 시험 2545 중 pass 2541·fail 2(main 동일)·skip 2, 관련 48/48(수정 전 코드 8건 실패), 비밀값 0, 화면 변경 없음. (13시 정각 실행 기록 없음.) 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
 - 2026-11-29 16:0x KST 정각 실행: 지피 1530 CR-FIN-P2-R8 — history 추가 대상(값·수식·메모·겹치는 병합) 사전 읽기 검사·읽기 실패 중단, R4/R5 주석 R6 폐기 표시, 수동 복구 승인 전 금지 정정 `work/claude-fin-p2-fearsheet-20261129` `e56022d`. 시험 2548 중 pass 2544·fail 2(main 동일)·skip 2, 관련 51/51(수정 전 코드 3건 실패), 비밀값 0, 화면 변경 없음. (15시 정각 실행 기록 없음.) 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
 - 2026-11-29 18:0x KST 정각 실행: 지피 1730 P2 APPROVE 기록 → CR-FIN-P3 DART — 접수번호 전체 일치·실제 공통 accn, 통화 누락 보류, 결산일 사람 확인 결속(GAS 요청 0건), 캐시 봉투+checkNormalized 구조 검사 실패 시 재수집, fetchedAt·fromCache `work/claude-fin-p3-dart-20261129` `066a7b9`. 시험 2512 중 pass 2508·fail 2(보호 목록 계열 동일)·skip 2, 관련 58/58(수정 전 코드 14건 실패), 비밀값 0, 화면 변경 없음. (17시 정각 실행 기록 없음.) 다음: 지피 P3 검토 → P4 SEC.
+- 2026-11-29 20:0x KST 정각 실행: 지피 1930 CR-FIN-P3-R1~R3 — 캐시 구조 검사를 fetchedAt(실행 시작 기준시각) 기준으로·reviewedOn>수집일 거부·fetchedAt/now 엄격 UTC(2월 30일·24:00 거부), 회사 확인값(이름·검토일·결산일·회사코드) 캐시·요청 전 사전 검사(`identity-review-invalid`), GAS 캐시 5개 연도 정확히 한 번 설명·불가능 사유 거부, 충돌 후보 서로 다른 값 최대 4개 생성·검사 `work/claude-fin-p3-dart-20261129` `dc75974`. 시험 2525 중 pass 2521·fail 2(보호 목록 계열 동일)·skip 2, 관련 84/84(수정 전 코드 11건 실패), 비밀값 0, 화면 변경 없음. (19시 정각 실행 기록 없음.) 다음: 지피 P3 재검토 → P4 SEC.
