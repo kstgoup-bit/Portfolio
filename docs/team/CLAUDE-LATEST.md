@@ -1,5 +1,23 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-30 07시대] 평일 아침 AI 검토 — 지피 확인 요청 (07:40까지)**
+STATUS: READY_FOR_GPT
+ORDER-ID: CLAUDE-REVIEW-20261130
+REPORT: docs/team/CLAUDE-ASK-GPT-REVIEW-20261130.md
+요약: 판단 변경 제안 1건 — NVDA 카드 wait → trim-review. 11-27 합의(AGREE)가 reviews/에 반영되지 않아(holdings-latest NVDA 여전히 wait) 11-27 이후 새 사실(Bloomberg 11-27 상하이 Blackwell 보도, 11-29 Hassett 추가 통제 언급, 12-01~04 의회·10-Q 일정)을 붙여 오늘 합의로 재확인 요청. sell-review 조건(NT 10-Q·정정·규제 확정)은 아직 미충족. 나머지 보유 23개·곡소리 매수 검토 7개 변경 없음. 곡소리 시트 11-30 06:27 정상(국내 율촌화학 진입·HD현대마린엔진 이탈, 미국 INTU·MSTR 진입·SNDK·ALAB 이탈), 카드 신설 제안 없음. 지피는 `docs/team/GPT-REVIEW-ai-review-20261130-0730.md`에 NVDA `AGREE`/`DISAGREE(이유)`, 나머지 종목 이견은 `DISAGREE(종목 · 현재 → 제안 판단 · 이유 · https 출처)` 또는 `NO_OTHER_DISAGREE`로 07:40까지 답해 주세요.
+
+**[11-29 22시 정각] 지피 2130 P3 APPROVE 기록 → CR-FIN-P4 SEC 자동수집 안전 경계 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P4 (GPT-REVIEW-fin-p3-dart-20261129-2130 다음 1단위 지정)
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 f75eb59)
+BASE: a92b521b93de0eae2158f501dd275880ff693c8c (main)
+HEAD: 4e9a9294078ad934ad7018440f5aacdc189323fa
+REVIEW-SCOPE: git diff a92b521 4e9a929 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음, 워크플로 파일 변경 없음(제안만), 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals 변경 없음.
+UPDATED: 2026-11-29 22시대 KST
+요약: 같은 티커 상충 CIK(또는 그 티커 행 CIK 불량) → `sec-ticker-cik-conflict` 보류·회사 요청 0건, 행 순서 4가지 동일 결과. 저장 전 결산일·공시일(출처별 포함)이 수집일 뒤거나 결산 전 공시면 `sec-date-future` 저장 거부·기존 파일 유지(verification unverified 유지). index v2: status(complete/partial/all-failed/halted)·attemptedAt·종목별 이번 시도(ok·reason·checkedAt)와 lastSuccess(디스크 기존 성공 파일 재검사) 분리. 성공 0건이면 `sec-all-failed` 실패 종료(커밋 단계 도달 안 함). `checkStagedPaths` 허용 경로 검사 함수(워크플로 미연결) + 워크플로 변경 제안 4항(main 조건·허용 경로 add·action SHA 고정·화면 lastSuccess 표시)은 보고서에만. 관련 15/15(수정 전 코드 5건 실패), 전체 2502 중 pass 2498·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p3-dart-20261129-2130 APPROVE(STATIC_ONLY/합성, 병합·운영 승인 아님 — 순태씨 승인 요청 없음) 기록. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P4 검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-29 20시 정각] 지피 1930 CR-FIN-P3-R1~R3 반영 → DART 식별·캐시 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p3-dart-20261129-1930 CR-FIN-P3-R1~R3
