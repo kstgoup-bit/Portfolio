@@ -53,12 +53,12 @@ test('P4: 수집일 뒤 결산일·공시일, 결산 전 공시는 저장 안 �
  const d2=tmp(),e2=envMap(MAP,{factsOf:endFuture});const r2=await run({fetchFn:e2.fetchFn,outDir:d2,tickers:['AAA'],ua:UA,now:NOW,sleep:e2.sleep});const n2=F.normalize(endFuture(111),{ticker:'AAA'});
  assert.ok(n2.ok===true&&n2.years[0].end==='2027-12-31','전제: normalize는 미래 결산을 통과시킴');assert.equal(r2.items.AAA.reason,'sec-date-future');assert.equal(fs.existsSync(path.join(d2,'AAA.json')),false);});
 test('P4: index v2 — 이번 시도(ok·reason·checkedAt)와 마지막 성공(lastSuccess) 분리, 상태 complete/partial/all-failed/halted',async()=>{
- const OLD='2026-11-20T21:17:00.000Z';const seed=(d,t)=>{const n=F.normalize(facts({AAA:111,BBB:222,CCC:333}[t]),{ticker:t});fs.writeFileSync(path.join(d,t+'.json'),JSON.stringify({version:1,ticker:t,cik:'1',fetchedAt:OLD,source:'x',verification:'unverified',normalized:n}));};
+ const OLD='2026-11-20T21:17:00.000Z';const seed=(d,t)=>{const c={AAA:111,BBB:222,CCC:333}[t];const n=F.normalize(facts(c),{ticker:t});fs.writeFileSync(path.join(d,t+'.json'),JSON.stringify({version:1,ticker:t,cik:String(c),fetchedAt:OLD,source:'SEC EDGAR companyfacts (https://data.sec.gov/api/xbrl/companyfacts/CIK'+String(c).padStart(10,'0')+'.json)',verification:'unverified',normalized:n}));};
  // partial: BBB 이번 실패 + 예전 성공 파일 → lastSuccess는 예전 시각
  let d=tmp();seed(d,'BBB');let e=envMap(MAP,{status:c=>c===222?500:0});let r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA','BBB','CCC'],ua:UA,now:NOW,sleep:e.sleep});
  let idx=JSON.parse(fs.readFileSync(path.join(d,'index.json'),'utf8'));assert.equal(idx.version,2);assert.equal(idx.status,'partial');assert.equal(r.ok,true);assert.equal(idx.verification,'unverified');
- assert.equal(idx.items.BBB.ok,false);assert.equal(idx.items.BBB.reason,'sec-http-500');assert.equal(idx.items.BBB.checkedAt,NOW.toISOString());assert.deepEqual(idx.items.BBB.lastSuccess,{fetchedAt:OLD,asOf:'2025-12-31'});
- assert.deepEqual(idx.items.AAA.lastSuccess,{fetchedAt:NOW.toISOString(),asOf:'2025-12-31'});assert.equal(idx.items.CCC.ok,true);
+ assert.equal(idx.items.BBB.ok,false);assert.equal(idx.items.BBB.reason,'sec-http-500');assert.equal(idx.items.BBB.checkedAt,NOW.toISOString());assert.deepEqual(idx.items.BBB.lastSuccess,{fetchedAt:OLD,asOf:'2025-12-31',identity:'confirmed'});
+ assert.deepEqual(idx.items.AAA.lastSuccess,{fetchedAt:NOW.toISOString(),asOf:'2025-12-31',identity:'confirmed'});assert.equal(idx.items.CCC.ok,true);
  // complete
  d=tmp();e=envMap(MAP);r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});assert.equal(r.status,'complete');assert.equal(r.ok,true);
  // all-failed(403/429 아님): 실패로 끝(종료 코드 1 → 워크플로 커밋 단계 도달 안 함), 예전 성공 파일·lastSuccess 유지
@@ -72,3 +72,94 @@ test('P4: index v2 — 이번 시도(ok·reason·checkedAt)와 마지막 성공(
 test('P4: 커밋 전 경로 검사(워크플로 미연결) — 허용 = index.json + 목록 티커 파일만',()=>{const T=['AAA','BBB'];
  assert.deepEqual(checkStagedPaths(['data/fundamentals/index.json','data/fundamentals/AAA.json'],T),{ok:true,unexpected:[]});
  for(const p of ['data/fundamentals/tickers.json','data/fundamentals/ZZZ.json','data/fundamentals/AAA.json.tmp','data/fundamentals/sub/AAA.json','portfolio_v5.html','.github/workflows/sec-fundamentals.yml','data/fundamentals/../portfolio_v5.html']){const r=checkStagedPaths(['data/fundamentals/index.json',p],T);assert.equal(r.ok,false,p);assert.deepEqual(r.unexpected,[p]);}});
+// ── CR-FIN-P4-R1~R3: 기존 성공 결속·출처별 날짜·비었거나 후퇴한 응답 보호 (합성 fetch·임시 폴더만) ──
+const {datesOk,inspectExisting,regressionOf}=require('../tools/fetch-sec-facts.cjs');
+const SRC=c=>'SEC EDGAR companyfacts (https://data.sec.gov/api/xbrl/companyfacts/CIK'+String(c).padStart(10,'0')+'.json)';
+const OLD2='2026-11-20T21:17:00.000Z';
+function goodRec(t,c,mut){const rec={version:1,ticker:t,cik:String(c),fetchedAt:OLD2,source:SRC(c),verification:'unverified',normalized:F.normalize(facts(c),{ticker:t})};if(mut)mut(rec);return rec;}
+function put(d,t,rec){const txt=typeof rec==='string'?rec:JSON.stringify(rec);fs.writeFileSync(path.join(d,t+'.json'),txt);return txt;}
+const rd=(d,t)=>fs.readFileSync(path.join(d,t+'.json'),'utf8');
+const idxOf=d=>JSON.parse(fs.readFileSync(path.join(d,'index.json'),'utf8'));
+function editFacts(fn){return c=>{const f=facts(c);fn(f.facts['us-gaap']);return f;};}
+test('R1: 올바른 CIK·출처 기존 파일은 identity confirmed, 지도 실패·중단·상충이면 unconfirmed(확정 성공처럼 안 보임)',async()=>{
+ let d=tmp();put(d,'AAA',goodRec('AAA',111));let e=envMap(MAP,{status:()=>500});let r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+ assert.deepEqual(r.items.AAA.lastSuccess,{fetchedAt:OLD2,asOf:'2025-12-31',identity:'confirmed'});
+ d=tmp();const txt=put(d,'AAA',goodRec('AAA',111));e=env({mapStatus:500});r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+ assert.equal(r.items.AAA.lastSuccess.identity,'unconfirmed');assert.equal(r.status,'halted');assert.equal(rd(d,'AAA'),txt);
+ d=tmp();put(d,'AAA',goodRec('AAA',111));e=envMap({0:{cik_str:111,ticker:'AAA'},1:{cik_str:999,ticker:'AAA'},2:{cik_str:222,ticker:'BBB'}});r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA','BBB'],ua:UA,now:NOW,sleep:e.sleep});
+ assert.equal(r.items.AAA.reason,'sec-ticker-cik-conflict');assert.equal(r.items.AAA.lastSuccess.identity,'unconfirmed');
+ d=tmp();put(d,'AAA',goodRec('AAA',111));e=envMap({0:{cik_str:222,ticker:'BBB'}});r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA','BBB'],ua:UA,now:NOW,sleep:e.sleep});
+ assert.equal(r.items.AAA.reason,'unknown-ticker');assert.equal(r.items.AAA.lastSuccess.identity,'unconfirmed');});
+test('R1: 미래 수집시각·내부 종목/CIK 불일치·봉투 CIK/출처/검증/버전 불량은 lastSuccess null + 사유, 기존 바이트 불변',async()=>{
+ const cases=[
+  ['existing-fetchedAt-future',r=>{r.fetchedAt='2027-01-01T00:00:00.000Z';}],
+  ['existing-fetchedAt-future',r=>{r.fetchedAt='2026-11-26T21:17:00.001Z';}],
+  ['existing-normalized',r=>{r.normalized.ticker='ZZZ';}],
+  ['existing-normalized',r=>{r.normalized.cik='999';}],
+  ['existing-normalized',r=>{r.cik='1';r.source=SRC(1);}],
+  ['existing-envelope',r=>{r.cik='0000000111';}],
+  ['existing-envelope',r=>{r.source='x';}],
+  ['existing-envelope',r=>{r.verification='verified';}],
+  ['existing-envelope',r=>{r.version=2;}],
+  ['existing-envelope',r=>{r.ticker='ZZZ';}],
+  ['existing-fetchedAt',r=>{r.fetchedAt='2026-11-20T21:17:00Z';}],
+  ['existing-normalized',r=>{r.normalized.version='x';}]];
+ for(const [why,mut] of cases){const d=tmp(),txt=put(d,'AAA',goodRec('AAA',111,mut));const e=envMap(MAP,{status:()=>500});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+  assert.equal(r.items.AAA.lastSuccess,null,why+' '+mut);assert.equal(r.items.AAA.lastSuccessRejected,why,String(mut));assert.equal(rd(d,'AAA'),txt);}
+ // 이번 실행 시각과 같은 fetchedAt은 허용(경계)
+ const d=tmp();put(d,'AAA',goodRec('AAA',111,r=>{r.fetchedAt=NOW.toISOString();}));assert.ok(inspectExisting(d,'AAA',NOW.toISOString()).rec);});
+test('R1: 지도 CIK가 기존 파일 CIK와 다르면 lastSuccess null(existing-cik-changed), 새 회사 자료로 덮지 않고 근거 확인 필요',async()=>{
+ const d=tmp(),txt=put(d,'AAA',goodRec('AAA',111));const e=envMap({0:{cik_str:555,ticker:'AAA'}});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+ assert.equal(r.items.AAA.ok,false);assert.equal(r.items.AAA.reason,'sec-cik-changed-review');assert.equal(r.items.AAA.reviewNeeded,true);assert.equal(r.items.AAA.lastSuccess,null);assert.equal(r.items.AAA.lastSuccessRejected,'existing-cik-changed');assert.equal(rd(d,'AAA'),txt);
+ assert.equal(idxOf(d).reviewNeeded,1);});
+test('R1: 위조·손상 기존 파일이 있으면 유효한 새 응답도 덮어쓰지 않음(sec-existing-review), 형식만 맞는 빈 파일은 교체 허용',async()=>{
+ for(const bad of ['{',JSON.stringify(goodRec('AAA',111,r=>{r.fetchedAt='2027-01-01T00:00:00.000Z';})),JSON.stringify(goodRec('AAA',111,r=>{r.normalized.ticker='ZZZ';}))]){
+  const d=tmp();put(d,'AAA',bad);const e=envMap(MAP);const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+  assert.equal(r.items.AAA.reason,'sec-existing-review');assert.equal(r.items.AAA.reviewNeeded,true);assert.ok(/^existing-/.test(r.items.AAA.detail));assert.equal(rd(d,'AAA'),bad);}
+ const d=tmp();put(d,'AAA',goodRec('AAA',111,r=>{r.normalized.years=[];}));const e=envMap(MAP);const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+ assert.equal(r.items.AAA.ok,true);assert.equal(JSON.parse(rd(d,'AAA')).normalized.years.length,5);assert.equal(r.items.AAA.lastSuccess.identity,'confirmed');});
+test('R2: 출처별 결산 전 공시 — 대표 공시일이 정상이어도 일부 항목이 결산 전이면 저장 거부',async()=>{
+ const mixed=editFacts(g=>{g.Revenues.units.USD.forEach(r=>{if(r.end==='2025-12-31')r.filed='2025-12-01';});});
+ const n=F.normalize(mixed(111),{ticker:'AAA'});assert.equal(n.years[0].filed,'2026-02-10','전제: 대표 filed는 최대 날짜');assert.equal(n.years[0].sources.revenue.filed,'2025-12-01');
+ const d=tmp(),txt=put(d,'AAA',goodRec('AAA',111));const e=envMap(MAP,{factsOf:mixed});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+ assert.equal(r.items.AAA.reason,'sec-date-future');assert.equal(rd(d,'AAA'),txt);});
+test('R2: 충돌 후보의 결산 전·수집일 뒤 날짜도 거부, 정상 충돌은 통과',async()=>{
+ const withConflict=f=>editFacts(g=>{g.SalesRevenueNet={units:{USD:[{start:'2025-01-01',end:'2025-12-31',val:7,filed:f,form:'10-K',fp:'FY',accn:'z'}]}};});
+ const okN=F.normalize(withConflict('2026-02-10')(111),{ticker:'AAA'});assert.equal(okN.years[0].conflicts.length,1);assert.equal(datesOk(okN,'2026-11-26'),true);
+ for(const f of ['2025-11-30','2026-12-01']){const n=F.normalize(withConflict(f)(111),{ticker:'AAA'});assert.equal(n.years[0].conflicts[0].candidates[1].filed,f);assert.equal(datesOk(n,'2026-11-26'),false,f);
+  const d=tmp();const e=envMap(MAP,{factsOf:withConflict(f)});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});assert.equal(r.items.AAA.reason,'sec-date-future',f);assert.equal(fs.existsSync(path.join(d,'AAA.json')),false);}});
+test('R2: 날짜 계약 — 불가능 날짜·누락·비정상 구조 거부(대표·출처·충돌 후보·기준일)',()=>{
+ const base=()=>JSON.parse(JSON.stringify(F.normalize(facts(111),{ticker:'AAA'})));const T='2026-11-26';assert.equal(datesOk(base(),T),true);
+ const muts=[n=>{n.years[0].filed='2026-02-30';},n=>{n.years[0].filed='';},n=>{n.years[0].end='2025-13-01';},n=>{n.years[0].sources.revenue.filed='2026-02-30';},n=>{delete n.years[0].sources.revenue.filed;},n=>{n.years[0].sources.revenue=null;},n=>{n.years[0].sources=[];},n=>{delete n.years[0].sources;},
+  n=>{delete n.years[0].conflicts;},n=>{n.years[0].conflicts=[{field:'revenue',candidates:[]}];},n=>{n.years[0].conflicts=[{field:'revenue',candidates:[{filed:'2026-02-30'}]}];},n=>{n.years[0].conflicts=[{field:'revenue',candidates:[null]}];},n=>{n.years[0].conflicts=[{field:'revenue'}];}];
+ for(const m of muts){const n=base();m(n);assert.equal(datesOk(n,T),false,String(m));}
+ assert.equal(datesOk(base(),'2026-02-30'),false);assert.equal(datesOk(base(),''),false);});
+test('R2: 위조 기존 파일의 불가능·결산 전 날짜는 lastSuccess 불인정(그 파일 수집일 기준), 기존 바이트 불변',async()=>{
+ const muts=[r=>{r.normalized.years[0].sources.revenue.filed='2026-02-30';},r=>{r.normalized.years[0].sources.revenue.filed='2025-12-01';},r=>{r.normalized.years[0].filed='2026-11-21';r.normalized.years[0].sources.revenue.filed='2026-11-21';}];
+ for(const m of muts){const d=tmp(),txt=put(d,'AAA',goodRec('AAA',111,m));const e=envMap(MAP,{status:()=>500});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+  assert.equal(r.items.AAA.lastSuccess,null,String(m));assert.ok(/^existing-(dates|normalized)$/.test(r.items.AAA.lastSuccessRejected),r.items.AAA.lastSuccessRejected);assert.equal(rd(d,'AAA'),txt);}});
+test('R3: 빈 GAAP·연간 자료 0개 응답은 기존 성공을 덮지 않고 sec-no-annual-data(근거 확인 필요), 이번 성공으로 집계 안 함',async()=>{
+ const n=F.normalize({cik:111,facts:{'us-gaap':{}}},{ticker:'AAA'});assert.ok(n.ok===true&&n.years.length===0&&F.validNormalized(n)&&datesOk(n,'2026-11-26'),'전제: 빈 자료가 기존 검사들을 통과');
+ for(const fo of [()=>({cik:111,facts:{'us-gaap':{}}}),()=>({cik:111,facts:{'us-gaap':{NetIncomeLoss:{units:{USD:[]}}}}})]){
+  const d=tmp(),txt=put(d,'AAA',goodRec('AAA',111));const e=envMap(MAP,{factsOf:fo});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+  assert.equal(r.items.AAA.ok,false);assert.equal(r.items.AAA.reason,'sec-no-annual-data');assert.equal(r.items.AAA.reviewNeeded,true);assert.equal(rd(d,'AAA'),txt);
+  assert.equal(r.status,'all-failed');assert.equal(r.ok,false);assert.deepEqual(r.items.AAA.lastSuccess,{fetchedAt:OLD2,asOf:'2025-12-31',identity:'confirmed'});}
+ // 기존 파일이 없어도 빈 자료는 저장 안 함
+ const d=tmp();const e=envMap(MAP,{factsOf:()=>({cik:111,facts:{'us-gaap':{}}})});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});assert.equal(r.items.AAA.reason,'sec-no-annual-data');assert.equal(fs.existsSync(path.join(d,'AAA.json')),false);});
+test('R3: 최신 결산 후퇴·같은 결산 공시 후퇴·같은 결산 값 변경(정정 가능)은 보류, 정상 최신·같은 값 재공시는 갱신',async()=>{
+ const drop2025=editFacts(g=>{for(const k of Object.keys(g))g[k].units.USD=g[k].units.USD.filter(r=>r.end!=='2025-12-31');});
+ const filedBack=editFacts(g=>{for(const k of Object.keys(g))g[k].units.USD.forEach(r=>{if(r.end==='2025-12-31')r.filed='2026-02-01';});});
+ const restated=editFacts(g=>{g.NetIncomeLoss.units.USD.push({start:'2025-01-01',end:'2025-12-31',val:42,filed:'2026-05-01',form:'10-K/A',fp:'FY',accn:'amend'});});
+ const sameRefiled=editFacts(g=>{for(const k of Object.keys(g))g[k].units.USD.forEach(r=>{if(r.end==='2025-12-31')r.filed='2026-03-01';});});
+ for(const [fo,why] of [[drop2025,'sec-regressed-end'],[filedBack,'sec-regressed-filed'],[restated,'sec-restatement-review']]){
+  const d=tmp(),txt=put(d,'AAA',goodRec('AAA',111));const e=envMap(MAP,{factsOf:fo});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+  assert.equal(r.items.AAA.ok,false,why);assert.equal(r.items.AAA.reason,why);assert.equal(r.items.AAA.reviewNeeded,true);assert.equal(rd(d,'AAA'),txt);assert.equal(r.items.AAA.lastSuccess.fetchedAt,OLD2);}
+ // 정상 진행 경계: 같은 값 재공시(공시일 뒤), 같은 파일 그대로, 결산일 진행(회계연도 길이 정책 추가 없음) → 갱신
+ const newerOk=editFacts(g=>{for(const k of Object.keys(g)){const u=g[k].units.USD;u.push({start:'2025-10-01',end:'2026-09-30',val:u[0].val+50,filed:'2026-11-20',form:'10-K',fp:'FY',accn:'n'});}});
+ for(const [fo,end] of [[sameRefiled,'2025-12-31'],[null,'2025-12-31'],[newerOk,'2026-09-30']]){const d=tmp();put(d,'AAA',goodRec('AAA',111));const e=envMap(MAP,fo?{factsOf:fo}:{});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+  assert.equal(r.items.AAA.ok,true,end);assert.equal(JSON.parse(rd(d,'AAA')).normalized.years[0].end,end);assert.equal(JSON.parse(rd(d,'AAA')).fetchedAt,NOW.toISOString());}
+ // regressionOf 단위 경계
+ const p=goodRec('AAA',111),same=JSON.parse(JSON.stringify(p.normalized));assert.equal(regressionOf(same,p),null);assert.equal(regressionOf(same,null),null);assert.equal(regressionOf({years:[]},p),'sec-no-annual-data');});
+test('R3: 이번 실패(보류 포함)와 마지막 성공을 구분 — 보류 항목은 ok:false·reviewNeeded, index.reviewNeeded 개수',async()=>{
+ const d=tmp();put(d,'AAA',goodRec('AAA',111));const e=envMap(MAP,{factsOf:c=>c===111?{cik:111,facts:{'us-gaap':{}}}:facts(c)});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA','BBB'],ua:UA,now:NOW,sleep:e.sleep});
+ const idx=idxOf(d);assert.equal(idx.status,'partial');assert.equal(idx.reviewNeeded,1);assert.equal(idx.items.AAA.ok,false);assert.equal(idx.items.AAA.lastSuccess.fetchedAt,OLD2);assert.equal(idx.items.BBB.ok,true);assert.equal(idx.items.BBB.reviewNeeded,undefined);assert.equal(idx.verification,'unverified');void r;});

@@ -43,18 +43,60 @@ function buildMap(raw) {
   return map;
 }
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-// 수집 시점(UTC 날짜) 뒤의 결산일·공시일, 결산 전 공시는 저장하지 않는다(원문 정확성 보증은 아님 — verification은 계속 unverified).
-function datesNotAfter(n, today) {
-  return n.years.every(r => DAY_RE.test(r.end) && r.end <= today && (r.filed === '' || (r.filed >= r.end && r.filed <= today)) &&
-    Object.values(r.sources || {}).every(x => !x || typeof x !== 'object' || x.filed === undefined || x.filed === '' || (typeof x.filed === 'string' && DAY_RE.test(x.filed) && x.filed <= today)));
+const realDay = s => typeof s === 'string' && DAY_RE.test(s) && Number.isFinite(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+const plainObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+// CR-FIN-P4-R2: 연도 대표 공시일만이 아니라 모든 출처(sources)와 충돌 후보(conflicts[].candidates[])의 공시일을 하나씩 검사한다.
+// 각 날짜 = 실제 달력 날짜 · 그 해 결산일 이상(결산 전 공시 거부) · 기준 UTC 날짜 이하. 누락·비정상 구조도 거부(보류).
+// 원문 정확성 보증은 아님 — verification은 계속 unverified.
+const filedOk = (f, end, today) => realDay(f) && f >= end && f <= today;
+function datesOk(n, today) {
+  if (!realDay(today) || !n || !Array.isArray(n.years)) return false;
+  return n.years.every(r => plainObj(r) && realDay(r.end) && r.end <= today && filedOk(r.filed, r.end, today) &&
+    plainObj(r.sources) && Object.values(r.sources).every(x => plainObj(x) && filedOk(x.filed, r.end, today)) &&
+    Array.isArray(r.conflicts) && r.conflicts.every(c => plainObj(c) && Array.isArray(c.candidates) && c.candidates.length > 0 &&
+      c.candidates.every(x => plainObj(x) && filedOk(x.filed, r.end, today))));
 }
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-function lastSuccessOf(outDir, t) {
-  try {
-    const rec = JSON.parse(fs.readFileSync(path.join(outDir, t + '.json'), 'utf8'));
-    if (!rec || rec.ticker !== t || typeof rec.fetchedAt !== 'string' || !ISO_RE.test(rec.fetchedAt) || new Date(rec.fetchedAt).toISOString() !== rec.fetchedAt || !F.validNormalized(rec.normalized)) return null;
-    return { fetchedAt: rec.fetchedAt, asOf: rec.normalized.years[0] ? rec.normalized.years[0].end : null };
-  } catch (e) { return null; }
+const sourceOf = cik => 'SEC EDGAR companyfacts (https://data.sec.gov/api/xbrl/companyfacts/CIK' + cik.padStart(10, '0') + '.json)';
+// CR-FIN-P4-R1: 디스크의 기존 파일이 '그 종목의 유효한 과거 성공'인지 검사(읽기만 — 삭제·수정 없음).
+// 봉투(version·ticker·cik·source·verification)와 정규화 내부(ticker·cik) 결속, fetchedAt 엄격 UTC·이번 실행 시각 이하,
+// 그 파일의 수집일 기준 모든 날짜(R2 계약), 연간 자료 1개 이상. 불합격이면 { rec:null, reason }.
+function inspectExisting(outDir, t, stamp) {
+  let txt;
+  try { txt = fs.readFileSync(path.join(outDir, t + '.json'), 'utf8'); } catch (e) { return { rec: null, reason: null }; }
+  let rec; try { rec = JSON.parse(txt); } catch (e) { return { rec: null, reason: 'existing-bad-json' }; }
+  if (!plainObj(rec) || rec.version !== 1 || rec.ticker !== t) return { rec: null, reason: 'existing-envelope' };
+  if (typeof rec.cik !== 'string' || cikOf(rec.cik) !== rec.cik || rec.source !== sourceOf(rec.cik) || rec.verification !== 'unverified') return { rec: null, reason: 'existing-envelope' };
+  if (typeof rec.fetchedAt !== 'string' || !ISO_RE.test(rec.fetchedAt) || !Number.isFinite(Date.parse(rec.fetchedAt)) || new Date(rec.fetchedAt).toISOString() !== rec.fetchedAt) return { rec: null, reason: 'existing-fetchedAt' };
+  if (Date.parse(rec.fetchedAt) > Date.parse(stamp)) return { rec: null, reason: 'existing-fetchedAt-future' };
+  const n = rec.normalized;
+  if (!F.validNormalized(n) || n.ticker !== t || cikOf(n.cik) !== rec.cik) return { rec: null, reason: 'existing-normalized' };
+  if (n.years.length < 1) return { rec: null, reason: 'existing-no-annual-data' };
+  if (!datesOk(n, rec.fetchedAt.slice(0, 10))) return { rec: null, reason: 'existing-dates' };
+  return { rec, reason: null };
+}
+// 마지막 성공 표시: 현재 지도 CIK(mapCik)가 확정 문자열이면 같아야 인정(다르면 null + 사유), 확정 못 하면(지도 실패·중단·상충·모름)
+// identity:'unconfirmed' — '현재 종목의 확정 성공'처럼 보이지 않게 한다.
+function lastSuccessOf(outDir, t, stamp, mapCik) {
+  const x = inspectExisting(outDir, t, stamp);
+  if (!x.rec) return { value: null, rejected: x.reason };
+  const base = { fetchedAt: x.rec.fetchedAt, asOf: x.rec.normalized.years[0].end };
+  if (typeof mapCik !== 'string') return { value: Object.assign(base, { identity: 'unconfirmed' }), rejected: null };
+  if (mapCik !== x.rec.cik) return { value: null, rejected: 'existing-cik-changed' };
+  return { value: Object.assign(base, { identity: 'confirmed' }), rejected: null };
+}
+const YEAR_NUMS = ['revenue', 'operatingIncome', 'netIncome', 'ocf', 'capex', 'interest', 'equity', 'cash', 'debt'];
+// CR-FIN-P4-R3: 새 응답이 기존 유효 성공보다 비었거나 후퇴하면 덮어쓰지 않고 '근거 확인 필요'로 보류한다(자동 승인 없음).
+// 정상 진행 = 최신 결산일이 뒤로 가거나, 같은 결산일·같은 값에 공시일 같거나 뒤. 같은 결산일에 값이 바뀌면(정정 가능성) 보류.
+function regressionOf(n, prev) {
+  if (n.years.length < 1) return 'sec-no-annual-data';
+  if (!prev) return null;
+  const a = n.years[0], b = prev.normalized.years[0];
+  if (a.end < b.end) return 'sec-regressed-end';
+  if (a.end > b.end) return null;
+  if (a.filed < b.filed) return 'sec-regressed-filed';
+  if (YEAR_NUMS.some(k => a[k] !== b[k])) return 'sec-restatement-review';
+  return null;
 }
 // 워크플로 커밋 전 검사용(아직 워크플로에 연결하지 않음 — 연결은 순태씨 운영 승인 뒤): 스테이징된 경로가 허용 목록 안인지.
 function checkStagedPaths(paths, tickers) {
@@ -87,23 +129,35 @@ async function run(opts) {
     const n = F.normalize(raw, { ticker: t });
     if (!F.validNormalized(n) && !(n && n.ok === false)) { items[t] = { ok: false, reason: 'sec-normalize-failed', checkedAt: stamp }; continue; }
     if (n.ok !== true) { items[t] = { ok: false, reason: String(n.reason || 'sec-normalize-failed').slice(0, 40), checkedAt: stamp }; continue; }
-    if (!datesNotAfter(n, stamp.slice(0, 10))) { items[t] = { ok: false, reason: 'sec-date-future', checkedAt: stamp }; continue; }
-    const rec = { version: 1, ticker: t, cik, fetchedAt: stamp, source: 'SEC EDGAR companyfacts (https://data.sec.gov/api/xbrl/companyfacts/CIK' + cik.padStart(10, '0') + '.json)', verification: 'unverified', normalized: n };
+    if (!datesOk(n, stamp.slice(0, 10))) { items[t] = { ok: false, reason: 'sec-date-future', checkedAt: stamp }; continue; }
+    if (n.years.length < 1) { items[t] = { ok: false, reason: 'sec-no-annual-data', reviewNeeded: true, checkedAt: stamp }; continue; }
+    // 기존 파일: 없음 또는 형식은 맞지만 연간 자료 0개 → 새로 씀 / 유효 성공(같은 CIK) → 후퇴 검사 /
+    // 그 외(손상·위조·미래 시각·내부 식별자 불일치) 또는 다른 CIK → 덮지 않고 근거 확인 필요.
+    const ex = inspectExisting(outDir, t, stamp);
+    if (ex.reason && ex.reason !== 'existing-no-annual-data') { items[t] = { ok: false, reason: 'sec-existing-review', detail: ex.reason, reviewNeeded: true, checkedAt: stamp }; continue; }
+    if (ex.rec && ex.rec.cik !== cik) { items[t] = { ok: false, reason: 'sec-cik-changed-review', reviewNeeded: true, checkedAt: stamp }; continue; }
+    const back = regressionOf(n, ex.rec);
+    if (back) { items[t] = { ok: false, reason: back, reviewNeeded: true, checkedAt: stamp }; continue; }
+    const rec = { version: 1, ticker: t, cik, fetchedAt: stamp, source: sourceOf(cik), verification: 'unverified', normalized: n };
     const tmp = path.join(outDir, t + '.json.tmp');
     fs.writeFileSync(tmp, JSON.stringify(rec)); fs.renameSync(tmp, path.join(outDir, t + '.json'));
     items[t] = { ok: true, fetchedAt: stamp, asOf: n.years[0] ? n.years[0].end : null };
   }
   // 이번 시도 결과(ok·reason·checkedAt)와 마지막 성공(lastSuccess: 디스크의 기존 성공 파일 기준)을 분리해 적는다.
   // 화면·사람이 '이번 수집 실패 + 예전 자료 남아 있음'을 '이번에 새로 받음'과 구분할 수 있게 한다.
-  for (const t of tickers) items[t].lastSuccess = lastSuccessOf(outDir, t);
-  const okN = tickers.filter(t => items[t].ok).length, failN = tickers.length - okN;
+  for (const t of tickers) {
+    const mc = map ? map.get(t) : undefined, ls = lastSuccessOf(outDir, t, stamp, typeof mc === 'string' ? mc : null);
+    items[t].lastSuccess = ls.value;
+    if (ls.rejected) items[t].lastSuccessRejected = ls.rejected;
+  }
+  const okN = tickers.filter(t => items[t].ok).length, failN = tickers.length - okN, reviewN = tickers.filter(t => items[t].reviewNeeded).length;
   const status = halted ? 'halted' : okN === 0 ? 'all-failed' : failN ? 'partial' : 'complete';
   const reason = halted || (status === 'all-failed' ? 'sec-all-failed' : null);
-  fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ version: 2, updatedAt: stamp, attemptedAt: stamp, status, halted: halted, verification: 'unverified', items: items }, null, 1) + '\n');
+  fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ version: 2, updatedAt: stamp, attemptedAt: stamp, status, halted: halted, reviewNeeded: reviewN, verification: 'unverified', items: items }, null, 1) + '\n');
   say('done ok=' + okN + ' failed=' + failN + ' status=' + status);
   return { ok: !reason, reason, status, items };
 }
-module.exports = { run, readTickers, GAP_MS, buildMap, checkStagedPaths };
+module.exports = { run, readTickers, GAP_MS, buildMap, checkStagedPaths, datesOk, inspectExisting, regressionOf };
 if (require.main === module) {
   const root = path.join(__dirname, '..');
   (async () => {
