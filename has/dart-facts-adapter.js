@@ -29,6 +29,8 @@
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function plain(o) { return o !== null && typeof o === 'object' && !Array.isArray(o); }
   function day(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s; }
+  // P3-R1: 시각은 UTC 'YYYY-MM-DDTHH:MM:SS(.sss)Z'만, 날짜·시각 모두 엄격(2월 30일·24:00·60초 정규화 금지). toNormalized·checkNormalized 공통 계약.
+  function instant(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/.test(s) && day(s.slice(0, 10)); }
   function amount(x) {
     if (typeof x !== 'string') return undefined;                        // 숫자 자료형·undefined는 DART 모양이 아님 → 거부
     var t = x.trim();
@@ -65,7 +67,9 @@
     var vals = seen.map(function (s) { return s.val; });
     var nn = vals.filter(function (v) { return v !== null; });
     if (!nn.length) return { val: null, conflict: false };
-    if (nn.some(function (v) { return v !== nn[0]; })) return { val: null, conflict: true, candidates: nn.slice(0, 4) };
+    // P3-R3: 후보는 '서로 다른 값'을 처음 나온 순서로 최대 4개(5번째 이후 다른 값은 생략 — 잘림). 빈 후보 = 해석 못 한 원시 금액이 있었음.
+    var uniq = nn.filter(function (v, i) { return nn.indexOf(v) === i; });
+    if (uniq.length > 1) return { val: null, conflict: true, candidates: uniq.slice(0, 4) };
     seen.forEach(function (s) { if (s.id) ids[s.id] = 1; });
     return { val: nn[0], conflict: false, ids: Object.keys(ids) };
   }
@@ -78,7 +82,7 @@
     var issues = [];
     function issue(code, year) { issues.push({ code: code, year: year || null }); }
     if (!plain(input) || input.version !== 1 || ['synthetic', 'imported'].indexOf(input.mode) < 0) return fail('invalid-envelope');
-    if (typeof nowISO !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/.test(nowISO) || !day(nowISO.slice(0, 10))) return fail('invalid-now');
+    if (!instant(nowISO)) return fail('invalid-now');
     var today = nowISO.slice(0, 10);
     if (input.mode === 'imported' && markedSynthetic(input, 0)) return fail('synthetic-origin-mismatch');
     var inst = input.instrument, corp = input.corp, rev = input.identityReview;
@@ -136,23 +140,28 @@
       issues: issues, notice: NOTICE
     };
   }
-  /* P3: 캐시 등에서 되읽은 결과가 이 모듈의 imported 출력 모양 그대로인지 검사(내용이 DART 원문과 같다는 보증은 아님).
-   * expect = {ticker, corpCode, name}. 통과해도 verification은 'unverified' 그대로다. */
+  /* P3: 캐시 등에서 되읽은 결과가 이 모듈의 imported 출력 모양 그대로인지 검사(내용이 DART 원문과 같다는 보증은 아님 — 구조 검사일 뿐).
+   * expect = {ticker, corpCode, name}. 통과해도 verification은 'unverified' 그대로다.
+   * P3-R1: asOfISO는 '그 결과를 만든 시점'(캐시면 수집 기준시각 fetchedAt)이어야 한다. 조회 시각을 넘기면 수집 뒤 공시가 섞인 위조를 못 거른다.
+   *   날짜 비교는 일 단위(접수일에 시각 없음)라 같은 날의 선후는 판단하지 않는다. */
   var TOP_KEYS = ['ok', 'version', 'financial', 'cik', 'name', 'ticker', 'years', 'source', 'corpCode', 'synthetic', 'verification', 'issues', 'notice'];
   var YEAR_KEYS = ['end', 'filed', 'revenue', 'operatingIncome', 'netIncome', 'ocf', 'capex', 'interest', 'equity', 'cash', 'debt', 'sources', 'conflicts'];
   var ISSUE_CODES = ['invalid-year', 'duplicate-year', 'consolidated-required', 'no-data', 'bad-status', 'row-limit-or-shape', 'year-not-ended', 'identity-or-report-mismatch', 'currency-missing', 'filed-date-invalid', 'no-core-metrics'];
   function sameKeys(o, keys) { var k = Object.keys(o); return k.length === keys.length && keys.every(function (x) { return own(o, x); }); }
-  function checkNormalized(n, expect, nowISO) {
+  function checkNormalized(n, expect, asOfISO) {
     function no(r) { return { ok: false, reason: r }; }
     if (!plain(expect) || typeof expect.ticker !== 'string' || typeof expect.corpCode !== 'string' || typeof expect.name !== 'string') return no('invalid-expect');
-    if (typeof nowISO !== 'string' || !day(nowISO.slice(0, 10)) || !Number.isFinite(Date.parse(nowISO))) return no('invalid-now');
-    var today = nowISO.slice(0, 10);
+    if (!instant(asOfISO)) return no('invalid-now');
+    var today = asOfISO.slice(0, 10);
     if (!plain(n) || !sameKeys(n, TOP_KEYS)) return no('shape');
     if (n.ok !== true || n.version !== VERSION || n.financial !== false || n.cik !== null || n.source !== 'DART' || n.synthetic !== false || n.verification !== 'unverified' || n.notice !== NOTICE) return no('envelope');
     if (n.ticker !== expect.ticker || n.corpCode !== expect.corpCode || n.name !== expect.name.trim() || markedSynthetic(n, 0)) return no('identity');
     if (!Array.isArray(n.issues) || n.issues.length > MAX_YEARS || !n.issues.every(function (i) { return plain(i) && sameKeys(i, ['code', 'year']) && ISSUE_CODES.indexOf(i.code) >= 0 && (i.year === null || (typeof i.year === 'string' && i.year.length <= 8)); })) return no('issues');
     if (!Array.isArray(n.years) || n.years.length < 1 || n.years.length > MAX_YEARS) return no('years');
-    var prev = null, bad = null;
+    var prev = null, bad = null, recYears = {};
+    n.years.forEach(function (r) { if (plain(r) && typeof r.end === 'string') recYears[r.end.slice(0, 4)] = 1; });
+    // P3-R3: 정상 레코드가 있는 해에 제외 사유가 붙을 수 없다(toNormalized는 해마다 레코드 또는 사유 중 하나만 만든다).
+    if (n.issues.some(function (i) { return i.year !== null && own(recYears, i.year); })) return no('issues');
     n.years.forEach(function (r) {
       if (bad) return;
       if (!plain(r) || !sameKeys(r, YEAR_KEYS) || typeof r.end !== 'string' || !/^20\d{2}-12-31$/.test(r.end) || r.end >= today || (prev !== null && r.end >= prev)) { bad = 'year-shape'; return; }
@@ -173,12 +182,19 @@
       if (!srcOk) { bad = 'sources'; return; }
       var seenF = {};
       if (!r.conflicts.every(function (c) {
-        if (!plain(c) || !sameKeys(c, ['field', 'candidates']) || !own(SPECS, c.field) || own(seenF, c.field) || r[c.field] !== null || !Array.isArray(c.candidates) || c.candidates.length > 4) return false;
+        // P3-R3: 후보는 0개(해석 못 한 금액) 또는 서로 다른 값 2~4개만 생성된다. 1개·같은 값 반복·5개 이상은 만들어질 수 없다.
+        if (!plain(c) || !sameKeys(c, ['field', 'candidates']) || !own(SPECS, c.field) || own(seenF, c.field) || r[c.field] !== null || !Array.isArray(c.candidates) || c.candidates.length === 1 || c.candidates.length > 4) return false;
         seenF[c.field] = 1;
-        return c.candidates.every(function (x) { return plain(x) && sameKeys(x, ['tag', 'val', 'filed', 'accn']) && x.tag === SPECS[c.field][1][0] && Number.isSafeInteger(x.val) && x.filed === r.filed && filedOf(x.accn) === r.filed && (accn === null || x.accn === accn); });
+        var vals = [];
+        return c.candidates.every(function (x) {
+          if (!(plain(x) && sameKeys(x, ['tag', 'val', 'filed', 'accn']) && x.tag === SPECS[c.field][1][0] && Number.isSafeInteger(x.val) && x.filed === r.filed && filedOf(x.accn) === r.filed)) return false;
+          if (accn === null) accn = x.accn; else if (x.accn !== accn) return false;
+          if (vals.indexOf(x.val) >= 0) return false;
+          vals.push(x.val); return true;
+        });
       })) bad = 'conflicts';
     });
     return bad ? no(bad) : { ok: true };
   }
-  return Object.freeze({ VERSION: VERSION, toNormalized: toNormalized, checkNormalized: checkNormalized });
+  return Object.freeze({ VERSION: VERSION, toNormalized: toNormalized, checkNormalized: checkNormalized, isUtcInstant: instant, isDay: day });
 });

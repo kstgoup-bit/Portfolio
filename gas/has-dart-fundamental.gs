@@ -37,25 +37,57 @@ function hasDartParseTickers_(raw) {
   return out.length >= 1 && out.length <= HAS_DART_MAX_TICKERS ? out : null;
 }
 
-function hasDartCorpOf_(ticker) {
-  if (!Object.prototype.hasOwnProperty.call(HAS_DART_CORPS, ticker)) return null;
+/* P3-R2: 회사 확인값은 캐시 읽기·요청 전에 전부 검사한다. 불량이면 요청 0건·캐시 반환 0건(자동 추정·보정 없음).
+ * 이름: 앞뒤 공백 없는 1~120자, 제어문자 없음. 검토일: 실제 존재하는 날짜이고 오늘(UTC) 이후가 아님. 결산일: 1단계는 '12-31'만.
+ * → {corp} 또는 {reason:'unknown-ticker'|'identity-review-invalid'|'fiscal-year-end-unreviewed'} */
+function hasDartCorpOf_(ticker, todayUtc) {
+  if (!HAS_DART_TICKER_RE.test(ticker) || !Object.prototype.hasOwnProperty.call(HAS_DART_CORPS, ticker)) return { reason: 'unknown-ticker' };
   var c = HAS_DART_CORPS[ticker];
-  if (!c || typeof c.corpCode !== 'string' || !/^\d{8}$/.test(c.corpCode) || typeof c.name !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c.reviewedOn || '')) return null;
-  return c;
+  if (!c || typeof c !== 'object' || Array.isArray(c) || typeof c.corpCode !== 'string' || !/^\d{8}$/.test(c.corpCode) ||
+      typeof c.name !== 'string' || c.name.length < 1 || c.name.length > 120 || c.name !== c.name.trim() || /[\u0000-\u001f\u007f]/.test(c.name) ||
+      !HASDartFacts.isDay(c.reviewedOn) || !HASDartFacts.isDay(todayUtc) || c.reviewedOn > todayUtc) return { reason: 'identity-review-invalid' };
+  if (c.fiscalYearEnd !== '12-31') return { reason: 'fiscal-year-end-unreviewed' };
+  return { corp: c };
+}
+
+/* P3-R3: GAS는 늘 직전 5개 연도(수집 해 기준)를 요청하므로, 캐시 값은 그 5개 해를 '정상 레코드 하나' 또는 '허용된 제외 사유 하나'로
+ * 정확히 한 번씩 설명해야 한다. GAS 입력으로는 생길 수 없는 사유(invalid-year·duplicate-year·consolidated-required·bad-status·year-not-ended)는 거부.
+ * (직접 어댑터 호출은 1~5년 가변이므로 이 규칙은 GAS 캐시에만 적용.) */
+var HAS_DART_CACHE_ISSUE_CODES = ['no-data', 'row-limit-or-shape', 'identity-or-report-mismatch', 'currency-missing', 'filed-date-invalid', 'no-core-metrics'];
+function hasDartCacheCoverage_(v, fetchedYear) {
+  var need = {}, seen = {}, i, y;
+  for (y = fetchedYear - 1; y >= fetchedYear - HAS_DART_YEARS; y--) need[String(y)] = 1;
+  for (i = 0; i < v.years.length; i++) {
+    y = v.years[i].end.slice(0, 4);
+    if (!need[y] || seen[y]) return false;
+    seen[y] = 1;
+  }
+  for (i = 0; i < v.issues.length; i++) {
+    var it = v.issues[i];
+    if (typeof it.year !== 'string' || !need[it.year] || seen[it.year] || HAS_DART_CACHE_ISSUE_CODES.indexOf(it.code) < 0) return false;
+    seen[it.year] = 1;
+  }
+  for (y in need) if (!seen[y]) return false;
+  return true;
 }
 
 /* P3: 캐시 봉투 검사. 세 필드 일치만으로 받지 않는다 — 스키마·회사 확인값·수집시각(미래·TTL 초과·다른 해 거부)·연도 범위·정규화 구조 전부.
- * 하나라도 어긋나면 null(→ 재수집). 통과해도 verification:'unverified'는 그대로다. */
-function hasDartCacheRead_(raw, t, corp, nowMs, thisYear, nowIso) {
+ * 하나라도 어긋나면 null(→ 재수집). 통과해도 verification:'unverified'는 그대로다.
+ * P3-R1: fetchedAt = 그 실행의 '시작 시각'(보수적 기준시각, 실제 수집 완료 시각 아님). 구조 검사는 조회 시각이 아니라 fetchedAt 기준으로 한다
+ *   (수집 기준일 뒤 접수일·검토일이 든 봉투 거부). 조회 시각 검사(미래 아님·TTL 안)는 따로 한다. 접수일은 일 단위라 같은 날 선후는 판단하지 않는다.
+ *   연도 경계는 초안 정책대로 UTC(KST 아님 — 확정 전). */
+function hasDartCacheRead_(raw, t, corp, nowMs, thisYear) {
   var o;
   try { o = JSON.parse(raw); } catch (e) { return null; }
   if (!o || typeof o !== 'object' || Array.isArray(o) || o.schema !== HAS_DART_CACHE_SCHEMA || o.ticker !== t || o.corpCode !== corp.corpCode || o.name !== corp.name || o.fiscalYearEnd !== corp.fiscalYearEnd || o.reviewedOn !== corp.reviewedOn) return null;
-  if (typeof o.fetchedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(o.fetchedAt)) return null;
+  if (typeof o.fetchedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(o.fetchedAt) || !HASDartFacts.isUtcInstant(o.fetchedAt)) return null; // 2월 30일·24:00 등 거부
   var at = Date.parse(o.fetchedAt);
-  if (!isFinite(at) || at > nowMs || nowMs - at > HAS_DART_CACHE_SECONDS * 1000 || new Date(at).getUTCFullYear() !== thisYear) return null;
+  if (!isFinite(at) || new Date(at).toISOString().replace(/\.000Z$/, 'Z') !== o.fetchedAt) return null;
+  if (at > nowMs || nowMs - at > HAS_DART_CACHE_SECONDS * 1000 || new Date(at).getUTCFullYear() !== thisYear) return null;
+  if (o.reviewedOn > o.fetchedAt.slice(0, 10)) return null; // 수집 뒤에 검토한 확인값으로 봉투를 만들 수 없다
   var v = o.value;
-  if (!HASDartFacts.checkNormalized(v, { ticker: t, corpCode: corp.corpCode, name: corp.name }, nowIso).ok) return null;
-  for (var i = 0; i < v.years.length; i++) { var y = +v.years[i].end.slice(0, 4); if (y > thisYear - 1 || y < thisYear - HAS_DART_YEARS) return null; }
+  if (!HASDartFacts.checkNormalized(v, { ticker: t, corpCode: corp.corpCode, name: corp.name }, o.fetchedAt).ok) return null;
+  if (!hasDartCacheCoverage_(v, thisYear)) return null;
   return o;
 }
 
@@ -86,12 +118,11 @@ function hasDartCollect_(tickers) {
     var cache = CacheService.getScriptCache(), items = {}, state = { last: 0 }, halted = null;
     var nowD = new Date(), nowMs = nowD.getTime(), thisYear = nowD.getUTCFullYear(), now = nowD.toISOString().replace(/\.\d{3}Z$/, 'Z');
     for (var i = 0; i < tickers.length; i++) {
-      var t = tickers[i], corp = hasDartCorpOf_(t);
-      if (!corp) { items[t] = { ok: false, reason: 'unknown-ticker' }; continue; }
-      if (corp.fiscalYearEnd !== '12-31') { items[t] = { ok: false, reason: 'fiscal-year-end-unreviewed' }; continue; }
+      var t = tickers[i], cr = hasDartCorpOf_(t, now.slice(0, 10)), corp = cr.corp;
+      if (!corp) { items[t] = { ok: false, reason: cr.reason }; continue; }
       if (halted) { items[t] = { ok: false, reason: halted }; continue; }
       var ckey = 'HAS_DART_F_' + t + '_' + corp.corpCode, hit = cache.get(ckey);
-      if (hit) { var env = hasDartCacheRead_(hit, t, corp, nowMs, thisYear, now); if (env) { items[t] = hasDartWithMeta_(env.value, env.fetchedAt, true); continue; } }
+      if (hit) { var env = hasDartCacheRead_(hit, t, corp, nowMs, thisYear); if (env) { items[t] = hasDartWithMeta_(env.value, env.fetchedAt, true); continue; } }
       var reports = [], stop = null;
       for (var y = thisYear - 1; y >= thisYear - HAS_DART_YEARS; y--) {
         var r = hasDartFetchYear_(key, corp.corpCode, y, state);
