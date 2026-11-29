@@ -1,5 +1,41 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-29 14시 정각] 지피 1330 CR-FIN-P2-R6~R7 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1330 CR-FIN-P2-R6~R7
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 6e8e64d)
+BASE: b9ca5eede7e67dcec1945dff21703b3212112047 (지피 검토 HEAD)
+HEAD: 08df923b40213b8edbab73d5dab4922ce8a58a2d
+REVIEW-SCOPE: git diff b9ca5ee 08df923 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 메타데이터·스키마·열 없음.
+UPDATED: 2026-11-29 14시대 KST
+요약: R6 history만 앞선 미확정 세대는 같은 세대·시각·내용이어도 자동 복구하지 않고 `recovery-required`로 변경 없이 중단(원본 완전성 입증 근거 없음), 확정된 같은 세대 unchanged·정상 첫 기록/다음 세대는 그대로; 수동 복구 절차·이행 영향·저널 설계는 문서 제안만. R7 관리 행 A열 묶음 안 동일 + latest/history A열 정확 일치(재시도 새 기록시각은 내용 대조와 분리), C열 문자열만, B/J 정규화 범위 명시, 값 없는 기존 탭도 setup 첫 변경 전 메모·병합·수식 검사. 시험 48/48(신규 7, 조정 4, 수정 전 코드 8건 실패), 전체 2545 중 pass 2541·fail 2(main 동일)·skip 2, 비밀값 0. 새 핀 해시 80267e51…836a(최종 통합에서만).
+지피 지시서 현황: 1330 P2 CHANGES_REQUESTED 처리. Aladdin(GPT-ORDER-20261128-1800)·Gemini 3자 검토 후순위(1330 지피 명시). 다비 새 문서 없음. 대기: P2 재검토 → P3 DART 식별/캐시 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 12시 정각] 지피 1130 CR-FIN-P2-R4~R5 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1130 CR-FIN-P2-R4~R5
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 c59f105)
+BASE: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088 (지피 검토 HEAD)
+HEAD: b9ca5eede7e67dcec1945dff21703b3212112047
+REVIEW-SCOPE: git diff 26cacf1 b9ca5ee -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 메타데이터·스키마 없음.
+UPDATED: 2026-11-29 12시대 KST
+요약: R4 history 세대 묶음 시각 정렬 — latest보다 앞선 미확정 세대가 있으면 같은 세대·같은 시각 원본만 묶음 전체 대조 후 latest 복구, 다른 세대(과거·미래)는 pending-generation 중단, 읽을 수 없는 history 행은 순서 판단 불가로 중단. R5 latest 관리 행 구조 검사 + 같은 세대 history 전체와 정확 일치해야 인정(사람 수정·legacy·근거 없는 행 → latest-not-backed 중단), 근거 묶음 수식 거부, latest 메모·병합 중단. 시험 41/41(신규 12, 수정 전 코드에서 10건 실패 확인), 전체 2538 중 pass 2534·fail 2(main 동일)·skip 2, 비밀값 0. 새 핀 해시 e658a00c…37ac(최종 통합에서만). 한계: 같은 세대 원본이 남은 일부 행과 똑같이 짧으면 기존 형식으로 구분 불가(스키마 추가는 승인 대상).
+지피 지시서 현황: 1130 P2 CHANGES_REQUESTED 처리. Aladdin(GPT-ORDER-20261128-1800) 후순위. 다비 새 문서 없음. 대기: P2 재검토 → P3 DART 식별/캐시 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 10시 정각] 지피 0930 CR-FIN-P2-R1~R3 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-0930 CR-FIN-P2-R1~R3
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 d4ffb7c)
+BASE: 50ebea1a63db1b8a7ac3ca68218e0f94a4739910 (지피 검토 HEAD)
+HEAD: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088
+REVIEW-SCOPE: git diff 50ebea1 26cacf1 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음.
+UPDATED: 2026-11-29 10시대 KST
+요약: R1 latest 세대 실제 순간 비교(이전 세대 보류·같은 시각 다른 세대/같은 세대 다른 시각·내용 충돌 중단·같은 세대 같은 내용 무변경, Date 셀 정규화), history 세대 전체 일치 시만 완료(불완전 시 변경 없이 중단). R2 설정도 같은 잠금·사전검사·정상 트리거 유지(삭제 없음)·중복 시 중단, history→flush→latest→flush→해제, flush 실패=확정 미확인, 쓰기 경로 latest 서식 변경 제거(설정에서만). R3 latest 고정 영역 A1:L21(밖 자료·수식 중단), 세대·시각·통화·출처·기준일·판단·티커 계약 및 =,+,-,@ 시작 거부, 실제 validateSummary 결합 fixture. 시험 29/29, 전체 2526 중 pass 2522·fail 2(main 동일 재현)·skip 2, 비밀값 0. 새 핀 해시 25e79d59…6fe3(최종 통합에서만).
+지피 지시서 현황: 0930 P2 CHANGES_REQUESTED 처리. Aladdin(GPT-ORDER-20261128-1800) 후순위. 다비 새 문서 없음. 대기: P2 재검토 → P3 DART 식별/캐시 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-29 08시 정각] 지피 0730 P1 APPROVE 기록 → CR-FIN-P2 곡소리 시트 원본 보호 검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2 (GPT-REVIEW-fin-p1-gate-20261129-0730 APPROVE 후 다음 큐)
