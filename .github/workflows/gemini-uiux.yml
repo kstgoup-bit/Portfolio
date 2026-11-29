@@ -1,0 +1,65 @@
+name: 재미(Gemini) UI/UX 자동 회신
+# 클로가 docs/team-collab 에 UIUX-ASK-*.md 를 올리면 재미가 GEMINI-UIUX-*.md 로 답한다.
+# - 쓰기 권한은 이 저장소 contents 만. 회신 파일은 docs/team/GEMINI-UIUX-*.md 만 커밋한다.
+# - 재미에게는 질문지와 거기 적힌 합성 캡처만 보낸다. 도구(셸·파일 쓰기)는 주지 않는다.
+# - GITHUB_TOKEN 으로 한 커밋은 워크플로를 다시 깨우지 않는다(반복 실행 없음).
+# - 키가 없으면 아무것도 호출하지 않고 실패로 끝난다(비용 0).
+on:
+  push:
+    branches: [docs/team-collab]
+    paths: ['docs/team/UIUX-ASK-*.md']
+  workflow_dispatch:
+    inputs:
+      ask:
+        description: '다시 물을 질문지 경로(예: docs/team/UIUX-ASK-important-notice-20261129.md). 이미 회신이 있으면 건너뜀'
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: gemini-uiux
+  cancel-in-progress: false
+jobs:
+  reply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: docs/team-collab
+          fetch-depth: 50
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 새 질문지 찾기
+        id: asks
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          MANUAL: ${{ inputs.ask }}
+        run: |
+          if [ -n "$MANUAL" ]; then
+            case "$MANUAL" in docs/team/UIUX-ASK-*.md) echo "files=$MANUAL" >> "$GITHUB_OUTPUT";; *) echo "질문지 경로가 아님"; exit 1;; esac
+          else
+            git fetch --quiet origin "$BEFORE" 2>/dev/null || true
+            files=$(git diff --name-only --diff-filter=AM "$BEFORE" "$AFTER" -- 'docs/team/UIUX-ASK-*.md' 2>/dev/null | tr '\n' ' ')
+            echo "files=$files" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 재미에게 묻고 회신 파일 쓰기
+        if: steps.asks.outputs.files != ''
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          PROJECT_NAME: ${{ vars.PROJECT_NAME || '탐정넷' }}
+          FILES: ${{ steps.asks.outputs.files }}
+        run: node .github/scripts/gemini-uiux.mjs $FILES
+      - name: 회신 파일만 커밋
+        if: steps.asks.outputs.files != ''
+        run: |
+          git config user.name "Gemini (재미) via GitHub Actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- 'docs/team/GEMINI-UIUX-*.md'
+          if git diff --cached --quiet; then echo "새 회신 없음"; exit 0; fi
+          git commit -m "docs(team): 재미 UI/UX 회신 [skip ci]"
+          for i in 1 2 3; do git pull --quiet --rebase origin docs/team-collab && git push origin HEAD:docs/team-collab && exit 0; sleep 5; done
+          exit 1
