@@ -1,10 +1,33 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1330 CR-FIN-P2-R6~R7 (원 CR: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2)
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1530 CR-FIN-P2-R8 (원 CR: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2)
 BRANCH: work/claude-fin-p2-fearsheet-20261129
-BASE: b9ca5eede7e67dcec1945dff21703b3212112047 (지피 1330 검토 HEAD)
-HEAD: 08df923b40213b8edbab73d5dab4922ce8a58a2d
-REVIEW-SCOPE: git diff b9ca5ee 08df923 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs (전체 P2 = git diff 5af5e22 08df923 -- 같은 두 파일). 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 저널·메타데이터·스키마·열 없음.
-UPDATED: 2026-11-29 14시대 KST
+BASE: 08df923b40213b8edbab73d5dab4922ce8a58a2d (지피 1530 검토 HEAD)
+HEAD: e56022dec4131a11176a39e69a244d7ed332c675
+REVIEW-SCOPE: git diff 08df923 e56022d -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs (사이의 d7b20ff는 main 문서 병합뿐 — 두 파일 변화 없음). 보고서 문서 정합(수동 복구 금지 명시). 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 저널·메타데이터·스키마·열 없음.
+UPDATED: 2026-11-29 16시대 KST
+
+# CR-FIN-P2-R8 반영 (11-29 16시 정각)
+
+## 지적 → 변경
+| 지적 | 변경 |
+|---|---|
+| R8 history는 머리글만 수식 검사, 마지막 값 행 아래를 사전 확인 없이 서식 변경·setValues → 값 없는 A4/F4 메모가 다음 세대 자료에 결합, 빈 셀 병합이면 서식 변경 후 쓰기 실패 가능 | 새 `hasFearSheetCheckAppendTarget_`: **history 추가가 실제로 필요할 때만**(같은 세대 완료·후보 없음이면 호출 안 함), 첫 `setNumberFormat`·쓰기 전에 정확한 대상 `getRange(last+1, 1, rows.length, 12)`의 값·수식(표시값 빈 수식 포함)·셀 메모·겹치는 병합(`getMergedRanges` — 대상에 일부만 걸쳐도 반환)을 읽어 검사. 있으면 `fear-sheet-history-target-not-empty:<value/formula/note/merge>:row<n>`, 읽기 예외면 `fear-sheet-history-target-unreadable:row<n>` — 값·서식·트리거·속성·latest 변경 없음, flush·성공 로그 없음. 대상 밖 메모·병합·서식은 읽지도 바꾸지도 않음, 과거 행 재검사 없음 |
+| 문서 정합: 소스 21~23행 R4/R5 '같은 원본 재실행만 latest 복구' 주석이 R6과 상충 | 해당 주석을 `[R4 당시: … — R6에서 폐기, 지금은 자동 복구 없이 중단]`으로 표시, R8 항목 주석 추가 |
+| 문서 정합: 수동 복구 예시 | 아래 '수동 복구' 항목을 **실제 승인 전 수행 금지**로 고침. 부분 기록을 지우거나 latest로 복사해 확정하는 것 자체는 원본 완전성 증명이 아님 → 원본 독립 확인·별도 백업·순태씨 승인 없이는 복구하지 않고 중단 유지 |
+
+## 시험
+- tests/fear-sheet-gas.test.cjs 51/51 (이전 48, 신규 3). 신규: (1) g1 뒤 history A4 메모 / F5 메모 / 3행에서 시작해 4행에 걸친 병합 / L5 단일 병합 / A4 표시값 빈 수식 / 대상 메모 읽기 예외 / 대상 병합 읽기 예외 — 7사례 모두 g2 중단, 값·서식·트리거·속성 변경 0, flush 0, latest g1 유지, 대상 서식 그대로. (2) 회귀: 대상 밖(6행 메모·8행 병합·과거 2행 메모) 그대로 두고 g2 정상 추가, 같은 세대 재실행 unchanged(추가 없어 검사 안 함), 후보 없음 세대 정상, 이후 대상에 걸린 메모는 g4에서 중단. (3) 소스 순서: 대상 검사 → 서식 → 쓰기.
+- 가짜 객체 보강: `getMergedRanges`를 실제 의미(범위와 겹치는 병합 반환)로 교차 모델링(병합 {r,c,nr,nc}, 기존 1칸 병합 시험 그대로 통과), 시트별 `readFail` 읽기 실패 주입.
+- 수정 전 코드(08df923 소스)에 새 시험 파일 적용 시 3건 실패 확인(반례 재현).
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`(jsdom NODE_PATH): 2548 중 pass 2544 · fail 2 · skip 2. 실패 2건은 이전 실행·main과 같은 보호 목록 2건(683 portable proof, 1217 daily repair 원본 보존 — 이번 변경과 무관, 최종 통합 전 해결 필수). `node tools/scan-secrets.cjs` findings 0.
+- 새 gas/has-fear-sheet.gs sha256 6a5ba9f1e804129598caa1a145a31ecf79c25e01676c7ab07ba6ce378f7cc40f (핀 갱신은 최종 통합에서만).
+
+## 미완료·미검증
+- 실제 Apps Script `getMergedRanges`·`getNotes`의 동작·원자성, 사람 동시 편집은 미검증(합성 시험만). 검사 후 쓰기 전 사이 사람 편집은 잠금 범위 밖.
+- 후보 없음 세대의 독립 durable 근거 부재, 실제 setValues 원자성 한계는 운영 승인 전 해결 또는 순태씨의 명시적 수용 필요(이번 범위에서 저널 구현 안 함).
+
+## 순태씨 결정 필요
+- 없음(이번 단위). 운영 반영·실제 시트 설정은 P2 최종 APPROVE 뒤 별도 승인.
 
 # CR-FIN-P2-R6~R7 반영 (11-29 14시 정각)
 
@@ -19,7 +42,7 @@ UPDATED: 2026-11-29 14시대 KST
 | R7 setup 사전검사가 값 있는 탭만 확인(빈 latest에 메모·병합만 → 머리글 쓰고 나서 실패) | 값이 없는 기존 탭도 **첫 변경 전에** 관리 영역(latest A1:L21, history A1:L1)의 수식·메모·병합 검사 → 있으면 아무것도 바꾸지 않고 중단(트리거 생성도 없음) |
 
 ## 운영 이행·수동 복구 절차(문서 제안, 실제 시트 변경은 승인 후)
-- `recovery-required`가 나면 자동 처리 없음. 사람이 history의 해당 세대 행을 보고 (1) 그 세대 행을 지우거나 별도 탭으로 옮긴 뒤 다음 실행(같은 원본이면 history+latest 새로 기록, 새 세대면 정상 기록), 또는 (2) 내용이 맞다고 직접 확인했다면 latest에 같은 A열·내용으로 복사(이후 latest가 history로 뒷받침되어 정상 진행). 어느 쪽이든 실제 시트 수정은 순태씨 승인 대상. 처리 전까지 매일 실행은 같은 오류로 계속 중단(트리거 실패 알림으로 보임).
+- `recovery-required`가 나면 자동 처리 없음, **중단 유지가 기본**. [R8 정정] 이전 판의 '(1) 그 세대 행을 지우거나 옮긴 뒤 재실행 / (2) latest로 복사해 확정' 예시는 **실제 승인 전 수행 금지**. 부분 기록을 지우거나 복사해 확정하는 것 자체는 원본 완전성 증명이 아니므로, 원본(당초 공개 요약)의 독립 확인·시트 별도 백업·순태씨 승인 세 가지가 모두 갖춰지기 전에는 복구하지 않는다. 처리 전까지 매일 실행은 같은 오류로 계속 중단(트리거 실패 알림으로 보임).
 - 후보 없음 세대는 history에 행이 없어 latest가 유일 기록 — latest 쓰기가 실패하면 시트에 남는 부분 상태가 없으므로 재실행은 '복구'가 아니라 새 기록(가짜 원자 모델 기준). 실제 setValues 부분 기록은 구조 검사(`latest-unrecognized`)로 중단.
 - 기존 실제 시트 영향: 이전 버전 기록 중 latest·history A열이 다르거나, C열이 숫자로 바뀐 세대, history만 남은 세대가 있으면 첫 쓰기부터 중단 → 시트 확인 후 정리 승인 필요. 기존 데이터의 서식 변경이 필요한 setup(latest 글자 서식)도 승인 전 실제 실행하지 않음.
 - 자동 복구를 되살리려면 당초 세대 전체의 정규화 내용·행 수·시각을 지속 보존하는 저널(예: 별도 보호 탭 또는 스크립트 속성에 세대별 행 수·내용 해시, 후보 0개 세대 포함)이 필요 — **설계 제안만**, 시트·속성·열 추가는 승인 전 하지 않음.

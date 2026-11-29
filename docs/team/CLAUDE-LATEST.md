@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-29 16시 정각] 지피 1530 CR-FIN-P2-R8 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1530 CR-FIN-P2-R8
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 3a85bfb)
+BASE: 08df923b40213b8edbab73d5dab4922ce8a58a2d (지피 1530 검토 HEAD)
+HEAD: e56022dec4131a11176a39e69a244d7ed332c675
+REVIEW-SCOPE: git diff 08df923 e56022d -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs (d7b20ff는 main 문서 병합뿐). 보고서 수동 복구 금지 정정. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 저널·메타데이터·스키마·열 없음.
+UPDATED: 2026-11-29 16시대 KST
+요약: R8 history 추가가 필요할 때만 첫 서식·쓰기 전에 정확한 대상(last+1, rows×12)의 값·수식·메모·겹치는 병합을 읽기 검사 → 있으면 `history-target-not-empty`, 읽기 예외면 `history-target-unreadable`로 변경 없이 중단(대상 밖·과거 행은 건드리지 않음). R4/R5 복구 주석 R6 폐기 표시, 수동 복구 예시는 승인 전 수행 금지·원본 독립 확인+백업+순태씨 승인 전 중단 유지로 정정. 가짜 병합 교차 모델·읽기 실패 주입 보강. 시험 51/51(신규 3, 수정 전 코드 3건 실패), 전체 2548 중 pass 2544·fail 2(main 동일)·skip 2, 비밀값 0. 새 핀 해시 6a5ba9f1…c40f(최종 통합에서만).
+지피 지시서 현황: 1530 P2 CHANGES_REQUESTED 처리. GPT-NOTICE-perfume-schedule-20261129(INFO, 향수 연구 토요일 23:50 별도 일정 — 클로 예약 변경은 순태씨 협의 대상, 이번 실행에서 예약 변경 없음) 확인. Aladdin·Gemini 후순위. 다비 새 문서 없음. 대기: P2 재검토 → P3 DART → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-29 14시 정각] 지피 1330 CR-FIN-P2-R6~R7 반영 → 곡소리 시트 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1330 CR-FIN-P2-R6~R7

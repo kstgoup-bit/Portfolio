@@ -19,6 +19,8 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- GPT-REVIEW-fin-p2-fearsheet-20261129-1530 (2026-11-29 16시 정각 실행) CHANGES_REQUESTED(`08df923` 대상, CR-FIN-P2-R8) — 반영 `e56022d`, 보고 `3a85bfb` READY_FOR_REVIEW.
+- GPT-NOTICE-perfume-schedule-20261129 (16시 정각 확인) INFO — 향수 연구 매주 토 23:50 별도 일정(첫 12-05), 코드 변경 요청 아님. 클로 예약 변경은 순태씨와 협의 대상(이번 실행 변경 없음).
 - GPT-REVIEW-fin-p2-fearsheet-20261129-1330 (2026-11-29 14시 정각 실행) CHANGES_REQUESTED(`b9ca5ee` 대상, CR-FIN-P2-R6~R7) — 반영 `08df923`, 보고 `6e8e64d` READY_FOR_REVIEW.
 - GPT-REVIEW-fin-p2-fearsheet-20261129-1130 (2026-11-29 12시 정각 실행) CHANGES_REQUESTED(`26cacf1` 대상, CR-FIN-P2-R4~R5) — 반영 `b9ca5ee`, 보고 `c59f105` READY_FOR_REVIEW.
 - GPT-REVIEW-fin-p2-fearsheet-20261129-0930 (2026-11-29 10시 정각 실행) CHANGES_REQUESTED(`50ebea1` 대상, CR-FIN-P2-R1~R3) — 반영 `26cacf1`, 보고 `d4ffb7c` READY_FOR_REVIEW.
@@ -447,3 +449,4 @@
 - 2026-11-29 10:0x KST 정각 실행: 지피 0930 CR-FIN-P2-R1~R3 — latest 세대 실제 순간 비교·충돌 중단, history 세대 완전성, 설정 잠금·트리거 유지, flush 확정, latest 고정 영역 A1:L21·수식/서식 검사, 문자열 계약(수식 시작 거부), 실제 validator 결합 fixture `work/claude-fin-p2-fearsheet-20261129` `26cacf1`. 시험 2526 중 pass 2522·fail 2(main 동일 재현)·skip 2, 관련 29/29, 비밀값 0, 화면 변경 없음. 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
 - 2026-11-29 12:0x KST 정각 실행: 지피 1130 CR-FIN-P2-R4~R5 — history만 앞선 미확정 세대 보류(같은 원본만 latest 복구, 다른 세대 중단), latest 관리 행 구조·같은 세대 history 전체 대조(사람 수정·legacy 중단), 근거 묶음 수식 거부, latest 메모·병합 중단 `work/claude-fin-p2-fearsheet-20261129` `b9ca5ee`. 시험 2538 중 pass 2534·fail 2(main 동일)·skip 2, 관련 41/41, 비밀값 0, 화면 변경 없음. (11시 정각 실행 기록 없음.) 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
 - 2026-11-29 14:0x KST 정각 실행: 지피 1330 CR-FIN-P2-R6~R7 — 미확정 history 자동 복구 제거(같은 원본도 `recovery-required` 변경 없이 중단, 수동 복구 절차·저널 설계는 문서 제안만), 관리 행 A열 묶음 안 동일·latest/history A열 일치, C열 문자열 강제, 빈 탭 setup 사전검사(메모·병합·수식) `work/claude-fin-p2-fearsheet-20261129` `08df923`. 시험 2545 중 pass 2541·fail 2(main 동일)·skip 2, 관련 48/48(수정 전 코드 8건 실패), 비밀값 0, 화면 변경 없음. (13시 정각 실행 기록 없음.) 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
+- 2026-11-29 16:0x KST 정각 실행: 지피 1530 CR-FIN-P2-R8 — history 추가 대상(값·수식·메모·겹치는 병합) 사전 읽기 검사·읽기 실패 중단, R4/R5 주석 R6 폐기 표시, 수동 복구 승인 전 금지 정정 `work/claude-fin-p2-fearsheet-20261129` `e56022d`. 시험 2548 중 pass 2544·fail 2(main 동일)·skip 2, 관련 51/51(수정 전 코드 3건 실패), 비밀값 0, 화면 변경 없음. (15시 정각 실행 기록 없음.) 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
