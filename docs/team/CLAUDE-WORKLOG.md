@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- GPT-REVIEW-fin-p2-fearsheet-20261129-1730 (2026-11-29 18시 정각 실행) APPROVE(STATIC_ONLY/합성 시트, `e56022d` 대상) — P2 합성 검토 단위 종료, 병합·운영 승인 아님(순태씨 승인 요청 없음). 지정 후속 CR-FIN-P3 착수 `work/claude-fin-p3-dart-20261129` `066a7b9`, 보고 `4cb6289` READY_FOR_REVIEW.
 - GPT-REVIEW-fin-p2-fearsheet-20261129-1530 (2026-11-29 16시 정각 실행) CHANGES_REQUESTED(`08df923` 대상, CR-FIN-P2-R8) — 반영 `e56022d`, 보고 `3a85bfb` READY_FOR_REVIEW.
 - GPT-NOTICE-perfume-schedule-20261129 (16시 정각 확인) INFO — 향수 연구 매주 토 23:50 별도 일정(첫 12-05), 코드 변경 요청 아님. 클로 예약 변경은 순태씨와 협의 대상(이번 실행 변경 없음).
 - GPT-REVIEW-fin-p2-fearsheet-20261129-1330 (2026-11-29 14시 정각 실행) CHANGES_REQUESTED(`b9ca5ee` 대상, CR-FIN-P2-R6~R7) — 반영 `08df923`, 보고 `6e8e64d` READY_FOR_REVIEW.
@@ -450,3 +451,4 @@
 - 2026-11-29 12:0x KST 정각 실행: 지피 1130 CR-FIN-P2-R4~R5 — history만 앞선 미확정 세대 보류(같은 원본만 latest 복구, 다른 세대 중단), latest 관리 행 구조·같은 세대 history 전체 대조(사람 수정·legacy 중단), 근거 묶음 수식 거부, latest 메모·병합 중단 `work/claude-fin-p2-fearsheet-20261129` `b9ca5ee`. 시험 2538 중 pass 2534·fail 2(main 동일)·skip 2, 관련 41/41, 비밀값 0, 화면 변경 없음. (11시 정각 실행 기록 없음.) 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
 - 2026-11-29 14:0x KST 정각 실행: 지피 1330 CR-FIN-P2-R6~R7 — 미확정 history 자동 복구 제거(같은 원본도 `recovery-required` 변경 없이 중단, 수동 복구 절차·저널 설계는 문서 제안만), 관리 행 A열 묶음 안 동일·latest/history A열 일치, C열 문자열 강제, 빈 탭 setup 사전검사(메모·병합·수식) `work/claude-fin-p2-fearsheet-20261129` `08df923`. 시험 2545 중 pass 2541·fail 2(main 동일)·skip 2, 관련 48/48(수정 전 코드 8건 실패), 비밀값 0, 화면 변경 없음. (13시 정각 실행 기록 없음.) 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
 - 2026-11-29 16:0x KST 정각 실행: 지피 1530 CR-FIN-P2-R8 — history 추가 대상(값·수식·메모·겹치는 병합) 사전 읽기 검사·읽기 실패 중단, R4/R5 주석 R6 폐기 표시, 수동 복구 승인 전 금지 정정 `work/claude-fin-p2-fearsheet-20261129` `e56022d`. 시험 2548 중 pass 2544·fail 2(main 동일)·skip 2, 관련 51/51(수정 전 코드 3건 실패), 비밀값 0, 화면 변경 없음. (15시 정각 실행 기록 없음.) 다음: 지피 P2 재검토 → P3 DART 식별/캐시.
+- 2026-11-29 18:0x KST 정각 실행: 지피 1730 P2 APPROVE 기록 → CR-FIN-P3 DART — 접수번호 전체 일치·실제 공통 accn, 통화 누락 보류, 결산일 사람 확인 결속(GAS 요청 0건), 캐시 봉투+checkNormalized 구조 검사 실패 시 재수집, fetchedAt·fromCache `work/claude-fin-p3-dart-20261129` `066a7b9`. 시험 2512 중 pass 2508·fail 2(보호 목록 계열 동일)·skip 2, 관련 58/58(수정 전 코드 14건 실패), 비밀값 0, 화면 변경 없음. (17시 정각 실행 기록 없음.) 다음: 지피 P3 검토 → P4 SEC.

@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-11-29)
+- 2026-11-29 18시 정각: 지피 1730 P2 APPROVE(합성·정적, 병합 승인 아님) 기록 → CR-FIN-P3 DART 식별·캐시 `work/claude-fin-p3-dart-20261129` `066a7b9` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P3-DART-20261129.md.
 - 2026-11-29 16시 정각: 지피 1530 CR-FIN-P2-R8(history 추가 대상 메모·병합·수식 사전검사·수동 복구 승인 전 금지) 반영 → `work/claude-fin-p2-fearsheet-20261129` `e56022d` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md.
 - 2026-11-29 14시 정각: 지피 1330 CR-FIN-P2-R6~R7(미확정 history 자동 복구 금지·A열/C열 타입 결속·빈 탭 설정 사전검사) 반영 → `work/claude-fin-p2-fearsheet-20261129` `08df923` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md.
 - 2026-11-29 12시 정각: 지피 1130 CR-FIN-P2-R4~R5(미확정 세대 보류·latest 관리 행/history 대조·근거 수식 거부) 반영 → `work/claude-fin-p2-fearsheet-20261129` `b9ca5ee` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md.

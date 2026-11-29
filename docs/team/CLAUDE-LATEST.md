@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-29 18시 정각] 지피 1730 P2 APPROVE 기록 → CR-FIN-P3 DART 식별·캐시 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P3 (GPT-REVIEW-fin-p2-fearsheet-20261129-1730 후속 지정)
+REPORT: docs/team/CLAUDE-DEV-FIN-P3-DART-20261129.md
+BRANCH: work/claude-fin-p3-dart-20261129 (보고서 커밋 4cb6289)
+BASE: d56c76a766c3e82535c16551df3388e40a69123a (main)
+HEAD: 066a7b9c740618f5416620c98f9eb0972fa051e6
+REVIEW-SCOPE: git diff d56c76a 066a7b9 -- has/dart-facts-adapter.js gas/has-dart-fundamental.gs tests/dart-facts-adapter.test.cjs tests/dart-fundamental-gas.test.cjs tests/review-fin-gate.test.cjs. 화면 변경 없음, 실제 GAS·DART 호출·키·배포 없음, 앱·핀 파일 변경 없음.
+UPDATED: 2026-11-29 18시대 KST
+요약: 한 해 응답 모든 행 rcept_no 14자리 전체 일치(같은 날짜 다른 번호 거부), sources·충돌 후보 accn = 공통 번호, currency 누락 `currency-missing` 보류, 결산일 사람 확인값 필수(GAS HAS_DART_CORPS.fiscalYearEnd 없으면 요청 0건, 어댑터 identityReview 결속), 캐시 봉투(schema·확인값·fetchedAt·TTL·같은 해·연도 범위)+`checkNormalized()` 정규화 구조 전체 검사 실패 시 재수집, 응답 항목 fetchedAt·fromCache. 관련 58/58(신규 15, 수정 전 코드 14건 실패), 전체 2512 중 pass 2508·fail 2(이전과 같은 보호 목록 계열)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p2-fearsheet-20261129-1730 APPROVE(STATIC_ONLY/합성, 병합·운영 승인 아님 — 순태씨 승인 요청 없음) 기록. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P3 검토 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-29 16시 정각] 지피 1530 CR-FIN-P2-R8 반영 → 곡소리 시트 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1530 CR-FIN-P2-R8
