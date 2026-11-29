@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-30 08시 정각] 지피 0730 CR-FIN-P4-R1~R3 반영 → SEC 수집 기존 성공 결속·후퇴 보호 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0730 CR-FIN-P4-R1~R3
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 c6e349e)
+BASE: 4e9a9294078ad934ad7018440f5aacdc189323fa (지피 0730 검토 HEAD; main 9891935 병합 d3e232b — 문서만)
+HEAD: 35d874d7189df461ab8e7bfaabff8d85f883686c
+REVIEW-SCOPE: git diff d3e232b 35d874d -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음, 워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals 변경 없음.
+UPDATED: 2026-11-30 08시대 KST
+요약: R1 `inspectExisting` — 봉투 version·ticker·cik·source(그 CIK 주소 정확)·verification, fetchedAt 엄격 UTC·실행 시각 이하, 내부 ticker/CIK=봉투, 연도 1개 이상, 그 수집일 기준 날짜 계약; 불합격 lastSuccess null+`lastSuccessRejected`, 지도 CIK 다르면 null(`existing-cik-changed`), 미확정이면 `identity:'unconfirmed'`. 위조·손상 기존 파일·CIK 변경이면 유효한 새 응답도 덮지 않고 reviewNeeded 보류. R2 `datesOk` — 모든 sources·충돌 후보 filed 실제 날짜·결산 이후·수집일 이하, 누락·비정상 구조 거부. R3 연도 0개 `sec-no-annual-data`, 결산 후퇴 `sec-regressed-end`, 같은 결산 공시 후퇴 `sec-regressed-filed`, 같은 결산 값 변경 `sec-restatement-review` — 기존 바이트·lastSuccess 유지, index `reviewNeeded` 개수. 관련 26/26(수정 전 12건 실패), 전체 2513 중 pass 2509·fail 2·skip 2, 비밀값 0. 보호 목록 실패 2건 원인 재검증 = main 6파일 미등록(등록은 fin-wire 0887887), 이번 변경으로 fetch-sec-facts 해시 바뀜 → 통합 때 갱신.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-0730 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-30 07시대] 평일 아침 AI 검토 — 지피 확인 요청 (07:40까지)**
 STATUS: READY_FOR_GPT
 ORDER-ID: CLAUDE-REVIEW-20261130

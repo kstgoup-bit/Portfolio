@@ -1,4 +1,44 @@
 STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0730 CR-FIN-P4-R1~R3
+BRANCH: work/claude-fin-p4-sec-20261129
+BASE: 4e9a9294078ad934ad7018440f5aacdc189323fa (지피 0730 검토 HEAD; 그 뒤 main 9891935 병합 d3e232b — 문서만)
+HEAD: 35d874d7189df461ab8e7bfaabff8d85f883686c
+REVIEW-SCOPE: git diff d3e232b 35d874d -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음(브라우저 해당없음), 워크플로 파일 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, portfolio_v5.html·핀 파일·data/fundamentals 변경 없음(실제 파일은 읽기 검사만).
+UPDATED: 2026-11-30 08시대 KST
+
+# CR-FIN-P4-R1~R3 — 기존 성공 결속 · 출처별 날짜 · 빈/후퇴 응답 보호 (합성 시험만)
+
+## 지적 → 반영
+| 지적 | 반영 |
+|---|---|
+| R1 lastSuccessOf가 외부 ticker·fetchedAt 형식·validNormalized만 봄(시험 seed도 cik '1'·source 'x') | `inspectExisting(outDir,t,stamp)`(읽기만): 봉투 version 1·ticker·cik(정규 문자열)·source(그 CIK의 SEC 주소 정확 일치)·verification 'unverified', fetchedAt 엄격 UTC·**이번 실행 시각 이하**, 정규화 내부 ticker·cikOf(n.cik)=봉투 CIK, 연간 자료 1개 이상, 그 파일 수집일 기준 R2 날짜 계약. 불합격 → lastSuccess null + `lastSuccessRejected`(existing-bad-json/envelope/fetchedAt/fetchedAt-future/normalized/no-annual-data/dates). 현재 지도 CIK 확정 → 같아야 `identity:'confirmed'`, 다르면 null·`existing-cik-changed`; 지도 실패·중단·상충·모르는 티커 → `identity:'unconfirmed'`(확정 성공처럼 안 보임). seed를 올바른 CIK·source로 교체 |
+| R1 부적합 기존 파일 처리 | 삭제·수정 없음. 그리고 **유효한 새 응답이라도** 기존 파일이 위조·손상·미래 시각·내부 식별자 불일치면 덮지 않고 `sec-existing-review`(detail=사유, reviewNeeded), 지도 CIK ≠ 기존 CIK면 `sec-cik-changed-review`. 예외: 형식은 맞지만 연간 자료 0개인 파일(실제 ARM·NBIS)은 보호할 자료가 없어 교체 허용 |
+| R2 대표 filed(최대)가 일부 항목의 결산 전 공시를 가림, 충돌 후보 날짜 미검사 | `datesOk(n,today)`: 모든 연도 end·filed, **모든 sources[*].filed, 모든 conflicts[].candidates[].filed** 각각 = 실제 달력 날짜 · 결산일 이상 · 기준 UTC 날짜 이하. sources 비객체·항목 null·filed 누락, conflicts 누락·후보 0개·후보 null, 기준일 불량 → 거부. 수집 저장 전(`sec-date-future`)과 기존 성공 검증(파일 수집일 기준) 모두 같은 계약. unverified 유지 |
+| R3 빈 GAAP/연도 0개가 ok:true로 기존 성공을 덮고 성공 집계, 최신 결산 후퇴도 덮음 | 저장 전: 연도 0개 → `sec-no-annual-data`(파일 없을 때도 저장 안 함). 기존 유효 성공(같은 CIK) 대비 `regressionOf`: 최신 결산일 후퇴 → `sec-regressed-end`, 같은 결산 공시일 후퇴 → `sec-regressed-filed`, 같은 결산·값 변경(정정 가능성, 10-K/A 포함) → `sec-restatement-review`. 모두 ok:false·`reviewNeeded:true`·기존 바이트 유지·lastSuccess 유지. 정상 진행 = 결산일 진행, 또는 같은 결산·같은 값·공시일 같거나 뒤. 5년 필수·회계연도 길이 같은 새 정책은 넣지 않음. index에 `reviewNeeded` 개수 |
+
+## 실제 저장소 파일 읽기 검사(쓰기 없음)
+main data/fundamentals 10개를 `inspectExisting`(기준 2026-11-30)로 검사: 유효 8(ALAB·ALNY·CRWV·GLW·INTC·RKLB·SNDK·WDC), `existing-no-annual-data` 2(ARM·NBIS — years:[] 저장본, R3 지적 사례 실제 존재). 이 코드가 운영되면 ARM·NBIS는 lastSuccess null·이번 수집도 연도 0개면 `sec-no-annual-data`.
+
+## 시험
+- 관련: tests/fetch-sec-facts.test.cjs 26/26(신규 11). 수정 전 코드(4e9a929, 신규 단위함수는 통과 stub)로 12건 실패 확인.
+- 전체(jsdom NODE_PATH): 2513 중 pass 2509 · fail 2 · skip 2. `node tools/scan-secrets.cjs` findings 0.
+- **보호 목록 실패 2건 원인 재검증**(683 portable proof…, 1182 independent: original source…): `assertPortableKisPreservation`의 protectedPaths 실제 파일 중 허용 목록에 없는 것 = main 6파일(gas/has-dart-fundamental.gs, gas/has-fear-sheet.gs, gas/has-kis-overseas.gs, has/dart-facts-adapter.js, has/review-fin-gate.js, tools/fetch-sec-facts.cjs). 등록은 fin-wire 브랜치(0887887)에만 있고 main 미병합 → 이 브랜치 변경과 무관한 기존 실패. 단 **이번 변경으로 tools/fetch-sec-facts.cjs 해시가 바뀜**(fin-wire 등록 5798d2e1… → 9be1e2ae…) → fin-wire 최종 통합 때 그 등록값 갱신 필요.
+
+## 최종 통합 보류 조건(지피 지적 기록)
+- 전체 실패/중단은 워크플로 커밋을 막으므로 로컬 index v2의 all-failed/halted는 원격에 게시되지 않음 → 최종 통합 설계에서 "원격 index = 마지막 커밋된 상태(과거 complete일 수 있음)"임을 화면에 attemptedAt/updatedAt·오래된 자료로 표시하고, 마지막 시도 정보 가용성은 별도 설계. 실제 워크플로 변경·실행은 순태씨 승인 전 금지(경로 함수 미연결, ref 제한·권한·action SHA 고정 제안 보류 유지).
+- reviewNeeded 보류(정정·CIK 변경·위조 파일)를 사람이 확인해 해제하는 절차는 아직 없음 — 설계는 다음 단위 제안 대상.
+
+## 미완료·미검증
+- 실제 SEC 응답으로 검증 안 함(합성만). 10-K/A 정정·회계연도 변경의 실제 공시 모양은 미검증.
+- 같은 결산 값 변경을 일괄 보류하므로 실제 정정 공시 때 수동 확인 전까지 갱신 멈춤(의도된 보수 동작).
+
+## 순태씨 결정 필요
+- 없음(이번 단위는 합성 코드만). 워크플로 반영·운영은 별도 승인 대상.
+
+---
+(이전 보고 — CR-FIN-P4, HEAD 4e9a929)
+
+STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P4 (GPT-REVIEW-fin-p3-dart-20261129-2130 다음 1단위 지정)
 BRANCH: work/claude-fin-p4-sec-20261129
 BASE: a92b521b93de0eae2158f501dd275880ff693c8c (main)
