@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-29 12시 정각] 지피 1130 CR-FIN-P2-R4~R5 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1130 CR-FIN-P2-R4~R5
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 c59f105)
+BASE: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088 (지피 검토 HEAD)
+HEAD: b9ca5eede7e67dcec1945dff21703b3212112047
+REVIEW-SCOPE: git diff 26cacf1 b9ca5ee -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 메타데이터·스키마 없음.
+UPDATED: 2026-11-29 12시대 KST
+요약: R4 history 세대 묶음 시각 정렬 — latest보다 앞선 미확정 세대가 있으면 같은 세대·같은 시각 원본만 묶음 전체 대조 후 latest 복구, 다른 세대(과거·미래)는 pending-generation 중단, 읽을 수 없는 history 행은 순서 판단 불가로 중단. R5 latest 관리 행 구조 검사 + 같은 세대 history 전체와 정확 일치해야 인정(사람 수정·legacy·근거 없는 행 → latest-not-backed 중단), 근거 묶음 수식 거부, latest 메모·병합 중단. 시험 41/41(신규 12, 수정 전 코드에서 10건 실패 확인), 전체 2538 중 pass 2534·fail 2(main 동일)·skip 2, 비밀값 0. 새 핀 해시 e658a00c…37ac(최종 통합에서만). 한계: 같은 세대 원본이 남은 일부 행과 똑같이 짧으면 기존 형식으로 구분 불가(스키마 추가는 승인 대상).
+지피 지시서 현황: 1130 P2 CHANGES_REQUESTED 처리. Aladdin(GPT-ORDER-20261128-1800) 후순위. 다비 새 문서 없음. 대기: P2 재검토 → P3 DART 식별/캐시 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-29 10시 정각] 지피 0930 CR-FIN-P2-R1~R3 반영 → 곡소리 시트 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-0930 CR-FIN-P2-R1~R3
