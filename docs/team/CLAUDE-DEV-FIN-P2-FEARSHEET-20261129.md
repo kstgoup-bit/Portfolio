@@ -1,10 +1,48 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1130 CR-FIN-P2-R4~R5 (원 CR: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2)
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1330 CR-FIN-P2-R6~R7 (원 CR: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2)
 BRANCH: work/claude-fin-p2-fearsheet-20261129
-BASE: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088 (지피 1130 검토 HEAD)
-HEAD: b9ca5eede7e67dcec1945dff21703b3212112047
-REVIEW-SCOPE: git diff 26cacf1 b9ca5ee -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs (전체 P2 = git diff 5af5e22 b9ca5ee -- 같은 두 파일). 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 저널·메타데이터·스키마 없음.
-UPDATED: 2026-11-29 12시대 KST
+BASE: b9ca5eede7e67dcec1945dff21703b3212112047 (지피 1330 검토 HEAD)
+HEAD: 08df923b40213b8edbab73d5dab4922ce8a58a2d
+REVIEW-SCOPE: git diff b9ca5ee 08df923 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs (전체 P2 = git diff 5af5e22 08df923 -- 같은 두 파일). 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 저널·메타데이터·스키마·열 없음.
+UPDATED: 2026-11-29 14시대 KST
+
+# CR-FIN-P2-R6~R7 반영 (11-29 14시 정각)
+
+## 지적 → 변경 (gas/has-fear-sheet.gs, 기존 시트 형식만 사용)
+| 지적 | 변경 |
+|---|---|
+| R6 미확정 history(history만 앞선 세대)를 행 구조·내용 일치만으로 확정 처리 → 2행 중 1행 기록 후 1행짜리 같은 세대 원본이 오면 성공 | **자동 복구 제거.** 미확정 세대가 같은 세대·같은 시각이고 내용까지 같아도 `fear-sheet-recovery-required:<세대>`로 값·서식·트리거·속성 변경 없이 중단(성공 보고·flush 없음). 내용이 다르면 기존처럼 `history-incomplete`, 다른 세대는 `pending-generation`, 다른 시각은 충돌. 근거: 기존 형식(및 PUBLIC 포인터 해시·UUID)에는 당초 시도 원본의 행 수·내용과 독립 결속되는 기록이 없고 PUBLIC 이전 자료는 새 포인터 저장 뒤 지워지며, rank는 실행 시각(now) 기준이라 재실행 원본이 당초와 같다고 입증할 수 없음 |
+| R6 확정된 같은 세대 unchanged와 구별 | latest·history 둘 다 같은 세대로 확정(latest가 같은 세대 history 전체와 A열까지 일치)된 경우의 재실행만 `unchanged`/history 추가 없음. 정상 첫 기록·이후 세대·후보 없음 세대는 그대로 진행(회귀 시험) |
+| R7 A열 형태만 확인, 키에서 제외 → latest A2를 다른 유효 시각으로 바꿔도 g2가 덮어씀 | 관리 행 구조에 **묶음 안 A열 모두 같음** 추가, latest 관리 행은 같은 세대 history의 A열과 행마다 **정확히 같아야** 인정(아니면 `latest-not-backed`). 재시도 입력의 새 기록시각은 내용 대조(A열 제외 키)와 분리 — 같은 세대 재실행이 새 기록시각을 만들어도 unchanged |
+| R7 C열 String 변환(123 = '123') | latest 구조 검사·history 묶음 모두 C열 **문자열만**(숫자·빈칸이면 latest `latest-unrecognized`, history `history-unrecognized:row<n>`). 세대 비교는 String 변환 없이 그대로 |
+| R7 날짜 정규화 범위 | B열: ISO Z 문자열 또는 Date → 실제 순간(ISO). J열: 'yyyy-MM-dd' 문자열 또는 Date → 시트 시간대 yyyy-MM-dd. 그 밖의 열은 정규화 없음(E·G·H 숫자 타입, 나머지 문자열 고정) |
+| R7 setup 사전검사가 값 있는 탭만 확인(빈 latest에 메모·병합만 → 머리글 쓰고 나서 실패) | 값이 없는 기존 탭도 **첫 변경 전에** 관리 영역(latest A1:L21, history A1:L1)의 수식·메모·병합 검사 → 있으면 아무것도 바꾸지 않고 중단(트리거 생성도 없음) |
+
+## 운영 이행·수동 복구 절차(문서 제안, 실제 시트 변경은 승인 후)
+- `recovery-required`가 나면 자동 처리 없음. 사람이 history의 해당 세대 행을 보고 (1) 그 세대 행을 지우거나 별도 탭으로 옮긴 뒤 다음 실행(같은 원본이면 history+latest 새로 기록, 새 세대면 정상 기록), 또는 (2) 내용이 맞다고 직접 확인했다면 latest에 같은 A열·내용으로 복사(이후 latest가 history로 뒷받침되어 정상 진행). 어느 쪽이든 실제 시트 수정은 순태씨 승인 대상. 처리 전까지 매일 실행은 같은 오류로 계속 중단(트리거 실패 알림으로 보임).
+- 후보 없음 세대는 history에 행이 없어 latest가 유일 기록 — latest 쓰기가 실패하면 시트에 남는 부분 상태가 없으므로 재실행은 '복구'가 아니라 새 기록(가짜 원자 모델 기준). 실제 setValues 부분 기록은 구조 검사(`latest-unrecognized`)로 중단.
+- 기존 실제 시트 영향: 이전 버전 기록 중 latest·history A열이 다르거나, C열이 숫자로 바뀐 세대, history만 남은 세대가 있으면 첫 쓰기부터 중단 → 시트 확인 후 정리 승인 필요. 기존 데이터의 서식 변경이 필요한 setup(latest 글자 서식)도 승인 전 실제 실행하지 않음.
+- 자동 복구를 되살리려면 당초 세대 전체의 정규화 내용·행 수·시각을 지속 보존하는 저널(예: 별도 보호 탭 또는 스크립트 속성에 세대별 행 수·내용 해시, 후보 0개 세대 포함)이 필요 — **설계 제안만**, 시트·속성·열 추가는 승인 전 하지 않음.
+
+## 시험 (tests/fear-sheet-gas.test.cjs 48건, 이전 41)
+- 신규 7: R6 KR+US 2행→KR 1행 부분 기록→같은 세대·시각 KR 1행 축소 원본 `recovery-required`·당초 원본 `history-incomplete`, 변경·flush 0 / 후보 없음 세대 latest 실패 뒤 재실행은 새 기록·이후 unchanged / 정상 첫 기록·다음 세대·확정 같은 세대 unchanged 회귀 / R7 latest A2·A3를 다른 유효 시각으로 변경·latest 안 A열 불일치 → g2 중단 / 같은 세대 재실행이 새 기록시각을 만들어도 unchanged / C열 숫자 123(latest·history) 중단 / setup 빈 latest·history에 메모·병합·수식만 있으면 변경 0·트리거 0 중단, 빈 탭 정상 설정 회귀.
+- 기존 4건 조정(자동 복구 기대 → `recovery-required` 중단 + 변경 0 확인): 응답 유실 history, 고정 영역 A1:L21(수동 복구 모사 후 1회 쓰기 범위 확인), R4 g3 같은 원본, history-only 최초 기록.
+- 수정 전 코드(b9ca5ee)에 새 시험 파일 적용 시 8건 실패 확인(반례 재현).
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`(jsdom NODE_PATH): 2545 중 pass 2541 · fail 2 · skip 2. 실패 2건(portable proof…, independent: original source…)은 이전 보고와 같은 보호 목록 문제(main 동일, 최종 통합 전 해결 필수).
+- `node tools/scan-secrets.cjs` findings 0.
+
+## 보호 핀
+- fin-wire 최종 통합에서만 gas/has-fear-sheet.gs 새 해시 80267e51e6b397177f9a396832aa16133333e2aa9e6ace915dac9972d4f1836a 로 갱신(이전 e658a00c… 대체).
+
+## 미완료·미검증·한계
+- 실제 Apps Script 미실행(가짜 객체만): getNotes·getMergedRanges·getFormulas 실제 반환(빈 탭 포함), setValues 원자성, flush 확정, LockService 대기 미확인.
+- 실제 배포 시트가 새 규칙을 통과하는지 미확인(위 이행 영향).
+
+## 순태씨 결정 필요(나중에)
+- 이 수정본 실제 GAS 반영·설정 재실행, 기존 실제 시트 정리, 저널(세대별 행 수·해시) 추가 여부 — 모두 별도 승인.
+
+---
+
 
 # CR-FIN-P2-R4~R5 반영 (11-29 12시 정각)
 
