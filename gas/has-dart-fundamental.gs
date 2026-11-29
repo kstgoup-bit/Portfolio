@@ -19,9 +19,11 @@ var HAS_DART_LOCK_WAIT_MS = 10000;
 var HAS_DART_CACHE_SECONDS = 21600;             // 변환 결과(작음)만 캐시. 원본 응답은 캐시하지 않는다(100KB 한도).
 var HAS_DART_MAX_RESPONSE_CHARS = 200000;
 var HAS_DART_TICKER_RE = /^[0-9]{6}$/;
-// 순태씨가 직접 확인해 채운다. 형식: '종목코드': {corpCode:'8자리', name:'회사명', reviewedOn:'YYYY-MM-DD'}
+var HAS_DART_CACHE_SCHEMA = 'has-dart-cache-v1';
+// 순태씨가 직접 확인해 채운다. 형식: '종목코드': {corpCode:'8자리', name:'회사명', fiscalYearEnd:'12-31', reviewedOn:'YYYY-MM-DD'}
+//   fiscalYearEnd는 DART 공시(사업보고서 표지·기업개황)에서 결산일을 직접 확인해 적는다. 빠지면 요청 0건(12-31 자동 가정 금지). 1단계는 12-31만 지원.
 var HAS_DART_CORPS = {
-  // '000000': {corpCode: '00000000', name: '예시전자', reviewedOn: '2026-01-01'}   ← 자리표시자(주석)
+  // '000000': {corpCode: '00000000', name: '예시전자', fiscalYearEnd: '12-31', reviewedOn: '2026-01-01'}   ← 자리표시자(주석)
 };
 
 function hasDartParseTickers_(raw) {
@@ -40,6 +42,21 @@ function hasDartCorpOf_(ticker) {
   var c = HAS_DART_CORPS[ticker];
   if (!c || typeof c.corpCode !== 'string' || !/^\d{8}$/.test(c.corpCode) || typeof c.name !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c.reviewedOn || '')) return null;
   return c;
+}
+
+/* P3: 캐시 봉투 검사. 세 필드 일치만으로 받지 않는다 — 스키마·회사 확인값·수집시각(미래·TTL 초과·다른 해 거부)·연도 범위·정규화 구조 전부.
+ * 하나라도 어긋나면 null(→ 재수집). 통과해도 verification:'unverified'는 그대로다. */
+function hasDartCacheRead_(raw, t, corp, nowMs, thisYear, nowIso) {
+  var o;
+  try { o = JSON.parse(raw); } catch (e) { return null; }
+  if (!o || typeof o !== 'object' || Array.isArray(o) || o.schema !== HAS_DART_CACHE_SCHEMA || o.ticker !== t || o.corpCode !== corp.corpCode || o.name !== corp.name || o.fiscalYearEnd !== corp.fiscalYearEnd || o.reviewedOn !== corp.reviewedOn) return null;
+  if (typeof o.fetchedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(o.fetchedAt)) return null;
+  var at = Date.parse(o.fetchedAt);
+  if (!isFinite(at) || at > nowMs || nowMs - at > HAS_DART_CACHE_SECONDS * 1000 || new Date(at).getUTCFullYear() !== thisYear) return null;
+  var v = o.value;
+  if (!HASDartFacts.checkNormalized(v, { ticker: t, corpCode: corp.corpCode, name: corp.name }, nowIso).ok) return null;
+  for (var i = 0; i < v.years.length; i++) { var y = +v.years[i].end.slice(0, 4); if (y > thisYear - 1 || y < thisYear - HAS_DART_YEARS) return null; }
+  return o;
 }
 
 /* 한 건 요청. 실패는 예외 대신 {halt:'코드'} 또는 {skip:'코드'}. 요청 주소·본문은 밖으로 내보내지 않는다. */
@@ -67,13 +84,14 @@ function hasDartCollect_(tickers) {
   if (!lock.tryLock(HAS_DART_LOCK_WAIT_MS)) return { error: 'dart-busy' };
   try {
     var cache = CacheService.getScriptCache(), items = {}, state = { last: 0 }, halted = null;
-    var thisYear = new Date().getFullYear(), now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    var nowD = new Date(), nowMs = nowD.getTime(), thisYear = nowD.getUTCFullYear(), now = nowD.toISOString().replace(/\.\d{3}Z$/, 'Z');
     for (var i = 0; i < tickers.length; i++) {
       var t = tickers[i], corp = hasDartCorpOf_(t);
       if (!corp) { items[t] = { ok: false, reason: 'unknown-ticker' }; continue; }
+      if (corp.fiscalYearEnd !== '12-31') { items[t] = { ok: false, reason: 'fiscal-year-end-unreviewed' }; continue; }
       if (halted) { items[t] = { ok: false, reason: halted }; continue; }
       var ckey = 'HAS_DART_F_' + t + '_' + corp.corpCode, hit = cache.get(ckey);
-      if (hit) { try { var o = JSON.parse(hit); if (o && o.ok === true && o.ticker === t && o.corpCode === corp.corpCode) { items[t] = o; continue; } } catch (e) { /* 재수집 */ } }
+      if (hit) { var env = hasDartCacheRead_(hit, t, corp, nowMs, thisYear, now); if (env) { items[t] = hasDartWithMeta_(env.value, env.fetchedAt, true); continue; } }
       var reports = [], stop = null;
       for (var y = thisYear - 1; y >= thisYear - HAS_DART_YEARS; y--) {
         var r = hasDartFetchYear_(key, corp.corpCode, y, state);
@@ -84,13 +102,24 @@ function hasDartCollect_(tickers) {
       var n = HASDartFacts.toNormalized({
         version: 1, mode: 'imported', instrument: { ticker: t, market: 'KR', currency: 'KRW' },
         corp: { corpCode: corp.corpCode, name: corp.name, fiscalYearEnd: '12-31' },
-        identityReview: { reviewed: true, ticker: t, corpCode: corp.corpCode, reviewedOn: corp.reviewedOn }, reports: reports
+        identityReview: { reviewed: true, ticker: t, corpCode: corp.corpCode, reviewedOn: corp.reviewedOn, fiscalYearEnd: corp.fiscalYearEnd }, reports: reports
       }, now);
-      items[t] = n;
-      if (n && n.ok === true) { try { cache.put(ckey, JSON.stringify(n), HAS_DART_CACHE_SECONDS); } catch (e) { /* 캐시 실패는 무시 */ } }
+      items[t] = n && n.ok === true ? hasDartWithMeta_(n, now, false) : n;
+      if (n && n.ok === true) {
+        var envOut = { schema: HAS_DART_CACHE_SCHEMA, ticker: t, corpCode: corp.corpCode, name: corp.name, fiscalYearEnd: corp.fiscalYearEnd, reviewedOn: corp.reviewedOn, fetchedAt: now, value: n };
+        try { cache.put(ckey, JSON.stringify(envOut), HAS_DART_CACHE_SECONDS); } catch (e) { /* 캐시 실패는 무시 */ }
+      }
     }
     return { ok: true, asOf: now.slice(0, 10), items: items };
   } finally { lock.releaseLock(); }
+}
+
+/* 응답 항목에 수집시각·캐시 여부를 붙인다(원 객체는 바꾸지 않음). asOf(응답 날짜)와 수집시각이 다를 수 있음을 화면이 구분하게 한다. */
+function hasDartWithMeta_(n, fetchedAt, fromCache) {
+  var o = {};
+  for (var k in n) if (Object.prototype.hasOwnProperty.call(n, k)) o[k] = n[k];
+  o.fetchedAt = fetchedAt; o.fromCache = fromCache;
+  return o;
 }
 
 function hasDartFundamentalResponse_(e, callback) {
