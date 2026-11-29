@@ -22,6 +22,13 @@
 //    그 세대의 같은 원본 재실행만 latest 복구하고, 다른 세대(과거·미래 모두)는 중단한다. 근거 묶음에 수식·한 세대 여러 시각·
 //    구조 불일치가 있으면 완료로 보지 않는다. 세대·시각을 읽을 수 없는 history 행이 있으면 순서 판단 불가로 중단(과거 행은 고치지 않음).
 //    latest 관리 영역에 셀 메모·병합이 있으면 중단. 글꼴·색 등 다른 사용자 서식은 검사하지 않음(setValues는 바꾸지 않음).
+//  · P2-R6: history만 앞선 미확정 세대는 같은 세대·같은 시각·같은 내용이어도 자동 복구하지 않는다.
+//    기존 형식에는 당초 시도 원본(전체 행 수·내용)과 독립 결속되는 근거가 없어, 부분 기록과 '원래 짧은 원본'을 구별할 수 없다.
+//    → 'fear-sheet-recovery-required'로 아무것도 바꾸지 않고 중단(사람 확인·수동 복구 대상). 내용이 다르면 'history-incomplete'.
+//    이미 latest·history 둘 다 확정된 같은 세대 재실행(unchanged)과는 구별한다. 정상 첫 기록·이후 정상 세대는 그대로 진행.
+//  · P2-R7: 관리 행은 A열(기록시각)이 한 묶음 안에서 같아야 하고, latest와 같은 세대 history의 A열도 정확히 같아야 인정.
+//    재시도 입력의 새 기록시각은 내용 대조(A열 제외)와 분리. C열(세대)은 문자열만(숫자 123 ≠ 문자열 '123' — 숫자면 중단).
+//    날짜 정규화는 B열(Date → 실제 순간)과 J열(Date → 시트 시간대의 yyyy-MM-dd)만. 설정은 값이 없는 기존 탭도 바꾸기 전에 메모·병합·수식을 검사.
 //  · 한계: 스크립트 잠금은 이 스크립트 실행끼리만 막는다. 사람이 시트를 직접 편집하는 것은 잠금 범위 밖이다.
 //    실제 setValues의 원자성(실패 시 일부만 써질 수 있는지)은 확인하지 않았다 — 실패 후에는 시트를 확인해야 한다.
 // 시험: hasFearSheetWrite 실행 → 로그에 결과 요약. 앞 0 빠진 과거 국내 티커는 hasFearSheetPadKrReport로 개수만 확인(읽기 전용).
@@ -60,6 +67,7 @@ function hasFearSheetSetupLocked_() {
     HAS_FEAR_SHEET_TABS.forEach(function (name) {
       var sh = ss.getSheetByName(name);
       if (sh && sh.getLastRow() > 0) hasFearSheetCheckTab_(sh, name);
+      else if (sh) hasFearSheetCheckArea_(sh, name);   // 값이 없는 탭도 첫 변경 전에 관리 영역(메모·병합·수식) 검사
     });
   } else {
     ss = SpreadsheetApp.create('HAS 곡소리 Top10 (자동 기록)');
@@ -100,14 +108,17 @@ function hasFearSheetCheckTab_(sh, name) {
   if (sh.getLastColumn() > w) throw Error('fear-sheet-unexpected-columns:' + name);
   var row = sh.getRange(1, 1, 1, w).getValues()[0];
   for (var i = 0; i < w; i++) if (String(row[i]) !== HAS_FEAR_SHEET_HEADER[i]) throw Error('fear-sheet-header-mismatch:' + name);
-  var rowsToCheck = name === 'latest' ? HAS_FEAR_SHEET_LATEST_ROWS : 1;
   if (name === 'latest' && sh.getLastRow() > HAS_FEAR_SHEET_LATEST_ROWS) throw Error('fear-sheet-outside-managed-area:latest');
-  var f = sh.getRange(1, 1, rowsToCheck, w).getFormulas();
-  if (f.some(function (r) { return r.some(function (x) { return x !== ''; }); })) throw Error('fear-sheet-formula-in-managed-area:' + name);
-  if (name === 'latest') {   // 셀 메모·병합은 사람이 남긴 것으로 보고 중단(값 교체로 메모가 엉뚱한 값에 남는 것 방지)
-    var rg = sh.getRange(1, 1, rowsToCheck, w);
-    if (rg.getNotes().some(function (r) { return r.some(function (x) { return x !== ''; }); })) throw Error('fear-sheet-note-in-managed-area:latest');
-    if (rg.getMergedRanges().length) throw Error('fear-sheet-merge-in-managed-area:latest');
+  hasFearSheetCheckArea_(sh, name);
+}
+// 관리 영역(latest A1:L21, history 머리글 A1:L1)의 수식 검사, latest·빈 탭은 셀 메모·병합도 검사(사람이 남긴 것으로 보고 중단).
+function hasFearSheetCheckArea_(sh, name) {
+  var w = HAS_FEAR_SHEET_W, n = name === 'latest' ? HAS_FEAR_SHEET_LATEST_ROWS : 1, rg = sh.getRange(1, 1, n, w);
+  var any = function (m) { return m.some(function (r) { return r.some(function (x) { return x !== ''; }); }); };
+  if (any(rg.getFormulas())) throw Error('fear-sheet-formula-in-managed-area:' + name);
+  if (name === 'latest' || sh.getLastRow() === 0) {
+    if (any(rg.getNotes())) throw Error('fear-sheet-note-in-managed-area:' + name);
+    if (rg.getMergedRanges().length) throw Error('fear-sheet-merge-in-managed-area:' + name);
   }
 }
 
@@ -168,11 +179,13 @@ function hasFearSheetKey_(r, tz) {
 }
 function hasFearSheetBlank_(r) { return r.every(function (v) { return v === '' || v == null; }); }
 // 관리 행 구조 검사(읽기 전용). 'rows'(정상 순위 행) | 'none'(후보 없음 단독 행) | null(관리 데이터로 입증 못 함).
-// 허용 타입: A 'yyyy-MM-dd HH:mm' 문자열, B ISO Z 문자열 또는 Date, E 정수 순위, G 유한 숫자, H 양수, J 'yyyy-MM-dd' 문자열 또는 Date. 그 외 문자열.
+// 허용 타입: A 'yyyy-MM-dd HH:mm' 문자열(묶음 안 모두 같음), B ISO Z 문자열 또는 Date, C 문자열(숫자 불가), E 정수 순위, G 유한 숫자,
+// H 양수, J 'yyyy-MM-dd' 문자열 또는 Date. 그 외 문자열.
 function hasFearSheetShape_(rows) {
-  var g = String(rows[0][2]), t = hasFearSheetInstant_(rows[0][1]);
-  if (!HAS_FEAR_SHEET_GEN_RE.test(g) || !isFinite(t)) return null;
-  if (rows.some(function (r) { return String(r[2]) !== g || hasFearSheetInstant_(r[1]) !== t || typeof r[0] !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(r[0]); })) return null;
+  var a = rows[0][0], g = rows[0][2], t = hasFearSheetInstant_(rows[0][1]);
+  if (typeof a !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(a)) return null;
+  if (typeof g !== 'string' || !HAS_FEAR_SHEET_GEN_RE.test(g) || !isFinite(t)) return null;
+  if (rows.some(function (r) { return r[2] !== g || hasFearSheetInstant_(r[1]) !== t || r[0] !== a; })) return null;
   if (rows[0][11] === HAS_FEAR_SHEET_NONE) return rows.length === 1 && rows[0].slice(3, 11).every(function (v) { return v === ''; }) ? 'none' : null;
   var n = { KR: 0, US: 0 }, phase = 'KR';
   for (var i = 0; i < rows.length; i++) {
@@ -239,7 +252,7 @@ function hasFearSheetWriteLocked_(now) {
   });
   var kind = cur.length ? hasFearSheetShape_(cur) : 'empty';
   if (!kind) throw Error('fear-sheet-latest-unrecognized (바꾸지 않음 — 확인 필요)');
-  var cg = cur.length ? String(cur[0][2]) : null, ct = cur.length ? hasFearSheetInstant_(cur[0][1]) : -Infinity;
+  var cg = cur.length ? cur[0][2] : null, ct = cur.length ? hasFearSheetInstant_(cur[0][1]) : -Infinity;
 
   // 3) history 세대별 묶음(읽기만). 세대·시각을 알 수 없는 행이 있으면 순서를 판단할 수 없어 중단(과거 행은 고치지 않음)
   var last = hist.getLastRow(), groups = Object.create(null);
@@ -248,8 +261,8 @@ function hasFearSheetWriteLocked_(now) {
     hv.forEach(function (r, i) {
       if (hasFearSheetBlank_(r)) return;
       var t = hasFearSheetInstant_(r[1]);
-      if (r[2] === '' || r[2] == null || !isFinite(t)) throw Error('fear-sheet-history-unrecognized:row' + (i + 2) + ' (바꾸지 않음 — 확인 필요)');
-      var g = String(r[2]), G = groups[g] || (groups[g] = { gen: g, rows: [], times: Object.create(null), nTimes: 0, max: -Infinity, formula: false });
+      if (typeof r[2] !== 'string' || r[2] === '' || !isFinite(t)) throw Error('fear-sheet-history-unrecognized:row' + (i + 2) + ' (바꾸지 않음 — 확인 필요)');
+      var g = r[2], G = groups[g] || (groups[g] = { gen: g, rows: [], times: Object.create(null), nTimes: 0, max: -Infinity, formula: false });
       G.rows.push(r);
       if (!G.times[t]) { G.times[t] = true; G.nTimes++; }
       if (t > G.max) G.max = t;
@@ -262,17 +275,19 @@ function hasFearSheetWriteLocked_(now) {
     return G.rows.map(function (r) { return hasFearSheetKey_(r, tz); }).join('\n');
   }
   var curKeys = cur.map(function (r) { return hasFearSheetKey_(r, tz); }).join('\n');
+  var stamps = function (rs) { return rs.map(function (r) { return r[0]; }).join('\n'); };
 
   // 4) latest가 history로 뒷받침되는지: 관리 행이면 같은 세대 history 전체와 정확히 같아야 함(사람 수정·legacy·근거 없는 행 → 중단)
   if (kind === 'rows') {
     var CG = groups[cg], ck = CG ? groupKeys(CG) : null;
-    if (!CG || ck === null || CG.max !== ct || ck !== curKeys)
+    // A열 기록시각도 history 원래 기록과 정확히 같아야 함(같은 실행에서 함께 기록되므로 정상 경로는 항상 같음)
+    if (!CG || ck === null || CG.max !== ct || ck !== curKeys || stamps(CG.rows) !== stamps(cur))
       throw Error('fear-sheet-latest-not-backed:' + cg + ' (history와 다름 — 사람 수정·legacy일 수 있어 바꾸지 않음, 확인 필요)');
   } else if (kind === 'none' && groups[cg]) {
     throw Error('fear-sheet-latest-not-backed:' + cg + ' (후보 없음인데 history에 같은 세대 — 확인 필요)');
   }
 
-  // 5) history만 앞선 미확정 세대(history 기록 뒤 latest 실패·응답 유실): 그 세대의 같은 원본 재실행만 latest 복구, 다른 세대는 중단
+  // 5) history만 앞선 미확정 세대(history 기록 뒤 latest 실패·응답 유실): 자동 복구하지 않고 중단(R6). 다른 세대도 중단.
   var top = null, tie = false;
   Object.keys(groups).forEach(function (g) {
     var G = groups[g];
@@ -288,7 +303,8 @@ function hasFearSheetWriteLocked_(now) {
       throw Error('fear-sheet-pending-generation:' + pending.gen + ' (history에만 있고 latest 미확정 — 다른 세대는 쓰지 않음, 확인 필요)');
     if (pending.nTimes !== 1 || pending.max !== nt) throw Error('fear-sheet-conflict:same-generation-other-time');
     if (groupKeys(pending) !== histWant) throw Error('fear-sheet-history-incomplete:' + gen + ' (바꾸지 않음 — 복구 필요)');
-    histDone = true;   // history 완료 확인 → latest만 기록
+    // 내용이 같아도 당초 시도 원본이 이 행들뿐이었는지 입증할 근거가 기존 형식에 없음(부분 기록 = 짧은 원본과 구별 불가) → 자동 복구 안 함
+    throw Error('fear-sheet-recovery-required:' + gen + ' (history에만 있고 latest 미확정 — 원본 완전성 입증 불가, 바꾸지 않음, 사람 확인 필요)');
   } else {
     // 6) latest 세대 순서(실제 순간 비교, 세대 ID 사전순 비교 없음)
     if (cur.length) {

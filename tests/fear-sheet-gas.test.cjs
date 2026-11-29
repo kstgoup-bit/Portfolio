@@ -289,9 +289,12 @@ test('write succeeded but response lost (history or latest): re-run completes wi
   const h = b.getSheetByName('history'), L = b.getSheetByName('latest');
   h.failSet = 'after';
   assert.throws(() => c.hasFearSheetWrite(), /response-lost/);
-  let r = c.hasFearSheetWrite();
-  assert.equal(r.historyAppended, false); assert.equal(r.latestReplaced, true);
-  assert.equal(h.g.length, 3);
+  const f0 = frozen(c, b);   // R6: history 기록 뒤 응답 유실 → 같은 원본 재실행도 자동 복구 안 함(원본 완전성 입증 불가)
+  assert.throws(() => c.hasFearSheetWrite(), /recovery-required:g1/);
+  assertFrozen(c, b, f0);
+  assert.equal(h.g.length, 3, 'no duplicate history rows');
+  h.g.splice(1); c.hasFearSheetWrite();   // 수동 복구(미확정 행 제거) 뒤 정상 기록
+  let r;
   L.failSet = 'after'; c.pub = pubOf('g2', null, '2026-11-29T21:00:00.000Z');
   assert.throws(() => c.hasFearSheetWrite(), /response-lost/);
   r = c.hasFearSheetWrite();
@@ -365,7 +368,12 @@ test('latest replaces only the fixed A1:L21 area in one write; injected failure 
   assert.equal(c.log.filter(x => x[0] === 'clearContents').length, 0);
   assert.equal(c.log.at(-1)[0], 'releaseLock');
   L.failSet = null;
-  c.hasFearSheetWrite();   // history already complete for g1 → only latest
+  const f0 = frozen(c, b);
+  assert.throws(() => c.hasFearSheetWrite(), /recovery-required:g1/, 'R6: history-only g1 is not auto-recovered');
+  assertFrozen(c, b, f0);
+  const h = b.getSheetByName('history');   // 사람이 미확정 g1 history 행을 확인·제거(수동 복구 절차 모사) → 같은 원본 재실행은 새로 기록
+  h.g.splice(h.g.findIndex(r => r && r[2] === 'g1'));
+  assert.equal(c.hasFearSheetWrite().status, 'written');
   const sv = c.log.filter(x => x[0] === 'setValues' && x[1] === 'latest').at(-1);
   assert.deepEqual(sv.slice(2), [1, 1, 21, 12]);
   assert.equal(L.getLastRow(), 3); assert.deepEqual(L.g[0], H);
@@ -469,11 +477,10 @@ test('R4 g1 → g3 (history ok, latest failed) → g2 within validity: stopped, 
   c.pub = pubOf('g4', null, T4);   // 더 새 세대도 미확정 g3를 건너뛰지 않음
   assert.throws(() => c.hasFearSheetWrite(), /pending-generation:g3/);
   assertFrozen(c, b, f);
-  c.pub = pubOf('g3', null, T3);   // 같은 원본 재실행만 latest 복구(history 중복 없음)
-  const r = c.hasFearSheetWrite();
-  assert.equal(r.historyAppended, false); assert.equal(r.latestReplaced, true);
-  assert.equal(L.g[1][2], 'g3'); assert.equal(b.getSheetByName('history').g.length, 5);
-  assert.equal(c.hasFearSheetWrite().status, 'unchanged');
+  c.pub = pubOf('g3', null, T3);   // R6: 같은 원본 재실행도 자동 복구 안 함 — 명시적 복구 필요로 중단
+  assert.throws(() => c.hasFearSheetWrite(), /recovery-required:g3/);
+  assertFrozen(c, b, f);
+  assert.equal(L.g[1][2], 'g1'); assert.equal(b.getSheetByName('history').g.length, 5);
 });
 
 test('R4 g1 → g3 (history partly written) → g4: stopped; g3 same source re-run stops as incomplete', () => {
@@ -503,9 +510,10 @@ test('R4 g3 pending with other time for the same generation, and empty latest wi
   c.pub = pubOf('g0', null, '2026-11-26T21:00:00.000Z');
   assert.throws(() => c.hasFearSheetWrite(), /pending-generation:g1/);
   assertFrozen(c, b, f);
-  c.pub = pubOf('g1', null, T1);
-  assert.equal(c.hasFearSheetWrite().status, 'written');
-  assert.equal(L.g[1][2], 'g1');
+  c.pub = pubOf('g1', null, T1);   // R6: history-only 최초 기록도 자동 복구 안 함
+  assert.throws(() => c.hasFearSheetWrite(), /recovery-required:g1/);
+  assertFrozen(c, b, f);
+  assert.equal(L.getLastRow(), 1);
 });
 
 test('R4 delayed/failed latest flush: unconfirmed error, then re-run sees latest written and is unchanged', () => {
@@ -636,6 +644,110 @@ test('R5 regressions: managed rows, no-candidate, Date-normalized B/J all contin
   c.pub = pubOf('g2', [], T2); assert.equal(c.hasFearSheetWrite().status, 'written');
   c.pub = pubOf('g3', null, T3); assert.equal(c.hasFearSheetWrite().status, 'written');
   assert.equal(L.g[1][2], 'g3'); assert.equal(h.g.length, 5);
+});
+
+// ---------- P2-R6: 미확정 history 자동 복구 금지 ----------
+test('R6 KR+US 2 rows → only KR written → same generation/time shrunk source (KR only): not recovered, nothing changed', () => {
+  const c = env(); const b = setUpBook(c); const h = b.getSheetByName('history'), L = b.getSheetByName('latest');
+  c.pub = pubOf('g1', null, T1); c.hasFearSheetWrite();
+  c.pub = pubOf('g3', null, T3); h.failSet = { rows: 1 };   // g3 KR 1행만 기록 후 장애
+  assert.throws(() => c.hasFearSheetWrite(), /sheet-write-partial/);
+  h.failSet = null;
+  const f = frozen(c, b);
+  c.pub = pubOf('g3', [item('KR', '006800', -30.123)], T3);   // 같은 세대·시각인데 KR 1행만 있는 축소 원본 → 내용 일치
+  assert.throws(() => c.hasFearSheetWrite(), /recovery-required:g3/);
+  assertFrozen(c, b, f);
+  c.pub = pubOf('g3', null, T3);   // 당초 2행 원본 재실행은 내용 불일치
+  assert.throws(() => c.hasFearSheetWrite(), /history-incomplete:g3/);
+  assertFrozen(c, b, f);
+  assert.equal(L.g[1][2], 'g1');
+  assert.ok(!c.log.slice(f.n).some(x => x[0] === 'flush'), 'no success flush / report');
+});
+
+test('R6 no-candidate generation: latest write failure leaves no durable record; retry is a fresh write (documented limit)', () => {
+  const c = env(); const b = setUpBook(c); const h = b.getSheetByName('history'), L = b.getSheetByName('latest');
+  c.pub = pubOf('g1', null, T1); c.hasFearSheetWrite();
+  c.pub = pubOf('g2', [], T2); L.failSet = 'all';
+  assert.throws(() => c.hasFearSheetWrite(), /sheet-write-failed/);
+  L.failSet = null;
+  assert.equal(h.g.length, 3, 'no history row for no-candidate generation');
+  assert.equal(L.g[1][2], 'g1', 'latest still previous generation (fake atomic model)');
+  const r = c.hasFearSheetWrite();   // 부분 상태가 남지 않았으므로 복구가 아니라 새 기록
+  assert.equal(r.status, 'written'); assert.equal(r.historyAppended, false);
+  assert.match(L.g[1][11], /후보 없음/);
+  assert.equal(c.hasFearSheetWrite().status, 'unchanged');
+});
+
+test('R6 regressions: normal first write, next generations, confirmed same-generation re-run unchanged', () => {
+  const c = env(); const b = setUpBook(c);
+  c.pub = pubOf('g1', null, T1); assert.equal(c.hasFearSheetWrite().status, 'written');
+  assert.equal(c.hasFearSheetWrite().status, 'unchanged');
+  c.pub = pubOf('g2', null, T2); assert.equal(c.hasFearSheetWrite().status, 'written');
+  c.pub = pubOf('g3', [], T3); assert.equal(c.hasFearSheetWrite().status, 'written');
+  c.pub = pubOf('g4', null, T4); assert.equal(c.hasFearSheetWrite().status, 'written');
+  assert.equal(b.getSheetByName('history').g.length, 7);
+});
+
+// ---------- P2-R7: 기록시각/타입, 빈 탭 설정 사전검사 ----------
+test('R7 latest A2 changed to another valid time, or A differs within latest → g2 stopped, nothing changed', () => {
+  for (const edit of [L => { L.g[1][0] = '2026-11-28 07:45'; L.g[2][0] = '2026-11-28 07:45'; }, L => { L.g[2][0] = '2026-11-28 07:45'; }]) {
+    const c = env(); const b = setUpBook(c); const L = b.getSheetByName('latest');
+    c.pub = pubOf('g1', null, T1); c.hasFearSheetWrite();
+    edit(L);
+    c.pub = pubOf('g2', null, T2);
+    const f = frozen(c, b);
+    assert.throws(() => c.hasFearSheetWrite(), /latest-not-backed:g1|latest-unrecognized/);
+    assertFrozen(c, b, f);
+  }
+});
+
+test('R7 retry stamp is separate from content: same generation later run with new A stamp stays unchanged', () => {
+  const c = env(); const b = setUpBook(c);
+  c.pub = pubOf('g1', null, T1); c.hasFearSheetWrite();
+  const fmt = c.Utilities.formatDate;   // 다음 실행은 다른 기록시각을 만든다
+  c.Utilities.formatDate = (d, tz, p) => p === 'yyyy-MM-dd' ? fmt(d, tz, p) : '2026-11-29 09:00';
+  const f = frozen(c, b);
+  assert.equal(c.hasFearSheetWrite().status, 'unchanged');
+  assertFrozen(c, b, f);
+});
+
+test('R7 numeric generation in latest or history (123 vs "123") is stopped', () => {
+  const c = env(); const b = setUpBook(c);
+  c.pub = pubOf('123', null, T1); c.hasFearSheetWrite();
+  b.getSheetByName('latest').g.slice(1, 3).forEach(r => { r[2] = 123; });
+  c.pub = pubOf('g2', null, T2);
+  let f = frozen(c, b);
+  assert.throws(() => c.hasFearSheetWrite(), /latest-unrecognized/);
+  assertFrozen(c, b, f);
+  const d = env(); const e = setUpBook(d);
+  d.pub = pubOf('123', null, T1); d.hasFearSheetWrite();
+  e.getSheetByName('history').g[1][2] = 123;
+  d.pub = pubOf('g2', null, T2);
+  f = frozen(d, e);
+  assert.throws(() => d.hasFearSheetWrite(), /history-unrecognized:row2/);
+  assertFrozen(d, e, f);
+});
+
+test('R7 setup: empty existing latest/history with only notes, merges or formulas stops before any change', () => {
+  const cases = [
+    b => { b.getSheetByName('latest').notes['3,2'] = '메모'; return /note-in-managed-area:latest/; },
+    b => { b.getSheetByName('latest').merges.push({ r: 1, c: 1 }); return /merge-in-managed-area:latest/; },
+    b => { b.getSheetByName('history').notes['1,1'] = '메모'; return /note-in-managed-area:history/; },
+    b => { b.getSheetByName('history').merges.push({ r: 1, c: 3 }); return /merge-in-managed-area:history/; },
+    b => { b.getSheetByName('latest').formulas['5,5'] = '=""'; return /formula-in-managed-area:latest/; },
+  ];
+  for (const k of cases) {
+    const c = env(); const b = setUpBook(c, null, true);
+    ['latest', 'history'].forEach(n => { b.getSheetByName(n).g.length = 0; });
+    const re = k(b), f = frozen(c, b);
+    assert.throws(() => c.hasFearSheetSetup(), re);
+    assertFrozen(c, b, f);
+    assert.equal(c.triggers.length, 0);
+  }
+  const c = env(); const b = setUpBook(c, null, true);   // 회귀: 메모·병합 없는 빈 탭은 정상 설정
+  ['latest', 'history'].forEach(n => { b.getSheetByName(n).g.length = 0; });
+  assert.equal(c.hasFearSheetSetup().status, 'ready');
+  assert.deepEqual(b.getSheetByName('latest').g, [H]);
 });
 
 // ---------- 기타 ----------
