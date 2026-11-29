@@ -1,10 +1,44 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-0930 CR-FIN-P2-R1~R3 (원 CR: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2)
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1130 CR-FIN-P2-R4~R5 (원 CR: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2)
 BRANCH: work/claude-fin-p2-fearsheet-20261129
-BASE: 50ebea1a63db1b8a7ac3ca68218e0f94a4739910 (지피 0930 검토 HEAD; 그 사이 main docs만 병합 04c3f1c)
-HEAD: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088
-REVIEW-SCOPE: git diff 50ebea1 26cacf1 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs (전체 P2 = git diff 5af5e22 26cacf1 -- 같은 두 파일). 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음.
-UPDATED: 2026-11-29 10시대 KST
+BASE: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088 (지피 1130 검토 HEAD)
+HEAD: b9ca5eede7e67dcec1945dff21703b3212112047
+REVIEW-SCOPE: git diff 26cacf1 b9ca5ee -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs (전체 P2 = git diff 5af5e22 b9ca5ee -- 같은 두 파일). 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 저널·메타데이터·스키마 없음.
+UPDATED: 2026-11-29 12시대 KST
+
+# CR-FIN-P2-R4~R5 반영 (11-29 12시 정각)
+
+## 지적 → 변경 (gas/has-fear-sheet.gs, 기존 시트 형식만 사용)
+| 지적 | 변경 |
+|---|---|
+| R4 이전 세대 판단이 latest 시각만 사용 → history만 앞선 g3 무시하고 g2 기록 | history를 세대별로 묶어(세대·시각·행·수식 여부) 가장 늦은 묶음을 찾음. 그 묶음이 latest 세대가 아니고 latest보다 늦으면(또는 latest가 비어 있으면) **미확정 세대**: 같은 세대·같은 시각 원본만 묶음 전체 대조 후 latest 복구(history 추가 없음), 다른 세대는 과거(g2)·미래(g4) 모두 `fear-sheet-pending-generation:<세대>`로 변경 없이 중단. 미확정 묶음이 불완전하면 `history-incomplete`. 같은 세대 다른 시각·최상단 같은 시각 다른 세대는 충돌 |
+| R4 단순 행 수로 완전성 추정 금지 | 완료 판정은 묶음 전체 키(시장·순위·티커·하락률·가격·통화·기준일·출처·판단, 순서 포함)가 이번 원본과 같을 때만 |
+| R4 세대·시각 읽을 수 없는 history | 세대 빈칸·시각(ISO Z 문자열 또는 Date) 해석 불가 행이 있으면 순서 판단 불가 → `history-unrecognized:row<n>` 중단. 과거 행은 고치지 않음(앞 0 유실 행 포함) |
+| R5 기존 latest가 관리 데이터인지 미입증(L 메모·H 수정 덮어씀, 근거 없는 14행 인정) | latest는 2행부터 빈 행 없이 이어진 **관리 행 구조**(A 'yyyy-MM-dd HH:mm' 문자열, 같은 세대·시각, 국내 뒤 미국, 시장별 순위 정수 1..n·최대 10, 티커 형식 문자열, 하락률 숫자, 가격 양수, 통화 KR=KRW/US=USD, 기준일 문자열/Date, 출처 허용 목록, '판단 보류') 또는 '후보 없음' 단독 행이어야 함 → 아니면 `latest-unrecognized`. 관리 행이면 **같은 세대 history 묶음 전체와 정확히 같아야** 함 → 다르거나 history 없음(legacy) → `latest-not-backed:<세대>` 중단(자동 이행·덮어쓰기 없음, 별도 승인 대상). '후보 없음'인데 같은 세대 history 있음 → 같은 오류 |
+| R5 history 본문 수식 미검사 | history 본문 getFormulas를 읽어, 복구·대조 근거로 쓰는 묶음(latest 세대·미확정 세대·이번 세대)에 수식이 있으면 `formula-in-history:<세대>` 변경 없이 중단. 무관한 과거 행 수식은 순서 판단에만 쓰고 손대지 않음 |
+| R5 보호 범위 명시 | latest A1:L21에 셀 메모(`note-in-managed-area`)·병합(`merge-in-managed-area`)이 있으면 설정·쓰기 모두 중단. 글꼴·색 등 그 밖의 사용자 서식은 검사하지 않음(setValues가 바꾸지 않음). 사람 동시 편집은 스크립트 잠금 밖(머리 주석 명시) |
+| R5 키 타입 정규화 | 구조 검사로 타입을 먼저 고정(순위·하락률·가격 숫자, 티커 문자열, B/J만 Date 허용)한 뒤 키 비교 → '1' 문자열 순위·숫자 티커는 일치로 보지 않음 |
+
+## 시험 (tests/fear-sheet-gas.test.cjs 41건, 이전 29)
+- 신규 12: g1→g3(history 성공/latest 실패)→g2 중단·g4 중단·g3 같은 원본만 복구 후 unchanged / g1→g3(history 1행만)→g4 중단·g3 재실행 incomplete / 첫 실행 history만 기록 뒤 같은 세대 다른 시각 충돌·과거 세대 중단·같은 원본 복구 / latest flush 실패(지연) → 미확인 오류·잠금 해제 → 재실행 unchanged / latest 부분 기록(새 KR+옛 US 섞임) 중단 / 빈 latest·빈 history 첫 기록, 후보 없음 latest가 history보다 새 것 정상 / L열 메모·H열 수정·티커 공백 후 g2 중단·보존 / 순위 틀림·시장 11개·미국 먼저·빈 행 뒤 값·숫자 티커·문자열 순위 중단 / 근거 없는 legacy 10행·14행 거부 / 기대 표시값 수식으로 복구·대조 시도 거부 / 후보 없음+같은 세대 history·메모·병합·읽을 수 없는 history 시각·A열 수정 중단 / Date 정규화·후보 없음·정상 관리 행 회귀.
+- 모든 중단 사례는 값·서식·트리거·속성 변경 0과 성공 보고 없음(예외)을 함께 검사. 기존 시험 3건 조정: history 보존 시험은 latest가 근거로 뒷받침되는 상태에서 legacy 행 보존 확인(latest 빈 상태+legacy만 있으면 중단 확인 추가), 같은 세대 latest 수정은 `latest-not-backed`, 고정 영역 시험은 근거 없는 14행 대신 실제 기록된 13행 g0 사용.
+- 수정 전 코드(26cacf1)에 새 시험 파일 적용 시 10건 실패 확인(반례 재현).
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`(jsdom NODE_PATH): 2538 중 pass 2534 · fail 2 · skip 2. 실패 2건(portable proof…, independent: original source…)은 이전 보고와 같은 보호 목록 문제(main 동일 재현, 최종 통합 전 해결 필수).
+- `node tools/scan-secrets.cjs` findings 0.
+
+## 보호 핀
+- fin-wire 최종 통합에서만 gas/has-fear-sheet.gs 새 해시 e658a00c7c4501a9a87ba16e5ce80c2f08ff27ab0cc0502315b644a618c237ac 로 갱신(이전 25e79d59… 대체).
+
+## 미완료·미검증·한계
+- 기존 형식만으로는 구분 못 하는 경우: 같은 세대·같은 시각 원본이 history에 남은 일부 행과 똑같이 짧으면(예: 2행 원본 중 1행만 써진 뒤 1행짜리 같은 세대 원본이 옴) 완료로 볼 수 있음. 실제 파이프라인은 같은 세대=같은 요약이라 가능성은 낮지만 입증은 못 함. 막으려면 세대별 행 수 표시(새 열·메타데이터)가 필요 — 스키마 변경이라 승인 전 하지 않음.
+- 실제 배포 시트가 이 규칙을 통과하는지 미확인: 기존 latest가 history와 다르거나(이전 버전 기록·사람 편집), history에 세대·시각을 읽을 수 없는 행이 있거나, latest가 비어 있고 history만 있으면 첫 쓰기부터 중단됨 → 사람이 시트를 보고 정리할지 별도 승인 필요(자동 이행 없음).
+- 실제 Apps Script 미실행(가짜 객체만): getNotes·getMergedRanges·getFormulas 실제 반환, setValues 원자성, flush 확정, LockService 대기 미확인.
+
+## 순태씨 결정 필요(나중에)
+- 이 수정본 실제 GAS 반영·설정 재실행(별도 승인), 기존 실제 시트 정리 여부, 세대별 행 수 표시 같은 스키마 추가 여부.
+
+---
+
 
 # CR-FIN-P2-R1~R3 반영 (11-29 10시 정각)
 
