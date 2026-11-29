@@ -13,17 +13,19 @@ function sheet(name, log) {
   const lastRow = () => { for (let r = g.length - 1; r >= 0; r--) if (g[r] && g[r].some(v => v !== '' && v != null)) return r + 1; return 0; };
   const lastCol = () => { let m = 0; g.forEach(row => row && row.forEach((v, c) => { if (v !== '' && v != null) m = Math.max(m, c + 1); })); return m; };
   const s = {
-    name, g, fmt, formulas, notes, merges, failSet: null,   // failSet: 'all' | {rows:k} | 'after'
+    name, g, fmt, formulas, notes, merges, failSet: null, readFail: null,   // failSet: 'all' | {rows:k} | 'after'
     getName: () => name, getLastRow: lastRow, getLastColumn: lastCol,
     getRange(r, c, nr, nc) {
       if (typeof r === 'string') throw Error('a1-not-supported-in-fake:' + r);
       nr = nr || 1; nc = nc || 1;
+      const rd = kind => { if (s.readFail && s.readFail(r, c, nr, nc, kind)) throw Error('sheet-read-failed'); };
       const each = f => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => f(r + i, c + j)));
       return {
-        getValues: () => each((R, C) => ((g[R - 1] || [])[C - 1] ?? '')),
-        getFormulas: () => each((R, C) => formulas[R + ',' + C] || ''),
-        getNotes: () => each((R, C) => notes[R + ',' + C] || ''),
-        getMergedRanges: () => merges.filter(m => m.r >= r && m.r < r + nr && m.c >= c && m.c < c + nc),
+        getValues: () => { rd('values'); return each((R, C) => ((g[R - 1] || [])[C - 1] ?? '')); },
+        getFormulas: () => { rd('formulas'); return each((R, C) => formulas[R + ',' + C] || ''); },
+        getNotes: () => { rd('notes'); return each((R, C) => notes[R + ',' + C] || ''); },
+        // 실제 getMergedRanges처럼 범위와 겹치는(일부만 걸쳐도) 병합을 돌려준다. 병합 {r,c,nr?,nc?}
+        getMergedRanges: () => { rd('merges'); return merges.filter(m => m.r < r + nr && m.r + (m.nr || 1) > r && m.c < c + nc && m.c + (m.nc || 1) > c); },
         getNumberFormats: () => each((R, C) => fmt[R + ',' + C] || 'General'),
         setValues(v) {
           log.push(['setValues', name, r, c, nr, nc]);
@@ -748,6 +750,52 @@ test('R7 setup: empty existing latest/history with only notes, merges or formula
   ['latest', 'history'].forEach(n => { b.getSheetByName(n).g.length = 0; });
   assert.equal(c.hasFearSheetSetup().status, 'ready');
   assert.deepEqual(b.getSheetByName('latest').g, [H]);
+});
+
+// ---------- P2-R8: history 추가 대상의 값 없는 메모·병합·수식 보호 ----------
+test('R8 g1 then note/merge/blank formula/read failure in history append target → g2 stopped before any change', () => {
+  const cases = [
+    h => { h.notes['4,1'] = '메모'; return /history-target-not-empty:note:row4/; },
+    h => { h.notes['5,6'] = '메모'; return /history-target-not-empty:note:row4/; },
+    h => { h.merges.push({ r: 3, c: 2, nr: 2, nc: 2 }); return /history-target-not-empty:merge:row4/; },   // 3행에서 시작해 대상 4행에 걸침
+    h => { h.merges.push({ r: 5, c: 12, nr: 1, nc: 1 }); return /history-target-not-empty:merge:row4/; },
+    h => { h.formulas['4,3'] = '=""'; return /history-target-not-empty:formula:row4/; },
+    h => { h.readFail = (r, c, nr, nc, k) => r === 4 && k === 'notes'; return /history-target-unreadable:row4/; },
+    h => { h.readFail = (r, c, nr, nc, k) => r === 4 && k === 'merges'; return /history-target-unreadable:row4/; },
+  ];
+  for (const k of cases) {
+    const c = env(); const b = setUpBook(c); const h = b.getSheetByName('history'), L = b.getSheetByName('latest');
+    c.pub = pubOf('g1', null, T1); c.hasFearSheetWrite();
+    assert.equal(h.getLastRow(), 3);
+    const re = k(h);
+    c.pub = pubOf('g2', null, T2);
+    const f = frozen(c, b);
+    assert.throws(() => c.hasFearSheetWrite(), re);
+    assertFrozen(c, b, f);
+    assert.ok(!c.log.slice(f.n).some(x => x[0] === 'flush'), 'no flush / success');
+    assert.equal(L.g[1][2], 'g1');
+    assert.equal(h.fmt['4,1'], undefined, 'target format untouched');
+  }
+});
+
+test('R8 regressions: notes/merges outside append target untouched; normal next generation, unchanged, no-candidate', () => {
+  const c = env(); const b = setUpBook(c); const h = b.getSheetByName('history');
+  c.pub = pubOf('g1', null, T1); c.hasFearSheetWrite();
+  h.notes['6,1'] = '아래쪽 메모'; h.merges.push({ r: 8, c: 1, nr: 1, nc: 3 }); h.notes['2,12'] = '과거 행 메모';
+  c.pub = pubOf('g2', null, T2); assert.equal(c.hasFearSheetWrite().status, 'written');
+  assert.equal(h.g[3][2], 'g2'); assert.equal(h.g[4][2], 'g2');
+  assert.equal(h.notes['6,1'], '아래쪽 메모'); assert.equal(h.notes['2,12'], '과거 행 메모'); assert.equal(h.merges.length, 1);
+  h.notes['6,1'] = '이제 대상 안';   // g2 뒤 다음 대상(6행)에 메모 → 같은 세대 재실행은 추가가 없어 그대로
+  assert.equal(c.hasFearSheetWrite().status, 'unchanged');
+  c.pub = pubOf('g3', [], T3); assert.equal(c.hasFearSheetWrite().status, 'written');   // 후보 없음은 history 추가 없음 → 검사 안 함
+  c.pub = pubOf('g4', null, T4);
+  assert.throws(() => c.hasFearSheetWrite(), /history-target-not-empty:note:row6/);
+});
+
+test('R8 source: append-target check precedes the first history format/write', () => {
+  const w = SRC.slice(SRC.indexOf('function hasFearSheetWriteLocked_'));
+  const i = w.indexOf('hasFearSheetCheckAppendTarget_('), j = w.indexOf('hasFearSheetTextFormat_(hist'), k = w.indexOf('hist.getRange(last + 1');
+  assert.ok(i > 0 && i < j && j < k);
 });
 
 // ---------- 기타 ----------

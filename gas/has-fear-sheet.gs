@@ -19,7 +19,7 @@
 //    기존 latest는 관리 행 구조(2행부터 연속·시장별 순위 1..n·최대10·값 계약) 또는 '후보 없음' 단독 행이어야 하고,
 //    관리 행이면 같은 세대 history 전체와 정확히 같아야 한다(사람 수정·legacy·근거 없는 행 → 바꾸지 않고 중단, 별도 승인 대상).
 //    history 세대 묶음을 시각으로 정렬해, latest보다 앞선 세대(history만 기록된 미확정 세대)가 있으면
-//    그 세대의 같은 원본 재실행만 latest 복구하고, 다른 세대(과거·미래 모두)는 중단한다. 근거 묶음에 수식·한 세대 여러 시각·
+//    [R4 당시: 같은 원본 재실행만 latest 복구 — R6에서 폐기, 지금은 자동 복구 없이 중단] 다른 세대(과거·미래 모두)도 중단한다. 근거 묶음에 수식·한 세대 여러 시각·
 //    구조 불일치가 있으면 완료로 보지 않는다. 세대·시각을 읽을 수 없는 history 행이 있으면 순서 판단 불가로 중단(과거 행은 고치지 않음).
 //    latest 관리 영역에 셀 메모·병합이 있으면 중단. 글꼴·색 등 다른 사용자 서식은 검사하지 않음(setValues는 바꾸지 않음).
 //  · P2-R6: history만 앞선 미확정 세대는 같은 세대·같은 시각·같은 내용이어도 자동 복구하지 않는다.
@@ -29,6 +29,8 @@
 //  · P2-R7: 관리 행은 A열(기록시각)이 한 묶음 안에서 같아야 하고, latest와 같은 세대 history의 A열도 정확히 같아야 인정.
 //    재시도 입력의 새 기록시각은 내용 대조(A열 제외)와 분리. C열(세대)은 문자열만(숫자 123 ≠ 문자열 '123' — 숫자면 중단).
 //    날짜 정규화는 B열(Date → 실제 순간)과 J열(Date → 시트 시간대의 yyyy-MM-dd)만. 설정은 값이 없는 기존 탭도 바꾸기 전에 메모·병합·수식을 검사.
+//  · P2-R8: history 추가가 실제로 필요할 때만, 첫 서식 변경·쓰기 전에 정확한 추가 대상(마지막 값 행 아래 rows.length×12)의
+//    값·수식·셀 메모·겹치는 병합을 읽어 검사한다. 하나라도 있거나 읽기 실패면 아무것도 바꾸지 않고 중단(대상 밖은 검사·변경 안 함).
 //  · 한계: 스크립트 잠금은 이 스크립트 실행끼리만 막는다. 사람이 시트를 직접 편집하는 것은 잠금 범위 밖이다.
 //    실제 setValues의 원자성(실패 시 일부만 써질 수 있는지)은 확인하지 않았다 — 실패 후에는 시트를 확인해야 한다.
 // 시험: hasFearSheetWrite 실행 → 로그에 결과 요약. 앞 0 빠진 과거 국내 티커는 hasFearSheetPadKrReport로 개수만 확인(읽기 전용).
@@ -120,6 +122,18 @@ function hasFearSheetCheckArea_(sh, name) {
     if (any(rg.getNotes())) throw Error('fear-sheet-note-in-managed-area:' + name);
     if (rg.getMergedRanges().length) throw Error('fear-sheet-merge-in-managed-area:' + name);
   }
+}
+
+// R8: history 추가 대상(r0행부터 n행×12열)이 완전히 비었는지 읽기만으로 확인. 값·수식·셀 메모·겹치는 병합이 있거나 읽기 실패면 중단.
+function hasFearSheetCheckAppendTarget_(sh, r0, n) {
+  var any = function (m) { return m.some(function (r) { return r.some(function (x) { return x !== '' && x != null; }); }); };
+  var v, f, notes, merged;
+  try {
+    var rg = sh.getRange(r0, 1, n, HAS_FEAR_SHEET_W);
+    v = rg.getValues(); f = rg.getFormulas(); notes = rg.getNotes(); merged = rg.getMergedRanges();
+  } catch (e) { throw Error('fear-sheet-history-target-unreadable:row' + r0 + ' (바꾸지 않음 — 확인 필요)'); }
+  var what = any(v) ? 'value' : any(f) ? 'formula' : any(notes) ? 'note' : merged && merged.length ? 'merge' : '';
+  if (what) throw Error('fear-sheet-history-target-not-empty:' + what + ':row' + r0 + ' (추가할 칸에 사람이 남긴 것이 있어 바꾸지 않음 — 확인 필요)');
 }
 
 function hasFearSheetLatestFormatOk_(latest) {
@@ -333,6 +347,7 @@ function hasFearSheetWriteLocked_(now) {
 
   // 4) 쓰기: history → flush → latest → flush
   var appended = false;
+  if (!histDone && rows.length) hasFearSheetCheckAppendTarget_(hist, last + 1, rows.length);   // R8: 바꾸기 전 추가 대상 검사
   if (!histDone && rows.length) {
     hasFearSheetTextFormat_(hist, last + 1, rows.length);   // 마지막 행 아래 새 칸의 서식만(기존 행 서식·값 변경 없음)
     hist.getRange(last + 1, 1, rows.length, w).setValues(rows);
