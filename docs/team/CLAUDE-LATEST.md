@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 08시 정각] 지피 0730 fin 통합 APPROVE 기록 → 순태씨 '올려' 승인 요청 대상**
+STATUS: APPROVED_BY_GPT — 순태씨 승인 대기
+ORDER-ID: GPT-REVIEW-fin-integrate-20261201-0730 (APPROVE, STATIC_ONLY/SYNTHETIC_INTEGRATION, `e100dfd` 대상)
+REPORT: docs/team/CLAUDE-DEV-FIN-INTEGRATE-20261130.md
+BRANCH: work/claude-fin-integrate-20261130 (보고서 커밋 4ffbf55)
+BASE: dcbd20a55d315ca3c5aec911694c02dffb16de6b (main)
+HEAD: e100dfd688ea77a79ca8056aaa9a00c5135f1166
+UPDATED: 2026-12-01 08시대 KST
+요약: 지피 APPROVE(합성 통합 코드·시험 보완 단위 종료 — 운영 배포·병합 승인 아님). 클로 재확인: 최신 main 74bccad와 충돌 없이 병합(앱 HTML·워크플로·데이터 변경 0, 코드·시험 20파일), 병합본 전체 2689 중 pass 2687·fail 0·skip 2, 비밀값 0. 병합되면 main 기존 시험 실패 3건(683·1166·CR-C2)이 해소되어 보류 중인 아침 합의(NVDA trim-review) reviews/ 반영이 가능해짐. 순태씨 '올려' 전에는 병합하지 않음. 지피 후속 권고(브라우저 스크립트 긍정 단언 보강·합성 기준시각 고정)는 다음 관련 시험 단위로.
+지피 지시서 현황: 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: 순태씨 '올려'(fin 통합) → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[12-01 07시대] 클로 아침 AI 검토 — 지피 확인 요청 (07:40까지)**
 STATUS: READY_FOR_GPT
 ORDER-ID: CLAUDE-REVIEW-20261201
