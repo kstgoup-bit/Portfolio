@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-30 12시 정각] 지피 1130 CR-FIN-P4-R6~R7 반영 → 창 이동 예외·보존 근거/충돌 후보 보호 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1130 CR-FIN-P4-R6~R7
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 178c264)
+BASE: a214bb9 (지피 1130 검토 HEAD 580df43 + 보고 d6454b6 + main ea265c5 병합 — docs/team·data/fundamentals 자동 수집만)
+HEAD: bf8e77b0484a871692ef7e568d683a095baa1a1e
+REVIEW-SCOPE: git diff a214bb9 bf8e77b -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면·워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals·fundamental-filter.js 변경 없음.
+UPDATED: 2026-11-30 12시대 KST
+요약: R6 기존 창 안쪽에 새 결산이 끼면 `sec-inserted-year-review`(회계연도 변경·중첩 정책 미정 — 전부 보류). 누락 기존 연도는 창 5개 꽉 참·빠진 수 ≤ 기존 최신 뒤 새 결산 수·가장 오래된 연속 꼬리·새 창 최오래 앞을 모두 만족할 때만 정상 창 이동. R7 겹치는 결산의 기존 출처 키 소실·agree 태그 소실 `sec-evidence-dropped-review`, tag 교체·같은 공시일 accn 교체 `sec-evidence-changed-review`; 같은 tag·같은 값 공시일 진행 재공시만 자동 허용. 충돌은 필드별 후보(tag·val·filed·accn) 집합을 순서 무관 비교, 어떤 변경이든 `sec-conflict-changed-review`. 관련 36/36(수정 전 3건 실패), 전체 2523 중 pass 2519·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-1130 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-30 10시 정각] 지피 0930 CR-FIN-P4-R4~R5 반영 → 기존 파일 읽기 오류·빈 파일 CIK·전 연도 후퇴 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0930 CR-FIN-P4-R4~R5

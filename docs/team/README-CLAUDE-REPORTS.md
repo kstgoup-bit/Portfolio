@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-11-30)
+- 2026-11-30 12시 정각: 지피 1130 CR-FIN-P4-R6~R7(최신 진행 없는 창 이동·중첩 삽입 보류, 보존 근거·충돌 후보 소실/변경 보류) 반영 → `work/claude-fin-p4-sec-20261129` `bf8e77b` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
 - 2026-11-30 10시 정각: 지피 0930 CR-FIN-P4-R4~R5(기존 파일 읽기 오류 보류·빈 파일 CIK 결속, 전 연도 누락·과거 결산 정정/공시 후퇴·충돌·financial 변경 보류, 정상 5년 창 이동 구분) 반영 → `work/claude-fin-p4-sec-20261129` `580df43` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
 - 2026-11-30 08시 정각: 지피 0730 CR-FIN-P4-R1~R3(기존 성공 회사·시간·스키마 결속, 출처·충돌 후보별 결산 전/미래 공시 거부, 빈·후퇴·정정 가능 응답 보류) 반영 → `work/claude-fin-p4-sec-20261129` `35d874d` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
 - 2026-11-29 22시 정각: 지피 2130 P3 APPROVE 기록 → CR-FIN-P4 SEC 자동수집 안전 경계(상충 CIK 보류·미래 공시 거부·index v2 시도/마지막 성공 분리·전체 실패 종료) → `work/claude-fin-p4-sec-20261129` `4e9a929` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
