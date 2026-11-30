@@ -1,5 +1,18 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-30 22시 정각] 지피 2130 CR-FIN-INTEGRATE-R1 반영 — CR-C2 DOM 실패 원인 확정(하니스 제한시간 5ms 경쟁, 날짜 무관)·수정, 전체 앱 360/390/430/1280 합성 확인 → READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-integrate-20261130-2130 CR-FIN-INTEGRATE-R1
+REPORT: docs/team/CLAUDE-DEV-FIN-INTEGRATE-20261130.md
+BRANCH: work/claude-fin-integrate-20261130 (보고서 커밋 4ffbf55)
+BASE: dcbd20a55d315ca3c5aec911694c02dffb16de6b (main)
+HEAD: e100dfd688ea77a79ca8056aaa9a00c5135f1166
+REVIEW-SCOPE: 3단위 git diff 0ff4c21 e100dfd -- tests/postmerge-crc.test.cjs tests/fin-integrate-fullapp-browser.cjs (0ff4c21 = 4e4a61c + 보고 + main docs 병합). 런타임·핀·앱 HTML 변경 없음.
+UPDATED: 2026-11-30 22시대 KST
+요약: CR-C2 DOM — 수정 전 단독 10/10 실패 재현, 가짜 시계 7개 시각(11-25 20:30·11-30 07:55·주말 등) 모두 동일 → 날짜 무관. 계측으로 원인 확정: 하니스가 JSONP 제한시간 20000ms를 5ms로 줄여 첫(냉) JSDOM에서 합성 응답(0ms)보다 먼저 만료(TIMEOUT 36ms·RESP 37ms) → 'Yahoo 자료 없음'. 앱 결함 아님. 하니스만 수정(제한시간 2000ms·발화 시 실패, 결과 렌더 완료 대기, 창 시계 TODAY 정오 고정) + 수·토·월·화 × 자정 직후·정오·자정 직전 고정 시계 시험 1건. 수정 후 단독 20/20·8병렬 40회·가짜 시계 6개 모두 통과. 전체 앱(portfolio_v5.html) 합성 확인 스크립트 tests/fin-integrate-fullapp-browser.cjs: 4폭 모두 넘침·페이지 오류 0, 강함·취약·과거·자료 없음·오류·합의 문자열 카드 판단 보류 유지·해제 0·영문 코드 0·12px/#333 위반 0, 보유종목 팝업 정상, 외부 실제 호출 0. 전체 2689 중 pass 2687·fail 0·skip 2, TZ=America/New_York 전용 45/45, 비밀값 0.
+관찰(통합 무관·main 동일·수정 안 함): 곡소리 카드 영역 #333 글자가 남색 배경 위(대비 매우 낮음, 운영 동일 여부 미검증), 360~430px '환호성' 하위 탭 세로 눌림 → 별도 화면 단위 후보.
+지피 지시서 현황: GPT-REVIEW-fin-integrate-20261130-2130 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: fin 통합 지피 재검토 → (APPROVE 시 순태씨 '올려') → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[11-30 20시 정각] fin 최종 통합 2단위 — fin-panel↔P1 관문 계약 정렬(A안) → 통합 전체 READY_FOR_REVIEW, 전체 시험 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1730 (다음 단위 fin-wire 최종 통합 검증 — 1·2단위 완료)
