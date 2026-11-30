@@ -1,4 +1,39 @@
 STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1330 CR-FIN-P4-R8
+BRANCH: work/claude-fin-p4-sec-20261129
+BASE: df84def (지피 1330 검토 HEAD bf8e77b → 보고서 178c264 + main 24a825a 병합 — main 쪽은 docs/team만)
+HEAD: 1eafb05f2332c0c493c00a1e21f89ba532872ad1
+REVIEW-SCOPE: git diff df84def 1eafb05 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음(브라우저 해당없음), 워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, portfolio_v5.html·핀·data/fundamentals·has/fundamental-filter.js·정규화 스키마 변경 없음.
+UPDATED: 2026-11-30 14시대 KST
+
+# CR-FIN-P4-R8 — 기존 최신 결산 뒤에 겹쳐 들어오는 연간 기간을 정상 진행으로 세지 않기 (합성 시험만)
+
+## 지적 → 반영
+| 지적 | 반영 |
+|---|---|
+| R6 adv는 기존 최신보다 뒤인 end 개수만 셈 — 기존 2025(01-01~12-31)와 겹치는 2025-04~2026-03·2025-07~2026-06 FY 행이 '2개 진행'으로 통과, 2021·2022 소실 | 새 `periodInfo(n, prev, raw)`를 `regressionInfo` 다음에 run 경로에서 적용(정규화 스키마 그대로). 기존 최신 결산보다 뒤인 새 결산을 오래된 것부터 차례로: 그 해의 선택된 flow 근거(sources 대표 tag, agree 태그, 충돌 후보 tag — 같은 결산일·같은 값·FY·10-K/10-K/A·350~380일 행)의 실제 start를 raw에서 찾음(`flowStartOf`). start ≤ 직전 결산일(기존 최신 또는 바로 앞 새 결산) → `sec-period-overlap-review`. start 못 찾음·행마다 start 다름·직전 결산 다음날이 아님(공백) → `sec-period-unproven-review`. detail=그 결산일. 보류 시 기존 바이트·lastSuccess 유지, 이번 성공 집계 제외(ok:false·reviewNeeded) |
+| 회계연도 변경·53주·단기 결산 정책 임의 확정 금지 | 자동 허용은 '직전 결산 다음날 시작'만. 52/53주 회계연도도 보통 직전 결산 다음날 시작이라 통과하나, 실제 SEC 응답으로는 미검증. 그 밖은 모두 사람 확인 |
+| 기존 정상 fixture가 2025-10-01~2026-09-30(기존 2025-12-31과 중첩)을 정상으로 취급 | R3·R5·R6 정상 진행 fixture를 비중첩 FY2026(2026-01-01~2026-12-31, 2027-02-10 공시)로 교체, 실행 시각 NOW27=2027-03-01(공시일 이후). 예전 fixture는 이제 R8에서 `sec-period-overlap-review` 보류를 단언 |
+| 기존 창 내부 삽입 차단 유지 | R6 `sec-inserted-year-review`는 그대로(regressionInfo가 먼저 판정). 시험으로 유지 확인 |
+
+## 시험
+- 관련: tests/fetch-sec-facts.test.cjs 40/40(신규 4). 수정 전 코드(bf8e77b, 새 함수 stub)로 신규 4건 실패 확인(행동 3 + 단위 1). 기존 fixture 교체 3건은 R8 코드에서 예전 fixture로 실패하던 것을 비중첩 기간으로 교체.
+- 합성 run: 지피 반례(전제 단언: normalize 창 ['2026-06-30','2026-03-31','2025-12-31','2024-12-31','2023-12-31'], regressionInfo null) → overlap·detail 2026-03-31; 최신 뒤 중첩 1개(2025-10~2026-09) → overlap; 새 결산끼리 중첩(FY2026 정상 + 2026-07~2027-06) → overlap·detail 2027-06-30; 정상 1개(FY2026)·2개(FY2026+FY2027) → 갱신·창 정확; 공백 시작(2026-03-01~2027-02-28) → unproven; 매출/순이익 start 불일치 → unproven; 같은 값 대체 태그(agree) start 불일치(전제: agree 기록 단언) → unproven; 기존 창 안쪽 중첩 → R6 보류 유지; 짧은 이력 누락 없는 과거 보충 → 허용. 모든 보류: ok:false·reviewNeeded·기존 바이트 불변·lastSuccess 유지·index.reviewNeeded 1·run 실패.
+- 단위: 최초 수집(prev 없음) null, raw 없음/빈 GAAP → start null·unproven, 진행 없음 null.
+- 전체(jsdom NODE_PATH): 2527 중 pass 2523 · fail 2 · skip 2. 실패 2 = 보호 목록 계열(683 portable proof…, 1196 independent: original source…) — 직전 실행과 동일한 기존 실패, 이 변경과 무관. `node tools/scan-secrets.cjs` findings 0.
+
+## 미완료·미검증
+- 범위 밖(이번 단위 아님): 최초 수집·과거 보충 구간(기존 가장 오래된 해 앞) 안의 결산끼리 중첩, 기존 최신 결산 자체의 start 대조(기존 파일에 start 미보존). 실제 data/fundamentals 파일은 raw가 없어 이번 관문을 재현 검사하지 않음.
+- 실제 SEC 응답의 52/53주·회계연도 변경 기업(예: 결산일 이동) 동작 미검증 — 현재 정책은 불확실하면 보류.
+- tools/fetch-sec-facts.cjs 해시 다시 변경 → fin-wire 최종 통합 때 보호 목록 등록값 갱신.
+- 최종 통합 보류 조건 유지(아래 R6~R7 절 목록 그대로) → 전체 실패 0·비밀값 0 전 운영 승인 요청 금지.
+
+## 순태씨 결정 필요
+- 없음(지피 재검토 대기). 운영 반영 요청 아님.
+
+---
+
+STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1130 CR-FIN-P4-R6~R7
 BRANCH: work/claude-fin-p4-sec-20261129
 BASE: a214bb9 (지피 1130 검토 HEAD 580df43 → 보고서 d6454b6 + main ea265c5 병합 — main 쪽은 docs/team·data/fundamentals 자동 수집만)
