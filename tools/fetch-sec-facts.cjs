@@ -94,31 +94,59 @@ function lastSuccessOf(outDir, t, stamp, mapCik) {
 const YEAR_NUMS = ['revenue', 'operatingIncome', 'netIncome', 'ocf', 'capex', 'interest', 'equity', 'cash', 'debt'];
 // 정규화 창 크기 = has/fundamental-filter.js YEARS(5, validNormalized가 그 이상 거부). 시험이 두 값 일치를 확인한다.
 const WINDOW = 5;
-// CR-FIN-P4-R3·R5: 새 응답이 기존 유효 성공보다 비었거나 후퇴하면 덮어쓰지 않고 '근거 확인 필요'로 보류한다(자동 승인·자동 정정 없음).
+// CR-FIN-P4-R3·R5·R6·R7: 새 응답이 기존 유효 성공보다 비었거나 후퇴하면 덮어쓰지 않고 '근거 확인 필요'로 보류한다(자동 승인·자동 정정 없음).
 // R5: 최신 연도만이 아니라 기존 정상본의 모든 연도를 비교한다.
-//  - 기존 연도가 새 결과에 없으면 보류(sec-regressed-years). 예외: 새 결과가 창(5개)을 꽉 채웠고 그 연도가 새 창의 가장 오래된 결산보다
-//    앞이면 '정상 창 이동'(새 결산 추가로 밀려남). 신규·짧은 이력 기업에 5개 연도를 요구하는 정책은 없음.
-//  - 겹치는 결산: 대표 공시일·항목별 출처 공시일 후퇴(sec-regressed-filed), 기존 값 있던 항목 누락(sec-field-dropped-review),
-//    값 변경(정정 가능, sec-restatement-review), 충돌 항목 목록 변경(sec-conflict-changed-review).
+// R6(지피 1130): '정상 창 이동' 예외를 실제 최신 결산 진행에 묶는다.
+//  - 기존 창 안쪽(기존 최신 결산과 기존 가장 오래된 결산 사이)에 기존에 없던 결산이 새로 끼면 보류(sec-inserted-year-review).
+//    회계연도 변경·중첩 기간·비정상 기간일 수 있으나 그 판단 정책은 정하지 않았다 — 불확실 사례는 모두 사람 확인(최종 통합 전 검증 항목).
+//  - 기존 연도가 새 결과에 없으면 보류(sec-regressed-years). 예외(정상 창 이동)는 모두 만족할 때만:
+//    새 결과가 창(5개)을 꽉 채움 · 빠진 연도 수 ≤ 기존 최신 결산보다 뒤인 새 결산 수 · 빠진 연도가 기존 창의 가장 오래된 연속 꼬리 ·
+//    빠진 연도가 새 창의 가장 오래된 결산보다 앞. 신규·짧은 이력 기업에 5개 연도를 요구하지 않고, 누락 없는 과거 보충(기존 가장 오래된 해 앞)은 허용.
+//  - 겹치는 결산: 대표 공시일·항목별 출처 공시일 후퇴(sec-regressed-filed), 충돌 항목·후보 변경(sec-conflict-changed-review),
+//    기존 값 있던 항목 누락(sec-field-dropped-review), 보존된 근거 소실·교체(R7: sec-evidence-dropped-review · sec-evidence-changed-review),
+//    값 변경(정정 가능, sec-restatement-review).
 //  - financial(금융업) 분류 변경(sec-financial-changed-review).
+// R7 자동 허용 범위(현재 정규화 스키마에 '보존된' 근거만 비교 — SEC 원문 독립 검증 아님, verification은 계속 unverified):
+//  - 출처 키(sources[k]): 같은 tag · 공시일 같으면 accn도 같아야, 공시일이 진행하면 accn 변경 허용(같은 값 재공시) · 기존 agree 태그는 모두 남아야.
+//    키 소실(sec-evidence-dropped-review), tag 교체·같은 공시일 accn 교체(sec-evidence-changed-review), agree 태그 소실(dropped)은 보류.
+//    새 출처 키 추가는 허용(값이 바뀌면 restatement로 잡힘).
+//  - 충돌(conflicts): 필드 집합과 필드별 후보(tag·val·filed·accn) 집합이 순서 무관하게 같아야 함. 후보 추가·삭제·값·공시일 변경은 모두 보류.
 // 반환: null 또는 { reason, end }(처음 걸린 결산일; 연도 무관이면 null).
+const candKey = c => c.candidates.map(x => JSON.stringify([x.tag, x.val, x.filed, x.accn])).sort().join('|');
+const conflictMap = r => new Map(r.conflicts.map(c => [String(c.field), candKey(c)]));
 function regressionInfo(n, prev) {
   if (n.years.length < 1) return { reason: 'sec-no-annual-data', end: null };
   if (!prev) return null;
-  const p = prev.normalized, newest = n.years[0], prevNewest = p.years[0];
+  const p = prev.normalized, newest = n.years[0], prevNewest = p.years[0], prevOldest = p.years[p.years.length - 1];
   if (newest.end < prevNewest.end) return { reason: 'sec-regressed-end', end: prevNewest.end };
   if (n.financial !== p.financial) return { reason: 'sec-financial-changed-review', end: null };
-  const byEnd = new Map(n.years.map(r => [r.end, r]));
+  const byEnd = new Map(n.years.map(r => [r.end, r])), prevEnds = new Set(p.years.map(r => r.end));
   const oldestNew = n.years[n.years.length - 1].end, full = n.years.length >= WINDOW;
+  const ins = n.years.find(r => !prevEnds.has(r.end) && r.end < prevNewest.end && r.end > prevOldest.end);
+  if (ins) return { reason: 'sec-inserted-year-review', end: ins.end };
+  const missing = p.years.filter(b => !byEnd.has(b.end));
+  if (missing.length) {
+    const adv = n.years.filter(r => r.end > prevNewest.end).length, tail = p.years.slice(p.years.length - missing.length);
+    const move = full && missing.length <= adv && missing.every((b, i) => b === tail[i] && b.end < oldestNew);
+    if (!move) return { reason: 'sec-regressed-years', end: missing[0].end };
+  }
   for (const b of p.years) {
     const a = byEnd.get(b.end);
-    if (!a) { if (full && b.end < oldestNew) continue; return { reason: 'sec-regressed-years', end: b.end }; }
+    if (!a) continue;
     if (a.filed < b.filed) return { reason: 'sec-regressed-filed', end: b.end };
     for (const k of Object.keys(b.sources)) { const x = a.sources[k]; if (x && x.filed < b.sources[k].filed) return { reason: 'sec-regressed-filed', end: b.end }; }
-    // 충돌 목록 변경을 먼저 본다(정규화는 충돌 항목 값을 null로 두므로, 그 경우 '누락'이 아니라 '충돌'로 구분).
-    const cf = r => r.conflicts.map(c => String(c.field)).sort().join(',');
-    if (cf(a) !== cf(b)) return { reason: 'sec-conflict-changed-review', end: b.end };
+    // 충돌 변경을 먼저 본다(정규화는 충돌 항목 값을 null로 두고 sources에서 빼므로, 그 경우 '근거 소실·누락'이 아니라 '충돌'로 구분).
+    const ca = conflictMap(a), cb = conflictMap(b);
+    if (ca.size !== cb.size || [...cb].some(([f, key]) => ca.get(f) !== key)) return { reason: 'sec-conflict-changed-review', end: b.end };
+    // 값이 있던 항목 자체가 빠지면 '항목 누락'으로(근거 소실보다 구체적), 값은 남았는데 보존 근거만 빠지면 R7 근거 소실.
     if (YEAR_NUMS.some(k => b[k] !== null && b[k] !== undefined && (a[k] === null || a[k] === undefined))) return { reason: 'sec-field-dropped-review', end: b.end };
+    for (const k of Object.keys(b.sources)) {
+      const x = a.sources[k], y = b.sources[k];
+      if (!plainObj(x)) return { reason: 'sec-evidence-dropped-review', end: b.end };
+      if (x.tag !== y.tag || (x.filed === y.filed && x.accn !== y.accn)) return { reason: 'sec-evidence-changed-review', end: b.end };
+      const xa = Array.isArray(x.agree) ? x.agree : [];
+      if ((Array.isArray(y.agree) ? y.agree : []).some(t => !xa.includes(t))) return { reason: 'sec-evidence-dropped-review', end: b.end };
+    }
     if (YEAR_NUMS.some(k => a[k] !== b[k])) return { reason: 'sec-restatement-review', end: b.end };
   }
   return null;
