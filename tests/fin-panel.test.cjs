@@ -54,3 +54,17 @@ test('티커별 자료는 한 번만 요청(다시 그려도 재요청 없음)·
   a.equal(w.__fetched.filter(u=>/AAA\.json$/.test(u)).length,1);a.equal(m.querySelectorAll('img').length,0);});
 test('fin-panel은 쓰기·주문·저장소·키를 쓰지 않음',()=>{const s=R('has/fin-panel.js');for(const w of ['localStorage','sessionStorage','indexedDB','method:','POST','innerHTML','eval(','crtfc_key'])a.ok(!s.includes(w),w);a.ok(!/fetch\([^)]*https?:/.test(s));});
 test('review-cards 변경은 연결 한 줄과 지연 로드 함수뿐(판단 라벨 코드 불변)',()=>{const s=R('has/review-cards.js');a.ok(s.includes("finHook(art, c, cs); box.appendChild(art);"));a.match(s,/var HELD = \{ 'buy-review': \['🧠 매수 후보 · 판단 보류\(재무·시세 검증 전\)', '#333'\], 'add-review': \['🧠 추가 매수 후보 · 판단 보류\(재무·시세 검증 전\)', '#333'\] \};/);});
+// 통합(CR fin-integrate A안): P1 새 관문이 카드 기준일·해시 없음으로 조기 보류해도 영문 코드 대신 한국어 사유를 모두 보여 준다(표시 전용, 해제 없음).
+test('통합: 새 관문 card-date-invalid 조기 보류 — 영문 코드 노출 없이 재무·시세·합의·카드 미연결 사유를 한국어로',async()=>{
+  const w=dom({AAA:rec('AAA')},[card('AAA','buy-review')]);const m=await show(w);const g=art(m,'AAA').querySelector('[data-testid=fin-gate]').textContent;
+  a.match(g,/판단 보류 유지 — 남은 조건/);a.match(g,/카드 기준일·원문 해시 미연결/);a.match(g,/재무 자동 수집본 원문 대조 전/);a.match(g,/시세 독립 대조 미연결/);a.match(g,/지피 합의 없음\(클로 단독\)/);
+  a.doesNotMatch(g,/[a-z]+-[a-z]+(-[a-z]+)*/);a.doesNotMatch(g,/해제 조건 충족/);});
+test('통합: 합의 agreed(문자열)는 "기록 있음·원문 검증 전"으로 표시하고 해제하지 않음',async()=>{
+  const c=card('AAA','buy-review');c.consensus={status:'agreed',review:'GPT-REVIEW-ai-review-20261126-0730.md',date:'2026-11-26',ticker:'AAA',market:'US',verdict:'buy-review'};
+  const w=dom({AAA:rec('AAA')},[c]);const m=await show(w);const g=art(m,'AAA').querySelector('[data-testid=fin-gate]').textContent;
+  a.match(g,/지피 합의 기록 있음\(원문·해시 검증 전\)/);a.doesNotMatch(g,/해제 조건 충족/);});
+test('통합: P1 관문이 낼 수 있는 모든 보류 코드에 한국어 문구가 있음(영문 코드 그대로 노출 금지)',()=>{
+  const src=R('has/review-fin-gate.js'),panel=R('has/fin-panel.js');
+  const codes=[...new Set([...src.matchAll(/'((?:card|price|consensus|financials|invalid|not|synthetic)-[a-z-]+)'/g)].map(x=>x[1]))];
+  a.ok(codes.length>=25,'코드 목록 추출');const cs=/var CS_KO = \{([^}]*)\}/.exec(panel)[1];
+  for(const c of codes){const k=/^consensus-(.+)$/.exec(c);a.ok(panel.includes("'"+c+"':")||(k&&new RegExp("(^|[ ,'])"+k[1]+"'?:").test(cs)),'한국어 문구 없음: '+c);}});

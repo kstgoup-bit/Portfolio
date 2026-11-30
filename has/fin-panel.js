@@ -16,14 +16,38 @@
   var STATUS_KO = { pass: '양호', warn: '주의', fail: '취약', na: '제외' };
   var MISS_KO = {
     'financials-missing': '재무 자료 없음·형식 불명', 'financials-weak': '재무 취약', 'financials-not-strong': '재무 판정이 "우량 근거 충분"이 아님',
-    'financials-stale-or-conflict': '재무 자료가 오래됐거나 3년 미만·값 충돌', 'price-not-verified': '시세 독립 대조 미연결', 'synthetic-input': '가상 자료', 'invalid-now': '시각 오류', 'invalid-input': '입력 오류'
+    'financials-stale-or-conflict': '재무 자료가 오래됐거나 3년 미만·값 충돌', 'price-not-verified': '시세 독립 대조 미연결', 'synthetic-input': '가상 자료', 'invalid-now': '시각 오류', 'invalid-input': '입력 오류',
+    /* 통합(P1 관문 새 계약) 코드 — 화면에 영문 코드가 그대로 나오지 않게 한국어로 표시 */
+    'card-date-invalid': '카드 기준일·원문 해시 미연결', 'invalid-trust': '검증 신뢰 목록 오류', 'not-buy-side': '매수 쪽 카드 아님',
+    'financials-lookahead-or-unfiled': '재무 공시일 오류(결산 전·카드 이후·미래 공시)', 'financials-inconsistent': '재무 판정 재계산 불일치',
+    'financials-stale-or-insufficient': '재무 자료가 오래됐거나 3년 미만', 'financials-weak-unverified': '재무 취약(원문 대조 전)', 'financials-unverified': '재무 자동 수집본 원문 대조 전',
+    'price-missing': '시세 독립 대조 미연결', 'price-synthetic-or-unmarked': '시세 가상·표시 없음', 'price-identity-mismatch': '시세 종목·통화·종류 불일치', 'price-date-invalid': '시세 기준일 오류',
+    'price-verifier-untrusted': '시세 검증기 미등록', 'price-single-source': '시세 출처 1개뿐', 'price-evidence-invalid': '시세 근거 형식 오류', 'price-provider-untrusted': '시세 공급자 미등록',
+    'price-evidence-duplicate': '시세 같은 공급자 중복', 'price-evidence-mismatch': '시세 근거끼리 불일치', 'price-conflict-tolerance-undefined': '시세 출처 간 종가 차이(허용 기준 미승인)', 'price-not-independent': '시세 출처가 서로 독립 아님',
+    'consensus-unstructured': '지피 합의 기록 있음(원문·해시 검증 전)', 'consensus-unknown': '지피 합의 상태 불명', 'consensus-unverified': '지피 합의 원문 검증 실패', 'consensus-verifier-untrusted': '지피 합의 검증기 미등록'
   };
   var CS_KO = { solo: '클로 단독', mismatch: '합의 기록 불일치', expired: '합의 기한(7일) 지남', 'no-response': '지피 응답 없음', disagree: '의견 불일치' };
   var CHECK_KO = { mismatch: '종목·회사 식별자 불일치(다른 회사 자료일 수 있음)', cik: '회사 식별번호(CIK) 없음·형식 오류(식별자 불일치 여부 확인 불가)', time: '수집 시각 형식 오류 또는 미래 시각', future: '결산일·공시일 충돌(미래 공시 또는 결산 전 공시)', invalid: '자료 형식 불명', ifrs: '해외 기업 공시(IFRS·20-F) — 미지원' };
   var ISO = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/, DAYRE = /^\d{4}-\d{2}-\d{2}$/;
   function node(tag, text, css, tid) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (css) e.style.cssText = css; if (tid) e.setAttribute('data-testid', tid); return e; }
   function kst(iso) { try { return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(iso); } }
-  function missText(code) { if (MISS_KO[code]) return MISS_KO[code]; var m = /^consensus-(.+)$/.exec(code); return m ? '지피 합의 없음(' + (CS_KO[m[1]] || m[1]) + ')' : code; }
+  function missText(code) { if (MISS_KO[code]) return MISS_KO[code]; var m = /^consensus-(.+)$/.exec(code); return m ? '지피 합의 없음(' + (CS_KO[m[1]] || m[1]) + ')' : '확인 필요 조건(' + code + ')'; }
+  /* 카드에 기준일·원문 해시가 아직 없어(review-cards 미연결) 관문이 card-date-invalid로 조기 보류할 때, 화면용 사유를 패널이 직접 만든다.
+     표시 전용 — 해제 판단은 하지 않는다(관문 결과가 그대로 보류). 관문(P1 승인 코드)은 바꾸지 않는다. */
+  function localMiss(a, noFin, cs) {
+    var out = [];
+    if (noFin || !plain(a) || typeof a.label !== 'string') out.push('financials-missing');
+    else {
+      if (a.label === 'weak') out.push('financials-weak');
+      else if (a.label !== 'strong' || a.reviewEligible !== true) out.push('financials-not-strong');
+      else if (!(a.years >= 3) || (Array.isArray(a.conflicts) && a.conflicts.length)) out.push('financials-stale-or-conflict');
+      out.push('financials-unverified');
+    }
+    out.push('price-not-verified');
+    if (cs === 'agreed') out.push('consensus-unstructured');
+    else out.push('consensus-' + (typeof cs === 'string' && /^[a-z-]{1,20}$/.test(cs) ? cs : 'unknown'));
+    return out.concat('card-date-invalid');
+  }
   function plain(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
   function day(s) { if (typeof s !== 'string' || !DAYRE.test(s)) return false; var t = Date.parse(s + 'T00:00:00Z'); return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s; }
   /* tools/fetch-sec-facts.cjs cikOf()와 같은 규칙: 양의 안전 정수(≤10자리) 또는 1~10자리 숫자 문자열(0 제외) → 선행 0 없는 문자열, 그 밖은 null */
@@ -106,7 +130,8 @@
     box.appendChild(node('div', '최근 결산 ' + (a.asOf || '없음') + ' · 공시 ' + (a.filed || '미상') + ' · 수집 ' + kst(rec.fetchedAt) + ' · 판정 임계값은 미검증 제안 기준', 'font-size:13px', 'fin-meta'));
     if (buy && G) {
       var g = G.evaluate({ card: { ticker: card.ticker, market: card.market, verdict: card.verdict }, assessment: stale || skew ? null : a, price: null, consensus: ctx.consensus }, new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z'));
-      var miss = stale || skew ? ['financials-missing'].concat(g.missing.filter(function (x) { return x !== 'financials-missing'; })) : g.missing;
+      var miss = g.state !== 'released' && g.missing.length === 1 && g.missing[0] === 'card-date-invalid' ? localMiss(a, stale || skew, ctx.consensus)
+        : stale || skew ? ['financials-missing'].concat(g.missing.filter(function (x) { return x !== 'financials-missing'; })) : g.missing;
       box.appendChild(node('div', g.state === 'released' ? '보류 해제 조건 충족(재무·시세·합의)' : '판단 보류 유지 — 남은 조건: ' + miss.map(missText).join(' · '), 'font-weight:700;color:#333', 'fin-gate'));
     }
     if (a.checks && a.checks.length) {
