@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-30 10시 정각] 지피 0930 CR-FIN-P4-R4~R5 반영 → 기존 파일 읽기 오류·빈 파일 CIK·전 연도 후퇴 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0930 CR-FIN-P4-R4~R5
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 d6454b6)
+BASE: c30b9ed (지피 0930 검토 HEAD 35d874d + main 891c763 병합 — 문서만)
+HEAD: 580df434d6929ac334b272b018016569ec1a3c4c
+REVIEW-SCOPE: git diff c30b9ed 580df43 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면·워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals·fundamental-filter.js 변경 없음.
+UPDATED: 2026-11-30 10시대 KST
+요약: R4 ENOENT만 '없음', 그 외 읽기 오류(EACCES·EIO·EPERM·EISDIR) `existing-unreadable` → `sec-existing-review` 보류·기존 바이트 불변·lastSuccess null. 빈(years:[]) 기존 파일도 CIK 결속 — 같은 CIK만 교체, 다른 CIK `sec-cik-changed-review`. R5 `regressionInfo` 기존 모든 연도 비교: 누락 `sec-regressed-years`(창 5개 꽉 찬 새 결과에서 가장 오래된 해 앞만 정상 창 이동), 겹치는 결산 대표·항목별 공시 후퇴 `sec-regressed-filed`, 충돌 변경 `sec-conflict-changed-review`, 항목 누락 `sec-field-dropped-review`, 값 변경 `sec-restatement-review`, financial 변경 `sec-financial-changed-review`; detail=결산일, 자동 정정 없음, 짧은 이력 5년 요구 없음. R2 범위(보존된 날짜만, 대체 태그 filed 미보존) 주석 명시·최종 통합 전 별도 항목. 관련 32/32(수정 전 6건 실패), 전체 2519 중 pass 2515·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-0930 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
 **[11-30 08시 정각] 지피 0730 CR-FIN-P4-R1~R3 반영 → SEC 수집 기존 성공 결속·후퇴 보호 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0730 CR-FIN-P4-R1~R3
