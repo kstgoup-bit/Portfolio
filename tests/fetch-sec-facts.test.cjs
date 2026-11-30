@@ -314,3 +314,56 @@ test('R8: 범위 — 기존 창 안쪽 삽입은 R6 보류 유지, 짧은 이력
  assert.equal(periodInfo(n,null,raw),null,'최초 수집');assert.equal(flowStartOf(raw,n.years[0]),'2026-01-01');assert.equal(flowStartOf(null,n.years[0]),null);assert.equal(flowStartOf({facts:{}},n.years[0]),null);
  assert.deepEqual(periodInfo(n,goodRec('AAA',111),{facts:{'us-gaap':{}}}),{reason:'sec-period-unproven-review',end:'2026-12-31'},'raw 근거 없음');
  assert.equal(periodInfo(JSON.parse(JSON.stringify(goodRec('AAA',111).normalized)),goodRec('AAA',111),facts(111)),null,'진행 없음');});
+// ── CR-FIN-P4-R9: 최초 수집·빈 기존 파일·과거 보충·겹치는 기존 연도를 포함한 전체 저장 창의 기간 근거, 선택 행 결속·agree 공시일 (합성 fetch·임시 폴더만) ──
+const {windowInfo,yearEvidence}=require('../tools/fetch-sec-facts.cjs');
+const only=(...rows)=>c=>{const g={};for(const k of ['NetIncomeLoss','Revenues'])g[k]={units:{USD:rows.map(r=>r(k))}};return {cik:c,entityName:'Test Co',facts:{'us-gaap':g}};};
+async function firstCase(fo,why,end,msg,pre){const d=tmp();if(pre!==undefined)put(d,'AAA',pre);const before=pre!==undefined?rd(d,'AAA'):null;const e=envMap(MAP,{factsOf:fo});
+ const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});
+ assert.equal(r.items.AAA.ok,false,msg);assert.equal(r.items.AAA.reason,why,msg);assert.equal(r.items.AAA.detail,end,msg);assert.equal(r.items.AAA.reviewNeeded,true,msg);assert.equal(r.items.AAA.lastSuccess,null,msg);
+ if(pre===undefined)assert.equal(fs.existsSync(path.join(d,'AAA.json')),false,msg+' 새 종목 파일 만들지 않음');else assert.equal(rd(d,'AAA'),before,msg+' 기존 바이트 불변');
+ assert.equal(idxOf(d).items.AAA.reason,why);assert.equal(idxOf(d).reviewNeeded,1);return r;}
+const OVL=[FY('2023-01-01','2023-12-31','2024-02-10','x23'),FY('2023-07-01','2024-06-30','2024-08-10','x24m'),FY('2024-01-01','2024-12-31','2025-02-10','x24')];
+test('R9: 지피 반례 — 기존 파일 없는 최초 수집의 중첩 이력은 새 파일 없이 보류, 빈 기존 파일도 바이트 유지',async()=>{
+ const n=F.normalize(only(...OVL)(111),{ticker:'AAA'});assert.equal(F.validNormalized(n),true);assert.deepEqual(n.years.map(r=>r.end),['2024-12-31','2024-06-30','2023-12-31'],'전제: normalize가 중첩 행을 각각 저장');
+ assert.equal(regressionInfo(n,null),null,'전제: 기존 없음이면 R3~R7 통과');assert.equal(periodInfo(n,null,only(...OVL)(111)),null,'전제: R8 대상 아님');
+ await firstCase(only(...OVL),'sec-period-overlap-review','2024-06-30','최초 중첩');
+ const empty=goodRec('AAA',111,r=>{r.normalized.years=[];});
+ await firstCase(only(...OVL),'sec-period-overlap-review','2024-06-30','빈 기존 파일 중첩',empty);
+ // 정상 최초·짧은 이력·빈 기존 파일 교체는 허용
+ const d=tmp(),e=envMap(MAP,{factsOf:only(FY('2024-01-01','2024-12-31','2025-02-10','x24'),FY('2025-01-01','2025-12-31','2026-02-10','x25'))});
+ const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});assert.equal(r.items.AAA.ok,true,r.items.AAA.reason);assert.equal(JSON.parse(rd(d,'AAA')).normalized.years.length,2);
+ const d2=tmp();put(d2,'AAA',empty);const e2=envMap(MAP);const r2=await run({fetchFn:e2.fetchFn,outDir:d2,tickers:['AAA'],ua:UA,now:NOW,sleep:e2.sleep});assert.equal(r2.items.AAA.ok,true,'빈 기존 파일 정상 교체');
+ assert.equal(windowInfo(F.normalize(facts(111),{ticker:'AAA'}),facts(111),'2026-11-26'),null,'기본 5년 연속');});
+test('R9: 과거 보충 — 기존 2024·2025에 중첩된 2022-07~2023-06·2023 보충은 보류, 공시 누락 공백도 보류, 정상 보충은 허용',async()=>{
+ const short=ends=>editFacts(g=>{for(const k of Object.keys(g))g[k].units.USD=g[k].units.USD.filter(r=>ends.includes(r.end));});
+ const prev=recOf(short(['2024-12-31','2025-12-31']));
+ const back=editFacts(g=>{for(const k of Object.keys(g)){g[k].units.USD=g[k].units.USD.filter(r=>r.end>='2023-01-01');g[k].units.USD.push(FY('2022-07-01','2023-06-30','2023-08-10','b')(k));}});
+ const n=F.normalize(back(111),{ticker:'AAA'});assert.deepEqual(n.years.map(r=>r.end),['2025-12-31','2024-12-31','2023-12-31','2023-06-30'],'전제');
+ assert.equal(regressionInfo(n,prev),null,'전제: 기존 수치 불변이면 R3~R7 통과');assert.equal(periodInfo(n,prev,back(111)),null,'전제: R8 통과');
+ await holdCase(prev,back,'sec-period-overlap-review','2023-12-31','과거 보충 중첩');
+ await holdCase(prev,short(['2022-12-31','2024-12-31','2025-12-31']),'sec-period-unproven-review','2024-12-31','2023 누락 공백');
+ assert.equal((await okCase(prev,short(['2023-12-31','2024-12-31','2025-12-31']),'정상 보충')).normalized.years.length,3);});
+test('R9: 겹치는 기존 결산의 raw 기간 불일치(값·filed·accn 동일, start만 다름)는 보류',async()=>{
+ const fo=editFacts(g=>{for(const k of Object.keys(g))g[k].units.USD.forEach(r=>{if(r.end==='2023-12-31')r.start='2023-01-05';});});
+ const n=F.normalize(fo(111),{ticker:'AAA'});assert.equal(regressionInfo(n,goodRec('AAA',111)),null,'전제: 보존 항목 모두 같음');
+ await holdCase(goodRec('AAA',111),fo,'sec-period-unproven-review','2023-12-31','기존 연도 start 불일치');
+ const fo2=editFacts(g=>{g.Revenues.units.USD.forEach(r=>{if(r.end==='2023-12-31')r.start='2022-12-20';});});
+ await holdCase(goodRec('AAA',111),fo2,'sec-evidence-unproven-review','2023-12-31','같은 결산 항목별 start 다름');});
+test('R9: 선택된 행만 근거 — 오래된 같은 값 행으로 대표 filed·accn을 맞출 수 없음, 최신 공시 동률 모호성은 보류',async()=>{
+ const raw=editFacts(g=>{for(const k of Object.keys(g)){const r=g[k].units.USD.find(x=>x.end==='2025-12-31');g[k].units.USD.push(Object.assign({},r,{filed:'2026-04-01',form:'10-K/A',accn:'amend'}));}})(111);
+ const n=F.normalize(raw,{ticker:'AAA'}),y=n.years[0];assert.equal(y.sources.revenue.accn,'amend','전제: 최신 공시 행 선택');assert.equal(yearEvidence(raw,y,'2026-11-26').start,'2025-01-01');
+ const fake=JSON.parse(JSON.stringify(y));fake.sources.revenue.filed='2026-02-10';fake.sources.revenue.accn='a2025';
+ assert.deepEqual(yearEvidence(raw,fake,'2026-11-26'),{reason:'sec-evidence-unproven-review'},'오래된 같은 값 행');assert.equal(flowStartOf(raw,fake),null,'R8 경로도 결속');
+ const tie=editFacts(g=>{const r=g.Revenues.units.USD.find(x=>x.end==='2024-12-31');g.Revenues.units.USD.push(Object.assign({},r,{val:r.val+7,accn:'tie'}));});
+ const nt=F.normalize(tie(111),{ticker:'AAA'});assert.equal(nt.years[1].revenue,goodRec('AAA',111).normalized.years[1].revenue,'전제: normalize는 순서로 첫 행 선택');
+ await holdCase(goodRec('AAA',111),tie,'sec-evidence-ambiguous-review','2024-12-31','최신 공시 동률 값 다름');
+ const tie2=editFacts(g=>{const r=g.Revenues.units.USD.find(x=>x.end==='2024-12-31');g.Revenues.units.USD.push(Object.assign({},r));});
+ assert.equal((await okCase(goodRec('AAA',111),tie2,'완전 중복 행')).normalized.years.length,5);});
+test('R9: agree 대체 태그의 결산 전 공시는 보류(R2 남은 구멍), 미래 공시는 sec-date-future, 정상 대체 태그는 허용',async()=>{
+ const alt=f=>editFacts(g=>{g.RevenueFromContractWithCustomerExcludingAssessedTax={units:{USD:g.Revenues.units.USD.map(r=>Object.assign({},r,r.end==='2025-12-31'&&f?{filed:f}:{}))}};});
+ const pre=F.normalize(alt('2025-12-01')(111),{ticker:'AAA'});assert.deepEqual(pre.years[0].sources.revenue.agree,['RevenueFromContractWithCustomerExcludingAssessedTax']);assert.equal(datesOk(pre,'2026-11-26'),true,'전제: 보존 날짜만 보는 R2는 통과');
+ await holdCase(goodRec('AAA',111),alt('2025-12-01'),'sec-evidence-date-review','2025-12-31','agree 결산 전 공시');
+ await firstCase(alt('2025-12-01'),'sec-evidence-date-review','2025-12-31','최초 수집 agree 결산 전 공시');
+ const d=tmp(),e=envMap(MAP,{factsOf:alt('2027-01-01')});const r=await run({fetchFn:e.fetchFn,outDir:d,tickers:['AAA'],ua:UA,now:NOW,sleep:e.sleep});assert.equal(r.items.AAA.reason,'sec-date-future');assert.equal(fs.existsSync(path.join(d,'AAA.json')),false);
+ const ok=await okCase(goodRec('AAA',111),alt(null),'정상 대체 태그');assert.deepEqual(ok.normalized.years[0].sources.revenue.agree,['RevenueFromContractWithCustomerExcludingAssessedTax']);
+ assert.deepEqual(yearEvidence({facts:{'us-gaap':{}}},pre.years[0],'2026-11-26'),{reason:'sec-evidence-unproven-review'});assert.deepEqual(yearEvidence(null,null,null),{reason:'sec-evidence-unproven-review'});});

@@ -50,7 +50,7 @@ const plainObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 // 원문 정확성 보증은 아님 — verification은 계속 unverified.
 // 보장 범위(지피 0930 R2 명시): 정규화 결과에 '보존된' 날짜(대표 filed·sources[*].filed·conflicts 후보 filed)만 검사한다.
 // fundamental-filter.js는 같은 값 대체 태그를 sources[*].agree에 태그명만 남기고 그 filed는 보존하지 않으므로, 대체 태그의 결산 전 공시는
-// 여기서 드러나지 않을 수 있다. 대체 태그 날짜 검증·증빙 보존은 기존 정규화 스키마를 바꾸지 않고 최종 통합 전 별도 합성 검증 항목으로 남김.
+// 여기서 드러나지 않을 수 있다. R9: 대체 태그(agree)의 선택된 행 공시일은 저장 전 raw에서 yearEvidence가 검사한다(스키마 변경 없음, 보존은 여전히 안 함).
 const filedOk = (f, end, today) => realDay(f) && f >= end && f <= today;
 function datesOk(n, today) {
   if (!realDay(today) || !n || !Array.isArray(n.years)) return false;
@@ -160,31 +160,80 @@ const regressionOf = (n, prev) => { const x = regressionInfo(n, prev); return x 
 //  - start를 못 찾음 · 행마다 start가 다름 · start가 직전 결산 다음날이 아님(공백) → 정상 연간 진행 입증 불가: sec-period-unproven-review.
 // 회계연도 변경·53주·단기 결산 정책은 정하지 않는다 — 직전 결산 다음날에 시작하는 경우만 자동 허용, 나머지는 사람 확인.
 // 범위: 기존 성공 파일이 있을 때 그 최신 결산보다 뒤인 결산만(기존 창 안쪽 삽입은 R6 sec-inserted-year-review가 막음).
-// 최초 수집·과거 보충(기존 가장 오래된 해 앞) 안의 중첩은 이번 단위 범위 밖(보고서 미완료 항목).
+// 최초 수집·과거 보충·겹치는 기존 연도의 기간 근거는 R9 windowInfo가 전체 창에서 확인한다.
 const FLOW_FIELDS = ['revenue', 'operatingIncome', 'netIncome', 'ocf', 'capex', 'interest'];
 const DAY_MS = 86400000, nextDay = s => new Date(Date.parse(s + 'T00:00:00Z') + DAY_MS).toISOString().slice(0, 10);
-function flowStartOf(raw, yr) {
+// CR-FIN-P4-R9(지피 1530): 근거 행 선택을 fundamental-filter.js annualEntries와 같은 규칙으로 다시 계산한다.
+// 같은 태그·같은 결산일의 유효 행(숫자 val·실제 날짜 filed·10-K/10-K/A·FY, flow면 실제 start·350~380일, 비flow면 start 없음) 중
+// 가장 늦은 filed 행이 정규화가 고른 행이다. 그 최신 filed 동률 행끼리 값·start·accn이 다르면 정규화가 순서로 임의 선택한 것이므로 모호(보류).
+// '같은 값의 무관한 과거 행'은 선정 근거가 아니다 — 선택된 행(대표 tag는 filed·accn까지 결속)만 쓴다.
+function selectRow(gaap, tag, end, flow) {
+  const f = typeof tag === 'string' && Object.prototype.hasOwnProperty.call(gaap, tag) ? gaap[tag] : null, u = plainObj(f) && plainObj(f.units) ? f.units.USD : null;
+  if (!Array.isArray(u)) return { bad: 'sec-evidence-unproven-review' };
+  const ok = u.filter(e => plainObj(e) && typeof e.val === 'number' && Number.isFinite(e.val) && e.end === end && realDay(e.filed) && (e.form === '10-K' || e.form === '10-K/A') && e.fp === 'FY' &&
+    (flow ? realDay(e.start) && (Date.parse(e.end) - Date.parse(e.start)) / DAY_MS >= 350 && (Date.parse(e.end) - Date.parse(e.start)) / DAY_MS <= 380 : e.start === undefined));
+  if (!ok.length) return { bad: 'sec-evidence-unproven-review' };
+  const max = ok.reduce((m, e) => (e.filed > m ? e.filed : m), ''), top = ok.filter(e => e.filed === max);
+  const acc = e => (typeof e.accn === 'string' ? e.accn : null);
+  if (new Set(top.map(e => JSON.stringify([e.val, flow ? e.start : null, acc(e)]))).size > 1) return { bad: 'sec-evidence-ambiguous-review' };
+  return { val: top[0].val, filed: top[0].filed, accn: acc(top[0]), start: flow ? top[0].start : null };
+}
+// 한 결산의 보존 근거(sources 대표 tag·agree 태그·충돌 후보)를 raw의 선택된 행과 대조하고 flow 기간 start를 하나로 입증한다.
+// today가 문자열이면 모든 선택된 행(agree 대체 태그 포함 — R2 남은 구멍)의 공시일이 결산일 이상·today 이하인지도 본다.
+// 반환: { start } 또는 { reason }. 원문 독립 검증 아님 — 이번 raw 안의 내부 일관성만.
+function yearEvidence(raw, yr, today) {
   const gaap = plainObj(raw) && plainObj(raw.facts) ? raw.facts['us-gaap'] : null;
-  if (!plainObj(gaap) || !plainObj(yr) || !plainObj(yr.sources) || !Array.isArray(yr.conflicts)) return null;
-  const refs = [];
-  for (const k of FLOW_FIELDS) {
-    const s = yr.sources[k];
-    if (!plainObj(s)) continue;
-    refs.push({ tag: s.tag, val: yr[k] });
-    if (Array.isArray(s.agree)) for (const t of s.agree) refs.push({ tag: t, val: yr[k] });
+  if (!plainObj(gaap) || !plainObj(yr) || !realDay(yr.end) || !plainObj(yr.sources) || !Array.isArray(yr.conflicts)) return { reason: 'sec-evidence-unproven-review' };
+  const starts = new Set(); let maxFiled = '';
+  const take = (x, flow) => {
+    if (typeof today === 'string' && !filedOk(x.filed, yr.end, today)) return 'sec-evidence-date-review';
+    if (x.filed > maxFiled) maxFiled = x.filed;
+    if (flow) starts.add(x.start);
+    return null;
+  };
+  for (const k of Object.keys(yr.sources)) {
+    const s = yr.sources[k], flow = FLOW_FIELDS.includes(k);
+    if (!plainObj(s)) return { reason: 'sec-evidence-unproven-review' };
+    const p = selectRow(gaap, s.tag, yr.end, flow);
+    if (p.bad) return { reason: p.bad };
+    if (p.filed !== s.filed || p.accn !== s.accn || (YEAR_NUMS.includes(k) && p.val !== yr[k])) return { reason: 'sec-evidence-unproven-review' };
+    let bad = take(p, flow); if (bad) return { reason: bad };
+    for (const t of Array.isArray(s.agree) ? s.agree : []) {
+      const a = selectRow(gaap, t, yr.end, flow);
+      if (a.bad) return { reason: a.bad };
+      if (a.val !== p.val) return { reason: 'sec-evidence-unproven-review' };
+      bad = take(a, flow); if (bad) return { reason: bad };
+    }
   }
-  for (const c of yr.conflicts) if (plainObj(c) && FLOW_FIELDS.includes(c.field) && Array.isArray(c.candidates)) for (const x of c.candidates) if (plainObj(x)) refs.push({ tag: x.tag, val: x.val });
-  if (!refs.length) return null;
-  const starts = new Set();
-  for (const ref of refs) {
-    const f = typeof ref.tag === 'string' ? gaap[ref.tag] : null, u = plainObj(f) && plainObj(f.units) ? f.units.USD : null;
-    if (!Array.isArray(u) || typeof ref.val !== 'number') return null;
-    const hit = u.filter(e => plainObj(e) && e.end === yr.end && e.val === ref.val && e.fp === 'FY' && (e.form === '10-K' || e.form === '10-K/A') && realDay(e.start) &&
-      (Date.parse(e.end) - Date.parse(e.start)) / DAY_MS >= 350 && (Date.parse(e.end) - Date.parse(e.start)) / DAY_MS <= 380);
-    if (!hit.length) return null;
-    for (const e of hit) starts.add(e.start);
+  for (const c of yr.conflicts) {
+    if (!plainObj(c) || !Array.isArray(c.candidates)) return { reason: 'sec-evidence-unproven-review' };
+    const flow = FLOW_FIELDS.includes(c.field);
+    for (const x of c.candidates) {
+      const g = plainObj(x) ? selectRow(gaap, x.tag, yr.end, flow) : { bad: 'sec-evidence-unproven-review' };
+      if (g.bad) return { reason: g.bad };
+      if (g.val !== x.val || g.filed !== x.filed || g.accn !== x.accn) return { reason: 'sec-evidence-unproven-review' };
+      const bad = take(g, flow); if (bad) return { reason: bad };
+    }
   }
-  return starts.size === 1 ? [...starts][0] : null;
+  if (maxFiled !== yr.filed || starts.size !== 1) return { reason: 'sec-evidence-unproven-review' };
+  return { start: [...starts][0] };
+}
+// R8 최신 진행 관문용(R9부터 선택 규칙 결속): 입증 못 하면 null.
+function flowStartOf(raw, yr) { const x = yearEvidence(raw, yr, null); return x.start || null; }
+// CR-FIN-P4-R9: 기존 파일 존재 여부와 무관하게 '이번에 저장할 전체 창'의 기간 근거를 확인한다(최초 수집·빈 기존 파일·과거 보충·겹치는 기존 연도 포함).
+//  - 각 결산: yearEvidence 통과(선택 행 결속·모호성·agree 포함 공시일·start 단일).
+//  - 인접 결산(오래된 → 최신): 새 결산 start ≤ 앞 결산일 → sec-period-overlap-review, start가 앞 결산 다음날이 아님(공백 — 오래된 공시 누락일 수 있음)
+//    → sec-period-unproven-review. 공백을 '정상 연속 연간 이력'으로 단정하지 않는다(후속 소비자 계약 전 자동 판단 금지).
+// 기존 파일에는 start가 없으므로 '예전 원문과 같은 start'를 증명하지 않는다 — 이번 raw 내부 일관성만. 저장 스키마 변경 없음.
+function windowInfo(n, raw, today) {
+  if (!n || !Array.isArray(n.years) || !n.years.length) return null;
+  const ys = n.years.slice().reverse(), starts = [];
+  for (const r of ys) { const x = yearEvidence(raw, r, today); if (x.reason) return { reason: x.reason, end: r.end }; starts.push(x.start); }
+  for (let i = 1; i < ys.length; i++) {
+    if (starts[i] <= ys[i - 1].end) return { reason: 'sec-period-overlap-review', end: ys[i].end };
+    if (starts[i] !== nextDay(ys[i - 1].end)) return { reason: 'sec-period-unproven-review', end: ys[i].end };
+  }
+  return null;
 }
 function periodInfo(n, prev, raw) {
   if (!prev || !n || !Array.isArray(n.years)) return null;
@@ -237,7 +286,7 @@ async function run(opts) {
     if (ex.reason && ex.reason !== 'existing-no-annual-data') { items[t] = { ok: false, reason: 'sec-existing-review', detail: ex.reason, reviewNeeded: true, checkedAt: stamp }; continue; }
     const exCik = ex.rec ? ex.rec.cik : ex.emptyCik;
     if (exCik !== undefined && exCik !== cik) { items[t] = { ok: false, reason: 'sec-cik-changed-review', reviewNeeded: true, checkedAt: stamp }; continue; }
-    const back = regressionInfo(n, ex.rec) || periodInfo(n, ex.rec, raw);
+    const back = regressionInfo(n, ex.rec) || periodInfo(n, ex.rec, raw) || windowInfo(n, raw, stamp.slice(0, 10));
     if (back) { items[t] = Object.assign({ ok: false, reason: back.reason, reviewNeeded: true, checkedAt: stamp }, back.end ? { detail: back.end } : {}); continue; }
     const rec = { version: 1, ticker: t, cik, fetchedAt: stamp, source: sourceOf(cik), verification: 'unverified', normalized: n };
     const tmp = path.join(outDir, t + '.json.tmp');
@@ -258,7 +307,7 @@ async function run(opts) {
   say('done ok=' + okN + ' failed=' + failN + ' status=' + status);
   return { ok: !reason, reason, status, items };
 }
-module.exports = { run, readTickers, GAP_MS, WINDOW, buildMap, checkStagedPaths, datesOk, inspectExisting, regressionOf, regressionInfo, periodInfo, flowStartOf };
+module.exports = { run, readTickers, GAP_MS, WINDOW, buildMap, checkStagedPaths, datesOk, inspectExisting, regressionOf, regressionInfo, periodInfo, flowStartOf, windowInfo, yearEvidence };
 if (require.main === module) {
   const root = path.join(__dirname, '..');
   (async () => {
