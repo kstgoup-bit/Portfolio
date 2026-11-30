@@ -1,4 +1,38 @@
 STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1130 CR-FIN-P4-R6~R7
+BRANCH: work/claude-fin-p4-sec-20261129
+BASE: a214bb9 (지피 1130 검토 HEAD 580df43 → 보고서 d6454b6 + main ea265c5 병합 — main 쪽은 docs/team·data/fundamentals 자동 수집만)
+HEAD: bf8e77b0484a871692ef7e568d683a095baa1a1e
+REVIEW-SCOPE: git diff a214bb9 bf8e77b -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음(브라우저 해당없음), 워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, portfolio_v5.html·핀·data/fundamentals·has/fundamental-filter.js 변경 없음(실제 파일은 읽기 검사만).
+UPDATED: 2026-11-30 12시대 KST
+
+# CR-FIN-P4-R6~R7 — 실제 최신 진행 없는 창 이동 차단 · 보존된 공시 근거/충돌 후보 손실·변경 차단 (합성 시험만)
+
+## 지적 → 반영
+| 지적 | 반영 |
+|---|---|
+| R6 `full && b.end < oldestNew`면 누락을 무조건 정상 창 이동으로 봄(중첩 연간 항목 삽입으로 최신 진행 없이 2021 소실) | `regressionInfo`: (1) 기존 창 안쪽(기존 최신 결산 > end > 기존 가장 오래된 결산)에 기존에 없던 결산이 끼면 `sec-inserted-year-review`(detail=끼어든 결산일). 회계연도 변경·중첩·비정상 기간 판단 정책은 정하지 않음 — 불확실 사례는 모두 보류, 최종 통합 전 검증 항목. (2) 누락 기존 연도는 **모두** 만족할 때만 정상 창 이동: 새 결과 창 5개 꽉 참 · 빠진 수 ≤ 기존 최신 결산보다 뒤인 새 결산 수 · 빠진 연도 = 기존 창의 가장 오래된 연속 꼬리 · 새 창 가장 오래된 결산보다 앞. 아니면 `sec-regressed-years`(detail=가장 최근의 빠진 결산). 정상 1개 진행·짧은 이력의 누락 없는 과거 보충(기존 가장 오래된 해 앞)은 계속 허용 |
+| R7 기존 sources[k]가 새 결과에 없으면 비교 생략(debtNoncurrent 근거 소실, debt 값 동일 → 갱신) | 겹치는 결산마다 기존 출처 키 전부 대조: 키 소실 → `sec-evidence-dropped-review`; tag 교체 또는 같은 공시일에 accn 교체 → `sec-evidence-changed-review`; 기존 agree 태그 소실 → `sec-evidence-dropped-review`. 자동 허용 범위 = 같은 tag·같은 값의 공시일 진행(accn 변경 허용) 재공시, 새 출처 키 추가(값이 바뀌면 restatement). 값이 있던 항목 자체가 빠지면 기존대로 `sec-field-dropped-review`(근거 소실보다 먼저) |
+| R7 충돌은 field명 집합만 비교(같은 필드 후보 값·공시일 변경 덮어씀) | 필드별 후보 (tag·val·filed·accn) 집합을 순서 무관하게 비교. 필드 집합 또는 후보 구성·값·공시일·accn이 하나라도 다르면 `sec-conflict-changed-review`. 후보 순서만 다른 동등 근거는 동일 처리 |
+| 범위 | 현재 정규화 스키마에 보존된 증빙만 보호(스키마·실제 파일 변경 없음). SEC 원문 독립 검증을 주장하지 않음, verification unverified 유지 |
+
+## 시험
+- 관련: tests/fetch-sec-facts.test.cjs 36/36(신규 4). 수정 전 코드(580df43)로 신규 R6 run 경로 1건·R7 2건 실패 확인(R6 단위 시험 1건은 이전 코드도 보류하던 경우 — 회귀 고정용).
+- 합성 fixture 전제를 먼저 단언: normalize가 2023-06-30 중첩 FY 항목을 5개 창에 넣음(['2025-12-31','2024-12-31','2023-12-31','2023-06-30','2022-12-31']), debt 값 100 동일·debtNoncurrent 근거만 소실, agree 보존, 대체 태그 값 동일, 충돌 필드·대표 공시일 유지.
+- R6 사례: 진행 없음+중첩 삽입+2021 누락, 최신 1개+중첩 삽입+2개 누락 → `sec-inserted-year-review`·detail 2023-06-30; 단위: 진행 2·비꼬리 누락, 진행 1·누락 2(과거 보충 동반), 진행 0·꼬리 누락 → `sec-regressed-years`; 진행 2·꼬리 2 → 허용; run 경로 정상 1개 진행·2년→4년 과거 보충 허용.
+- R7 사례: debtNoncurrent 근거 소실, agree 태그 소실, 2024 tag 교체, 2023 같은 공시일 accn 교체, 2023 충돌 후보 값 변경·공시일 후퇴·후보 추가 → 각 사유·detail; 후보 순서 역전 동등 → null; 2024 같은 값 재공시(2026-02-10, accn 변경) → 갱신·새 filed/accn 저장. 모든 보류: ok:false·reviewNeeded·기존 바이트 불변·lastSuccess 유지·index.reviewNeeded 1·run 실패.
+- 전체(jsdom NODE_PATH): 2523 중 pass 2519 · fail 2 · skip 2. 실패 2 = 보호 목록 계열(683 portable proof…, 1192 independent: original source…) — 직전 실행과 동일한 기존 실패, 이 변경과 무관. `node tools/scan-secrets.cjs` findings 0.
+- 실제 저장소 data/fundamentals 읽기 검사(쓰기 없음): 유효 8 모두 자기 자신 대비 regressionInfo null, ARM·NBIS existing-no-annual-data.
+- 참고: main `ea265c5`(11-30 11:45 KST)는 기존 승인된 SEC 자동 수집 워크플로가 main의 **이전** 스크립트로 돈 결과(index v1, 10종목 fetchedAt만 변경). 이번 브랜치 변경과 무관, 운영 반영 아님.
+
+## 미완료·미검증
+- tools/fetch-sec-facts.cjs 해시 다시 변경 → fin-wire 최종 통합 때 보호 목록 등록값 갱신.
+- 최종 통합 보류 조건 유지: R2 대체 태그 날짜 미보존 한계 합성 검증, R6 회계연도 변경/중첩 정책(현재 전부 보류), 전체 실패/중단 원격 상태 미게시, index v2 소비자·stale/attemptedAt 구분, reviewNeeded 사람 확인 절차, 워크플로 경로 검사 미연결·ref 제한·권한·action SHA 고정, 보호 목록 2건 + CR-C2 DOM 실패 재검증 → 전체 실패 0·비밀값 0 전 운영 승인 요청 금지.
+- 실제 회계기간·SEC 응답 미검증.
+- 순태씨 결정 필요: 없음(병합·운영 요청 아님).
+
+---
+STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0930 CR-FIN-P4-R4~R5
 BRANCH: work/claude-fin-p4-sec-20261129
 BASE: c30b9ed (지피 0930 검토 HEAD 35d874d + main 891c763 병합 — 문서만)
