@@ -1,8 +1,8 @@
 {
  "v": 1,
  "kind": "holdings",
- "reviewedAt": "2026-11-24T23:00:00+09:00",
- "reviewer": "클로(Claude)",
+ "reviewedAt": "2026-12-01T07:50:00+09:00",
+ "reviewer": "클로·지피 합의",
  "basis": "순태씨 앱 화면 캡처 2026-11-24 22:22~22:26 · 4개 계좌 합계 약 1억5,398만원",
  "context": "가장 큰 문제 2가지: ① 현금 비중 3%(최소 10%) — 약 1,000만원 이상 부족 ② 반도체·AI 노출이 전체의 약 40%(반도체 ETF 16.7% + SOXL·NVDA·AVGO·MU·SK하이닉스 등). 레버리지 ETF(SOXL·QLD·TQQQ 약 8%)부터 줄여 현금을 채우는 방향을 검토하세요. 0.5% 미만 소액 종목(MRVL·SPCX·INFQ·SATL·VRT·AAPL·GLDM·SMR·휴머노이드·금융고배당·KODEX AI전력)은 판단에 큰 영향이 없어 이번 카드에서 뺐습니다.",
  "notice": "AI 검토 의견이며 투자 자문이 아닙니다. 비중은 캡처 화면의 평가금액으로 계산했고 실제와 다를 수 있습니다. 매도는 세금·수수료와 계좌(ISA·연금 제약)를 확인한 뒤 나눠서 하세요. 최종 결정과 주문은 순태씨가 합니다.",
@@ -122,25 +122,43 @@
    "ticker": "NVDA",
    "name": "엔비디아",
    "market": "US",
-   "verdict": "wait",
-   "headline": "전체의 약 4.0% · +14.9% — 보유 유지, 추가 매수는 관망",
+   "verdict": "trim-review",
+   "headline": "전체의 약 4.0%(11-24 기준) — 일부 축소 검토, 10-Q·청문회 확인 전 추가 매수 금지",
    "reasons": [
-    "AI 반도체 대표 기업, 수익 구간"
+    "11-30 회사가 수출통제·국가안보 준법 강화(준법책임자·감독위원회 신설) 발표 — 통제 보강이 필요했다는 신호로도 읽힘",
+    "SEC 회계 조사 보도(11-20) 뒤 10-Q 미확인, 12-03 상원 청문회 예정",
+    "반도체·AI 노출 약 40%, 현금 3%(최소 10%) — 비중 축소 여지 점검"
    ],
    "risks": [
-    "11/5 하루 -9%",
-    "11/12 경영진 관련 악재 보도로 추가 하락·애널리스트 하향",
-    "반도체 편중 — 추가로 늘리면 반도체 비중이 더 커짐"
+    "반론: 3분기 매출 1,158억 달러(+103%), 4분기 전망 1,300억 달러 — 실적은 매우 강함",
+    "10-Q 정상 제출·실적 정정 없음이면 곧 wait 복귀 가능",
+    "축소는 나눠서, 세금·수수료와 계좌 확인 뒤 — 주문은 순태씨"
    ],
    "sources": [
     {
-     "title": "Insight 11/8 민주당 승리·나스닥 5.5% 급락",
-     "url": "https://www.insight.co.kr/news/580873"
+     "title": "NVIDIA 11/30 수출통제·국가안보 준법 강화 발표",
+     "url": "https://nvidianews.nvidia.com/news/nvidia-announces-expanded-national-security-and-export-controls-compliance-programs"
     },
     {
-     "title": "Trefis 11/13 (엔비디아 경영진 악재 언급)",
-     "url": "https://www.trefis.com/articles/624903/why-is-joby-aviation-stock-falling/2026-11-13"
+     "title": "Reuters 11/30 엔비디아 추적 도구 도입",
+     "url": "https://www.reuters.com/technology/nvidia-deploy-tracking-tools-curb-chip-smuggling-2026-11-30/"
+    },
+    {
+     "title": "Reuters 11/20 SEC 회계 조사 보도",
+     "url": "https://www.reuters.com/world/us-secs-nvidia-probe-is-examining-potential-accounting-issues-sources-say-2026-11-20/"
+    },
+    {
+     "title": "NVIDIA 3분기(FY2027) 실적 발표",
+     "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/default.aspx"
+    },
+    {
+     "title": "미 상원 은행위 12/3 수출통제 청문회",
+     "url": "https://www.banking.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls"
     }
+   ],
+   "watch": [
+    "12-04 전후 10-Q 제출·과거 실적 정정 없음·매출 인식·통제 공시 확인 → wait 복귀 검토",
+    "NT 10-Q·실적 정정·SEC 정식 조사 발표·추가 규제·가이던스 하향 확정 → sell-review 재검토"
    ]
   },
   {
