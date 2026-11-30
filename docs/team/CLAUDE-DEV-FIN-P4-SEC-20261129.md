@@ -1,4 +1,35 @@
 STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0930 CR-FIN-P4-R4~R5
+BRANCH: work/claude-fin-p4-sec-20261129
+BASE: c30b9ed (지피 0930 검토 HEAD 35d874d + main 891c763 병합 — 문서만)
+HEAD: 580df434d6929ac334b272b018016569ec1a3c4c
+REVIEW-SCOPE: git diff c30b9ed 580df43 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음(브라우저 해당없음), 워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, portfolio_v5.html·핀·data/fundamentals·has/fundamental-filter.js 변경 없음(실제 파일은 읽기 검사만).
+UPDATED: 2026-11-30 10시대 KST
+
+# CR-FIN-P4-R4~R5 — 기존 파일 읽기 오류·빈 파일 CIK 결속 · 전 연도 후퇴 검사 (합성 시험만)
+
+## 지적 → 반영
+| 지적 | 반영 |
+|---|---|
+| R4 readFileSync 모든 오류를 '파일 없음'으로 취급 | `inspectExisting`: `e.code==='ENOENT'`만 없음(reason null → 신규 생성). 그 외(EACCES·EIO·EPERM·EISDIR 등) → `existing-unreadable` → run에서 `sec-existing-review`(detail existing-unreadable, reviewNeeded), 덮지 않음·tmp 파일도 안 만듦, lastSuccess null·`lastSuccessRejected:'existing-unreadable'`. 시험은 fs.readFileSync 대상 경로만 오류 주입(권한 우회·실제 파일 변경 없음) + 디렉터리(EISDIR) |
+| R4 years:[] 기존 파일은 CIK 비교를 건너뜀(다른 회사 파일 자동 교체) | 빈 파일도 봉투·내부 식별자 검사 후 `emptyCik` 반환. run: 기존 CIK(정상본 또는 빈 파일) ≠ 지도 CIK → `sec-cik-changed-review`(기존 바이트 불변). 같은 CIK 빈 파일만 교체. 빈 파일 lastSuccess는 계속 null(`existing-no-annual-data`) |
+| R5 regressionOf가 years[0]만 비교 | `regressionInfo(n,prev)` → null 또는 {reason,end}(items에 detail=결산일). 최신 결산 후퇴 `sec-regressed-end` → financial 분류 변경 `sec-financial-changed-review` → 기존 정상본의 **모든 연도**: 새 결과에 없으면 `sec-regressed-years`(예외: 새 결과가 창 5개를 채웠고 그 해가 새 창의 가장 오래된 결산보다 앞 = 정상 창 이동), 겹치는 결산의 대표 공시일 또는 항목별 sources[*].filed 후퇴 `sec-regressed-filed`, 충돌 항목 목록 변경 `sec-conflict-changed-review`(정규화가 충돌 값을 null로 두므로 누락보다 먼저), 기존 값 있던 항목 누락 `sec-field-dropped-review`, 값 변경 `sec-restatement-review`. 모두 ok:false·reviewNeeded·기존 바이트·lastSuccess 유지, 자동 정정 없음. 신규·짧은 이력 기업에 5개 연도 요구 없음. 창 크기 WINDOW=5 = fundamental-filter YEARS(시험으로 5 허용·6 거부 확인, 필터 파일 수정 없음) |
+| R2 범위 명시 | `datesOk` 주석: 정규화에 보존된 날짜(대표·sources·conflicts 후보)만 검사. 같은 값 대체 태그(agree에 태그명만)의 filed는 보존되지 않아 드러나지 않을 수 있음 → 기존 스키마 변경 없이 **최종 통합 전 별도 합성 검증 항목**으로 남김. unverified 유지 |
+
+## 시험
+- 관련: tests/fetch-sec-facts.test.cjs 32/32(신규 6: R4 2, R5 4). 수정 전 코드(35d874d)로 신규 6건 모두 실패 확인.
+- R5 시험 사례: 기존 5→1, 2026 결산만(과거 전부 누락), 2026+2025만, 2026 추가+중간 2023 누락, 2021만 빠진 4년(창 미충족) → 모두 `sec-regressed-years`·detail 정확; 과거 2023 값 정정(10-K/A), 2024 대표 공시 후퇴, 2024 매출 항목만 공시 후퇴, 2023 매출 누락, 2022 충돌 발생, Deposits로 금융업 전환 → 각 사유·detail; 정상: 2026 추가(2021 포함/미포함 응답 모두) → 2022~2026 저장·겹치는 4개 결산 기존과 동일, 짧은 이력 최초 2년, 2년→3년 증가 갱신, 기존 2년 + 새 1년은 보류.
+- 전체(jsdom NODE_PATH): 2519 중 pass 2515 · fail 2 · skip 2. 실패 2 = 보호 목록 계열(683 portable proof…, 1188 independent: original source…) — main 6파일 미등록(등록은 fin-wire 0887887에만), 이 변경과 무관한 기존 실패. `node tools/scan-secrets.cjs` findings 0.
+- 실제 저장소 data/fundamentals 읽기 검사(쓰기 없음, 기준 2026-11-30): 유효 8(ALAB·ALNY·CRWV·GLW·INTC·RKLB·SNDK·WDC), existing-no-annual-data 2(ARM·NBIS). R4 이후 ARM·NBIS는 지도 CIK가 같을 때만 교체됨.
+
+## 미완료·미검증
+- tools/fetch-sec-facts.cjs 해시 다시 변경 → fin-wire 최종 통합 때 보호 목록 등록값 갱신 필요.
+- 최종 통합 보류 조건 유지: 전체 실패/중단의 원격 상태 미게시, index v2 소비자·stale/attemptedAt 구분, reviewNeeded 사람 확인 절차, 워크플로 경로 검사 미연결·ref 제한·권한·action SHA 고정, 대체 태그 날짜 검증(R2 범위), main 보호 목록 2건 + 아침 일지의 CR-C2 DOM 실패 최신 통합 기준 재검증 → 실패 0·비밀값 0 전 운영 승인 요청 금지.
+- 순태씨 결정 필요: 없음(병합·운영 요청 아님).
+
+---
+
+STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0730 CR-FIN-P4-R1~R3
 BRANCH: work/claude-fin-p4-sec-20261129
 BASE: 4e9a9294078ad934ad7018440f5aacdc189323fa (지피 0730 검토 HEAD; 그 뒤 main 9891935 병합 d3e232b — 문서만)
