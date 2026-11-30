@@ -1,10 +1,37 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1330 CR-FIN-P4-R8
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1530 CR-FIN-P4-R9
 BRANCH: work/claude-fin-p4-sec-20261129
-BASE: df84def (지피 1330 검토 HEAD bf8e77b → 보고서 178c264 + main 24a825a 병합 — main 쪽은 docs/team만)
-HEAD: 1eafb05f2332c0c493c00a1e21f89ba532872ad1
-REVIEW-SCOPE: git diff df84def 1eafb05 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음(브라우저 해당없음), 워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, portfolio_v5.html·핀·data/fundamentals·has/fundamental-filter.js·정규화 스키마 변경 없음.
-UPDATED: 2026-11-30 14시대 KST
+BASE: 6253cac (지피 1530 검토 HEAD 1eafb05 → 보고서 d54b957 + main 8337270 병합 — main 쪽은 docs/team만)
+HEAD: 2541ccebd3391dff4a4d51e5786b73a6fb19c312
+REVIEW-SCOPE: git diff 6253cac 2541cce -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음(브라우저 해당없음), 워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, portfolio_v5.html·핀·data/fundamentals·has/fundamental-filter.js·정규화 저장 스키마 변경 없음.
+UPDATED: 2026-11-30 16시대 KST
+
+# CR-FIN-P4-R9 — 최초 수집·과거 보충 포함 전체 저장 창의 기간 근거, 선택 행 결속, agree 공시일 (합성 시험만)
+
+## 지적 → 반영
+| 지적 | 반영 |
+|---|---|
+| 기존 파일 없는 최초 수집(2023 / 2023-07~2024-06 / 2024)의 중첩 이력이 regressionInfo·periodInfo 모두 prev 없음 null로 정상 저장 | 새 `windowInfo(n, raw, today)`를 run 경로 `regressionInfo → periodInfo` 다음에 기존 파일 존재 여부와 무관하게 적용. 저장 후보 전체 창의 각 결산 start를 raw에서 입증하고 오래된 결산부터 인접 쌍 비교: 새 결산 start ≤ 앞 결산일 → `sec-period-overlap-review`, 앞 결산 다음날이 아님(공백) → `sec-period-unproven-review`, detail=그 결산일. 최초 수집 보류는 새 종목 파일을 만들지 않음, 빈 기존 파일·과거 보충 보류는 기존 바이트·lastSuccess 보호 |
+| 과거 보충 중첩(기존 2024·2025 + 2022-07~2023-06·2023) 통과 | 같은 windowInfo로 `sec-period-overlap-review`(2023-12-31). 오래된 공시 누락 공백(2022·2024·2025, 2023 없음)도 '정상 연속 이력'으로 단정하지 않고 `sec-period-unproven-review`(2024-12-31) 보류. 정상 연속 보충(2023 추가)은 허용 |
+| 겹치는 기존 결산은 값·filed·accn만 같으면 start 검증 대상 아님 | 전체 창 검사이므로 기존과 겹치는 결산도 이번 raw의 start를 검사(2023 start만 01-05로 바뀌면 보류). 기존 파일엔 start 미보존 — '예전 원문과 같은 start' 증명은 주장하지 않음, 이번 raw 내부 일관성만 |
+| flowStartOf가 tag/end/val로만 후보를 찾아 filed·accn·선택 규칙 미결속, 무관한 과거 같은 값 행 | 새 `selectRow`가 annualEntries와 같은 유효성(숫자 val·실제 filed·10-K/10-K/A·FY·flow 350~380일/비flow start 없음)으로 가장 늦은 filed 행을 다시 고르고, 그 동률 행끼리 값·start·accn이 다르면 `sec-evidence-ambiguous-review`(정규화의 순서 의존 임의 선택). 새 `yearEvidence`: sources 대표 tag 선택 행의 filed·accn·값이 보존값과 같아야, agree 태그 선택 행은 대표와 같은 값, 충돌 후보는 tag 선택 행의 val·filed·accn과 같아야, 모든 선택 행 filed 최댓값 = 연도 대표 filed, flow start 단일. 어긋나면 `sec-evidence-unproven-review`. R8 `flowStartOf`도 이 함수를 쓰도록 바꿔 같은 결속 적용 |
+| R2 남은 구멍: agree 대체 태그의 결산 전/미래 공시가 대표 filed에 가려짐 | yearEvidence가 대표·agree·충돌 후보 '모든 선택 행'의 공시일을 결산일 이상·실행일 이하로 검사 → 결산 전 `sec-evidence-date-review`. 미래 공시는 lastFiled가 연도 filed가 되므로 기존 `sec-date-future`로 이미 보류(시험 확인). 비flow(equity·cash·debt*) 근거도 같은 검사 |
+| 스키마 변경 금지 | 저장 스키마·verification unverified 그대로. fundamental-filter.js 변경 없음(선택 규칙은 수집기에 같은 규칙을 다시 구현 — 두 규칙 일치는 시험 전제 단언으로 확인) |
+
+## 시험
+- 관련: tests/fetch-sec-facts.test.cjs 45/45(신규 5). 수정 전 코드(6253cac, 새 함수 stub)로 신규 5건 모두 실패 확인. 기존 40건(R1~R8 포함) 그대로 통과 — R8 반례·정상 1/2개 진행·창 안쪽 삽입 R6 보류 회귀 없음.
+- 합성 run: 최초 중첩(전제: normalize 창 ['2024-12-31','2024-06-30','2023-12-31'], regressionInfo·periodInfo null) → overlap·detail 2024-06-30·파일 없음; 빈 기존 파일 중첩 → 바이트 불변; 정상 짧은 최초(2024·2025)·빈 기존 파일 정상 교체 → 저장; 과거 보충 중첩(전제: R3~R8 통과) → overlap; 과거 보충 공백 → unproven; 정상 보충 → 저장; 기존 연도 start 불일치(전제: regressionInfo null) → unproven; 매출만 start 다름 → evidence-unproven; 최신 공시 동률 값 다름(전제: normalize 첫 행 선택) → ambiguous; 완전 중복 행 → 허용; agree 결산 전 공시(전제: datesOk 통과) → evidence-date 보류(기존 파일 있음/최초 모두); agree 미래 공시 → sec-date-future·파일 없음; 정상 대체 태그 → 저장·agree 보존. 보류 모두 ok:false·reviewNeeded·index reason·reviewNeeded 1.
+- 단위: 10-K/A 최신 행 선택 시 start 입증, 보존 filed·accn을 오래된 같은 값 행으로 바꾸면 yearEvidence·flowStartOf 모두 불인정, 빈 raw·null 입력 unproven.
+- 전체(jsdom NODE_PATH): 2532 중 pass 2528 · fail 2 · skip 2. 실패 2 = 보호 목록 계열(683 portable proof…, 1201 independent: original source…) — 직전 실행과 동일한 기존 실패, 이 변경과 무관. `node tools/scan-secrets.cjs` findings 0.
+
+## 미완료·미검증
+- 실제 SEC 응답 미검증: 52/53주(직전 결산 다음날 시작이면 통과)·회계연도 변경·전환기 단기 결산은 정책 미정이라 모두 보류됨. 실제 기업에서 같은 filed 동률(10-K와 10-K/A 같은 날) 빈도도 미확인 — 보수적으로 보류.
+- 공백 보류는 '명시적 미확인' 표시 대신 보류를 택함(후속 소비자 계약 전 자동 판단 금지). 공백을 허용하고 표시할지(소비자 계약)는 지피·순태씨 결정.
+- 선택 규칙을 수집기와 fundamental-filter.js 두 곳에 둠 — 규칙 변경 시 둘 다 고쳐야 함(시험 전제 단언이 어긋남을 잡음). 공통 함수로 내보내기는 정규화 모듈 변경이라 설계 제안만.
+- tools/fetch-sec-facts.cjs 해시 다시 변경 → fin-wire 최종 통합 때 보호 목록 등록값 갱신. 최종 통합 보류 조건 유지 → 전체 실패 0·비밀값 0 전 운영 승인 요청 금지.
+- 순태씨 결정 필요: 없음(이번 단위).
+
+---
 
 # CR-FIN-P4-R8 — 기존 최신 결산 뒤에 겹쳐 들어오는 연간 기간을 정상 진행으로 세지 않기 (합성 시험만)
 
