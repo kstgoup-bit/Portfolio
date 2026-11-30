@@ -152,6 +152,52 @@ function regressionInfo(n, prev) {
   return null;
 }
 const regressionOf = (n, prev) => { const x = regressionInfo(n, prev); return x ? x.reason : null; };
+// CR-FIN-P4-R8(지피 1330): 기존 최신 결산 '뒤'에 새로 들어온 결산이 실제로 이어지는 독립 연간 기간인지 raw 근거로 확인한다.
+// fundamental-filter.js는 각 flow 기간 길이(350~380일)만 보고 서로 다른 결산 사이 중첩은 보지 않으며 start를 보존하지 않는다.
+// 그래서 정규화 스키마는 그대로 두고, 그 해의 선택된 flow 근거(sources·충돌 후보·agree 태그 = 같은 태그·같은 결산일·같은 값의
+// FY 10-K/10-K/A 행)의 실제 start를 raw에서 찾아 비교한다.
+//  - start가 직전 결산일(기존 최신 또는 바로 앞 새 결산) 이하 → 명백한 중첩: sec-period-overlap-review.
+//  - start를 못 찾음 · 행마다 start가 다름 · start가 직전 결산 다음날이 아님(공백) → 정상 연간 진행 입증 불가: sec-period-unproven-review.
+// 회계연도 변경·53주·단기 결산 정책은 정하지 않는다 — 직전 결산 다음날에 시작하는 경우만 자동 허용, 나머지는 사람 확인.
+// 범위: 기존 성공 파일이 있을 때 그 최신 결산보다 뒤인 결산만(기존 창 안쪽 삽입은 R6 sec-inserted-year-review가 막음).
+// 최초 수집·과거 보충(기존 가장 오래된 해 앞) 안의 중첩은 이번 단위 범위 밖(보고서 미완료 항목).
+const FLOW_FIELDS = ['revenue', 'operatingIncome', 'netIncome', 'ocf', 'capex', 'interest'];
+const DAY_MS = 86400000, nextDay = s => new Date(Date.parse(s + 'T00:00:00Z') + DAY_MS).toISOString().slice(0, 10);
+function flowStartOf(raw, yr) {
+  const gaap = plainObj(raw) && plainObj(raw.facts) ? raw.facts['us-gaap'] : null;
+  if (!plainObj(gaap) || !plainObj(yr) || !plainObj(yr.sources) || !Array.isArray(yr.conflicts)) return null;
+  const refs = [];
+  for (const k of FLOW_FIELDS) {
+    const s = yr.sources[k];
+    if (!plainObj(s)) continue;
+    refs.push({ tag: s.tag, val: yr[k] });
+    if (Array.isArray(s.agree)) for (const t of s.agree) refs.push({ tag: t, val: yr[k] });
+  }
+  for (const c of yr.conflicts) if (plainObj(c) && FLOW_FIELDS.includes(c.field) && Array.isArray(c.candidates)) for (const x of c.candidates) if (plainObj(x)) refs.push({ tag: x.tag, val: x.val });
+  if (!refs.length) return null;
+  const starts = new Set();
+  for (const ref of refs) {
+    const f = typeof ref.tag === 'string' ? gaap[ref.tag] : null, u = plainObj(f) && plainObj(f.units) ? f.units.USD : null;
+    if (!Array.isArray(u) || typeof ref.val !== 'number') return null;
+    const hit = u.filter(e => plainObj(e) && e.end === yr.end && e.val === ref.val && e.fp === 'FY' && (e.form === '10-K' || e.form === '10-K/A') && realDay(e.start) &&
+      (Date.parse(e.end) - Date.parse(e.start)) / DAY_MS >= 350 && (Date.parse(e.end) - Date.parse(e.start)) / DAY_MS <= 380);
+    if (!hit.length) return null;
+    for (const e of hit) starts.add(e.start);
+  }
+  return starts.size === 1 ? [...starts][0] : null;
+}
+function periodInfo(n, prev, raw) {
+  if (!prev || !n || !Array.isArray(n.years)) return null;
+  let before = prev.normalized.years[0].end;
+  const adv = n.years.filter(r => r.end > before).slice().reverse();
+  for (const r of adv) {
+    const s = flowStartOf(raw, r);
+    if (s !== null && s <= before) return { reason: 'sec-period-overlap-review', end: r.end };
+    if (s === null || s !== nextDay(before)) return { reason: 'sec-period-unproven-review', end: r.end };
+    before = r.end;
+  }
+  return null;
+}
 // 워크플로 커밋 전 검사용(아직 워크플로에 연결하지 않음 — 연결은 순태씨 운영 승인 뒤): 스테이징된 경로가 허용 목록 안인지.
 function checkStagedPaths(paths, tickers) {
   const allow = new Set(['data/fundamentals/index.json'].concat(tickers.map(t => 'data/fundamentals/' + t + '.json')));
@@ -191,7 +237,7 @@ async function run(opts) {
     if (ex.reason && ex.reason !== 'existing-no-annual-data') { items[t] = { ok: false, reason: 'sec-existing-review', detail: ex.reason, reviewNeeded: true, checkedAt: stamp }; continue; }
     const exCik = ex.rec ? ex.rec.cik : ex.emptyCik;
     if (exCik !== undefined && exCik !== cik) { items[t] = { ok: false, reason: 'sec-cik-changed-review', reviewNeeded: true, checkedAt: stamp }; continue; }
-    const back = regressionInfo(n, ex.rec);
+    const back = regressionInfo(n, ex.rec) || periodInfo(n, ex.rec, raw);
     if (back) { items[t] = Object.assign({ ok: false, reason: back.reason, reviewNeeded: true, checkedAt: stamp }, back.end ? { detail: back.end } : {}); continue; }
     const rec = { version: 1, ticker: t, cik, fetchedAt: stamp, source: sourceOf(cik), verification: 'unverified', normalized: n };
     const tmp = path.join(outDir, t + '.json.tmp');
@@ -212,7 +258,7 @@ async function run(opts) {
   say('done ok=' + okN + ' failed=' + failN + ' status=' + status);
   return { ok: !reason, reason, status, items };
 }
-module.exports = { run, readTickers, GAP_MS, WINDOW, buildMap, checkStagedPaths, datesOk, inspectExisting, regressionOf, regressionInfo };
+module.exports = { run, readTickers, GAP_MS, WINDOW, buildMap, checkStagedPaths, datesOk, inspectExisting, regressionOf, regressionInfo, periodInfo, flowStartOf };
 if (require.main === module) {
   const root = path.join(__dirname, '..');
   (async () => {
