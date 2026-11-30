@@ -48,6 +48,9 @@ const plainObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 // CR-FIN-P4-R2: 연도 대표 공시일만이 아니라 모든 출처(sources)와 충돌 후보(conflicts[].candidates[])의 공시일을 하나씩 검사한다.
 // 각 날짜 = 실제 달력 날짜 · 그 해 결산일 이상(결산 전 공시 거부) · 기준 UTC 날짜 이하. 누락·비정상 구조도 거부(보류).
 // 원문 정확성 보증은 아님 — verification은 계속 unverified.
+// 보장 범위(지피 0930 R2 명시): 정규화 결과에 '보존된' 날짜(대표 filed·sources[*].filed·conflicts 후보 filed)만 검사한다.
+// fundamental-filter.js는 같은 값 대체 태그를 sources[*].agree에 태그명만 남기고 그 filed는 보존하지 않으므로, 대체 태그의 결산 전 공시는
+// 여기서 드러나지 않을 수 있다. 대체 태그 날짜 검증·증빙 보존은 기존 정규화 스키마를 바꾸지 않고 최종 통합 전 별도 합성 검증 항목으로 남김.
 const filedOk = (f, end, today) => realDay(f) && f >= end && f <= today;
 function datesOk(n, today) {
   if (!realDay(today) || !n || !Array.isArray(n.years)) return false;
@@ -63,7 +66,9 @@ const sourceOf = cik => 'SEC EDGAR companyfacts (https://data.sec.gov/api/xbrl/c
 // 그 파일의 수집일 기준 모든 날짜(R2 계약), 연간 자료 1개 이상. 불합격이면 { rec:null, reason }.
 function inspectExisting(outDir, t, stamp) {
   let txt;
-  try { txt = fs.readFileSync(path.join(outDir, t + '.json'), 'utf8'); } catch (e) { return { rec: null, reason: null }; }
+  // CR-FIN-P4-R4: '파일 없음'(ENOENT)만 없음으로 본다. 그 외 읽기 오류(EACCES·EIO·EISDIR 등)는 기존 자료가 있을 수 있으므로
+  // existing-unreadable로 보류 — 덮어쓰지 않고 lastSuccess도 인정하지 않는다.
+  try { txt = fs.readFileSync(path.join(outDir, t + '.json'), 'utf8'); } catch (e) { return { rec: null, reason: e && e.code === 'ENOENT' ? null : 'existing-unreadable' }; }
   let rec; try { rec = JSON.parse(txt); } catch (e) { return { rec: null, reason: 'existing-bad-json' }; }
   if (!plainObj(rec) || rec.version !== 1 || rec.ticker !== t) return { rec: null, reason: 'existing-envelope' };
   if (typeof rec.cik !== 'string' || cikOf(rec.cik) !== rec.cik || rec.source !== sourceOf(rec.cik) || rec.verification !== 'unverified') return { rec: null, reason: 'existing-envelope' };
@@ -71,7 +76,8 @@ function inspectExisting(outDir, t, stamp) {
   if (Date.parse(rec.fetchedAt) > Date.parse(stamp)) return { rec: null, reason: 'existing-fetchedAt-future' };
   const n = rec.normalized;
   if (!F.validNormalized(n) || n.ticker !== t || cikOf(n.cik) !== rec.cik) return { rec: null, reason: 'existing-normalized' };
-  if (n.years.length < 1) return { rec: null, reason: 'existing-no-annual-data' };
+  // R4: 연간 자료 0개 파일도 식별자(CIK)는 결속된 상태로 돌려준다 — 같은 CIK일 때만 교체 허용(다른 회사로 자동 교체 금지).
+  if (n.years.length < 1) return { rec: null, reason: 'existing-no-annual-data', emptyCik: rec.cik };
   if (!datesOk(n, rec.fetchedAt.slice(0, 10))) return { rec: null, reason: 'existing-dates' };
   return { rec, reason: null };
 }
@@ -86,18 +92,38 @@ function lastSuccessOf(outDir, t, stamp, mapCik) {
   return { value: Object.assign(base, { identity: 'confirmed' }), rejected: null };
 }
 const YEAR_NUMS = ['revenue', 'operatingIncome', 'netIncome', 'ocf', 'capex', 'interest', 'equity', 'cash', 'debt'];
-// CR-FIN-P4-R3: 새 응답이 기존 유효 성공보다 비었거나 후퇴하면 덮어쓰지 않고 '근거 확인 필요'로 보류한다(자동 승인 없음).
-// 정상 진행 = 최신 결산일이 뒤로 가거나, 같은 결산일·같은 값에 공시일 같거나 뒤. 같은 결산일에 값이 바뀌면(정정 가능성) 보류.
-function regressionOf(n, prev) {
-  if (n.years.length < 1) return 'sec-no-annual-data';
+// 정규화 창 크기 = has/fundamental-filter.js YEARS(5, validNormalized가 그 이상 거부). 시험이 두 값 일치를 확인한다.
+const WINDOW = 5;
+// CR-FIN-P4-R3·R5: 새 응답이 기존 유효 성공보다 비었거나 후퇴하면 덮어쓰지 않고 '근거 확인 필요'로 보류한다(자동 승인·자동 정정 없음).
+// R5: 최신 연도만이 아니라 기존 정상본의 모든 연도를 비교한다.
+//  - 기존 연도가 새 결과에 없으면 보류(sec-regressed-years). 예외: 새 결과가 창(5개)을 꽉 채웠고 그 연도가 새 창의 가장 오래된 결산보다
+//    앞이면 '정상 창 이동'(새 결산 추가로 밀려남). 신규·짧은 이력 기업에 5개 연도를 요구하는 정책은 없음.
+//  - 겹치는 결산: 대표 공시일·항목별 출처 공시일 후퇴(sec-regressed-filed), 기존 값 있던 항목 누락(sec-field-dropped-review),
+//    값 변경(정정 가능, sec-restatement-review), 충돌 항목 목록 변경(sec-conflict-changed-review).
+//  - financial(금융업) 분류 변경(sec-financial-changed-review).
+// 반환: null 또는 { reason, end }(처음 걸린 결산일; 연도 무관이면 null).
+function regressionInfo(n, prev) {
+  if (n.years.length < 1) return { reason: 'sec-no-annual-data', end: null };
   if (!prev) return null;
-  const a = n.years[0], b = prev.normalized.years[0];
-  if (a.end < b.end) return 'sec-regressed-end';
-  if (a.end > b.end) return null;
-  if (a.filed < b.filed) return 'sec-regressed-filed';
-  if (YEAR_NUMS.some(k => a[k] !== b[k])) return 'sec-restatement-review';
+  const p = prev.normalized, newest = n.years[0], prevNewest = p.years[0];
+  if (newest.end < prevNewest.end) return { reason: 'sec-regressed-end', end: prevNewest.end };
+  if (n.financial !== p.financial) return { reason: 'sec-financial-changed-review', end: null };
+  const byEnd = new Map(n.years.map(r => [r.end, r]));
+  const oldestNew = n.years[n.years.length - 1].end, full = n.years.length >= WINDOW;
+  for (const b of p.years) {
+    const a = byEnd.get(b.end);
+    if (!a) { if (full && b.end < oldestNew) continue; return { reason: 'sec-regressed-years', end: b.end }; }
+    if (a.filed < b.filed) return { reason: 'sec-regressed-filed', end: b.end };
+    for (const k of Object.keys(b.sources)) { const x = a.sources[k]; if (x && x.filed < b.sources[k].filed) return { reason: 'sec-regressed-filed', end: b.end }; }
+    // 충돌 목록 변경을 먼저 본다(정규화는 충돌 항목 값을 null로 두므로, 그 경우 '누락'이 아니라 '충돌'로 구분).
+    const cf = r => r.conflicts.map(c => String(c.field)).sort().join(',');
+    if (cf(a) !== cf(b)) return { reason: 'sec-conflict-changed-review', end: b.end };
+    if (YEAR_NUMS.some(k => b[k] !== null && b[k] !== undefined && (a[k] === null || a[k] === undefined))) return { reason: 'sec-field-dropped-review', end: b.end };
+    if (YEAR_NUMS.some(k => a[k] !== b[k])) return { reason: 'sec-restatement-review', end: b.end };
+  }
   return null;
 }
+const regressionOf = (n, prev) => { const x = regressionInfo(n, prev); return x ? x.reason : null; };
 // 워크플로 커밋 전 검사용(아직 워크플로에 연결하지 않음 — 연결은 순태씨 운영 승인 뒤): 스테이징된 경로가 허용 목록 안인지.
 function checkStagedPaths(paths, tickers) {
   const allow = new Set(['data/fundamentals/index.json'].concat(tickers.map(t => 'data/fundamentals/' + t + '.json')));
@@ -131,13 +157,14 @@ async function run(opts) {
     if (n.ok !== true) { items[t] = { ok: false, reason: String(n.reason || 'sec-normalize-failed').slice(0, 40), checkedAt: stamp }; continue; }
     if (!datesOk(n, stamp.slice(0, 10))) { items[t] = { ok: false, reason: 'sec-date-future', checkedAt: stamp }; continue; }
     if (n.years.length < 1) { items[t] = { ok: false, reason: 'sec-no-annual-data', reviewNeeded: true, checkedAt: stamp }; continue; }
-    // 기존 파일: 없음 또는 형식은 맞지만 연간 자료 0개 → 새로 씀 / 유효 성공(같은 CIK) → 후퇴 검사 /
-    // 그 외(손상·위조·미래 시각·내부 식별자 불일치) 또는 다른 CIK → 덮지 않고 근거 확인 필요.
+    // 기존 파일: 없음(ENOENT) → 새로 씀 / 형식은 맞지만 연간 자료 0개 → 같은 CIK일 때만 새로 씀 / 유효 성공(같은 CIK) → 전 연도 후퇴 검사 /
+    // 그 외(읽기 오류·손상·위조·미래 시각·내부 식별자 불일치) 또는 다른 CIK → 덮지 않고 근거 확인 필요.
     const ex = inspectExisting(outDir, t, stamp);
     if (ex.reason && ex.reason !== 'existing-no-annual-data') { items[t] = { ok: false, reason: 'sec-existing-review', detail: ex.reason, reviewNeeded: true, checkedAt: stamp }; continue; }
-    if (ex.rec && ex.rec.cik !== cik) { items[t] = { ok: false, reason: 'sec-cik-changed-review', reviewNeeded: true, checkedAt: stamp }; continue; }
-    const back = regressionOf(n, ex.rec);
-    if (back) { items[t] = { ok: false, reason: back, reviewNeeded: true, checkedAt: stamp }; continue; }
+    const exCik = ex.rec ? ex.rec.cik : ex.emptyCik;
+    if (exCik !== undefined && exCik !== cik) { items[t] = { ok: false, reason: 'sec-cik-changed-review', reviewNeeded: true, checkedAt: stamp }; continue; }
+    const back = regressionInfo(n, ex.rec);
+    if (back) { items[t] = Object.assign({ ok: false, reason: back.reason, reviewNeeded: true, checkedAt: stamp }, back.end ? { detail: back.end } : {}); continue; }
     const rec = { version: 1, ticker: t, cik, fetchedAt: stamp, source: sourceOf(cik), verification: 'unverified', normalized: n };
     const tmp = path.join(outDir, t + '.json.tmp');
     fs.writeFileSync(tmp, JSON.stringify(rec)); fs.renameSync(tmp, path.join(outDir, t + '.json'));
@@ -157,7 +184,7 @@ async function run(opts) {
   say('done ok=' + okN + ' failed=' + failN + ' status=' + status);
   return { ok: !reason, reason, status, items };
 }
-module.exports = { run, readTickers, GAP_MS, buildMap, checkStagedPaths, datesOk, inspectExisting, regressionOf };
+module.exports = { run, readTickers, GAP_MS, WINDOW, buildMap, checkStagedPaths, datesOk, inspectExisting, regressionOf, regressionInfo };
 if (require.main === module) {
   const root = path.join(__dirname, '..');
   (async () => {
