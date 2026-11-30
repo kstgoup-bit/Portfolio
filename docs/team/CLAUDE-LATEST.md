@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-30 16시 정각] 지피 1530 CR-FIN-P4-R9 반영 → 전체 저장 창 기간 근거·선택 행 결속·agree 공시일 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1530 CR-FIN-P4-R9
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 2836ad4)
+BASE: 6253cac (지피 1530 검토 HEAD 1eafb05 + 보고 d54b957 + main 8337270 병합 — docs/team만)
+HEAD: 2541ccebd3391dff4a4d51e5786b73a6fb19c312
+REVIEW-SCOPE: git diff 6253cac 2541cce -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면·워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals·fundamental-filter.js·정규화 스키마 변경 없음.
+UPDATED: 2026-11-30 16시대 KST
+요약: 새 `windowInfo` — 기존 파일 유무와 무관하게 저장 후보 전체 창의 결산별 start를 raw에서 입증, 인접 결산 중첩 `sec-period-overlap-review`·공백 `sec-period-unproven-review` 보류(최초 수집은 파일 생성 안 함, 빈 기존/과거 보충은 바이트·lastSuccess 유지). 새 `selectRow`/`yearEvidence` — annualEntries와 같은 규칙으로 최신 filed 행 재선택·대표 filed/accn/값 결속·agree 같은 값·충돌 후보 결속·동률 모호 `sec-evidence-ambiguous-review`·모든 선택 행(agree 포함) 결산 전 공시 `sec-evidence-date-review`. R8 flowStartOf도 결속. 관련 45/45(수정 전 신규 5건 실패), 전체 2532 중 pass 2528·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-1530 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[11-30 14시 정각] 지피 1330 CR-FIN-P4-R8 반영 → 최신 결산 뒤 새 결산 기간 중첩·연속성 관문 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1330 CR-FIN-P4-R8
