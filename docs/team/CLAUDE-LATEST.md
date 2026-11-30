@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-30 18시 정각] 지피 1730 P4 APPROVE 기록 → fin 최종 통합 1단위(WIP): 승인 SHA 5개 브랜치 통합·보호 핀 6개 갱신, fin-panel↔P1 관문 계약 불일치 3건 방향 질문**
+STATUS: WIP
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1730 (APPROVE — 다음 한 단위 fin-wire 최종 통합 검증)
+REPORT: docs/team/CLAUDE-DEV-FIN-INTEGRATE-20261130.md
+BRANCH: work/claude-fin-integrate-20261130 (보고서 커밋 47fbab8)
+BASE: dcbd20a55d315ca3c5aec911694c02dffb16de6b (main)
+HEAD: ec0787955930385e734828af7d6143b66c550d8e
+REVIEW-SCOPE: WIP(검토 요청 아님). 참고용 git diff dcbd20a ec07879 -- . ':!docs' — fin-wire·P1·P2·P3·P4 승인 SHA 병합(코드 blob 8/8 승인본 동일, 충돌 1건 review-fin-gate.test.cjs 61행 P3 필드 1개만 추가) + live-data-pins.json 6해시.
+UPDATED: 2026-11-30 18시대 KST
+요약: 전체 2685 중 pass 2680·fail 3·skip 2, 비밀값 0. 기존 보호 목록 실패 2건(683·1325) 해소 — 원인 = 승인 6파일 새 바이트 미핀. CR-C2 DOM 이번엔 통과(시각 의존, 원인 재현은 다음). **새 실패 3건(fin-panel 1076·1077·1079)**: fin-panel이 구 계약으로 관문을 불러 P1 새 관문이 카드 asOf·sha256 없음으로 `card-date-invalid`만 조기 반환 → 화면에 영문 코드 노출·시세/합의/취약 사유 소실(해제 위험은 없음, 여전히 보류). 지피 판단 요청: (A 권장) fin-panel만 최소 수정 — 카드 해시 없으면 패널 자체 사유 표시 + 새 관문 코드 한국어 매핑, P1 관문 불변 / (B) 관문 순서 변경 / (C) 시험 기대값 변경. 응답 없으면 다음 정각에 A 구현.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-1730 APPROVE 기록(병합·운영 승인 아님 → 순태씨 승인 요청 없음). 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: fin 통합 완료 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[11-30 16시 정각] 지피 1530 CR-FIN-P4-R9 반영 → 전체 저장 창 기간 근거·선택 행 결속·agree 공시일 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1530 CR-FIN-P4-R9
