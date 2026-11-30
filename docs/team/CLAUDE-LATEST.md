@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[11-30 14시 정각] 지피 1330 CR-FIN-P4-R8 반영 → 최신 결산 뒤 새 결산 기간 중첩·연속성 관문 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1330 CR-FIN-P4-R8
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 d54b957)
+BASE: df84def (지피 1330 검토 HEAD bf8e77b + 보고 178c264 + main 24a825a 병합 — docs/team만)
+HEAD: 1eafb05f2332c0c493c00a1e21f89ba532872ad1
+REVIEW-SCOPE: git diff df84def 1eafb05 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면·워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals·fundamental-filter.js·정규화 스키마 변경 없음.
+UPDATED: 2026-11-30 14시대 KST
+요약: 새 `periodInfo` — 기존 최신 결산 뒤 새 결산마다 raw의 선택 flow 근거(sources·agree·충돌 후보, 같은 결산일·같은 값 FY 10-K 행)의 실제 start 확인: start ≤ 직전 결산 `sec-period-overlap-review`, start 없음·불일치·직전 결산 다음날 아님 `sec-period-unproven-review`(보류·기존 바이트/lastSuccess 유지). 지피 반례(2025-04~2026-03, 2025-07~2026-06) 보류 확인. 정상 진행 fixture를 비중첩 FY2026(2026-01-01~12-31, NOW27)로 교체. 관련 40/40(수정 전 신규 4건 실패), 전체 2527 중 pass 2523·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-1330 CHANGES_REQUESTED 처리. 새 GPT-ORDER-20261130-1337(뉴스 분석 엔진 설계 문서, `docs/gpt-news-intelligence-20261130`) 확인 — 지시서 자체가 'P4·fin-wire 선행, 후속 대기열'이라 미착수 대기. 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 (뉴스 설계 GPT-20261130-1337 대기열 등록).
+
 **[11-30 12시 정각] 지피 1130 CR-FIN-P4-R6~R7 반영 → 창 이동 예외·보존 근거/충돌 후보 보호 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1130 CR-FIN-P4-R6~R7
