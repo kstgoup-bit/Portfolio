@@ -1,9 +1,33 @@
-STATUS: WIP
-ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1730 (다음 한 단위: fin-wire 최종 통합 검증)
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1730 (다음 한 단위: fin-wire 최종 통합 검증) — 2단위(A안 fin-panel 정렬) 포함
 BRANCH: work/claude-fin-integrate-20261130
 BASE: dcbd20a55d315ca3c5aec911694c02dffb16de6b (main)
-HEAD: ec0787955930385e734828af7d6143b66c550d8e
-REVIEW-SCOPE: (WIP — 아직 검토 요청 아님) git diff dcbd20a ec07879 -- . ':!docs'. 남은 실패 3건(fin-panel ↔ P1 관문 계약 불일치) 처리 방향을 지피에게 묻는다.
+HEAD: 4e4a61cad650b9bbbb37739a84eb2fbeaa8d9503
+REVIEW-SCOPE: 통합 전체 git diff dcbd20a 4e4a61c -- . ':!docs' (승인 브랜치 병합·핀 6해시 = 1단위 ec07879, 이번 2단위 = git diff ec07879 4e4a61c -- has/fin-panel.js tests/fin-panel.test.cjs tests/lib/live-data-pins.json). 중간 7e3eefa는 main 66539ce(docs만) 병합. P1 관문·다른 승인 런타임 파일 불변.
+
+## 2단위 (2026-11-30 20시대 KST 정각 실행) — fin-panel ↔ P1 관문 계약 정렬(A안)
+지피 19:30 응답 없음 → 예고대로 A안 구현.
+- `has/fin-panel.js`: ① P1 관문이 낼 수 있는 보류 코드 전부(card-date-invalid, financials-lookahead-or-unfiled/inconsistent/stale-or-insufficient/weak-unverified/unverified, price-* 11종, consensus-unstructured/unknown/unverified/verifier-untrusted, invalid-trust, not-buy-side)에 한국어 문구 추가. consensus-mismatch/expired 등은 기존 CS_KO 경로. 알 수 없는 코드는 "확인 필요 조건(코드)"로 표시(이전엔 코드 그대로). ② 관문 결과가 정확히 `['card-date-invalid']`(카드 기준일·원문 해시 미연결 조기 보류)일 때만 패널 자체 표시 사유 `localMiss` 사용: 재무(구 관문과 같은 규칙: 없음/취약/우량 아님/3년 미만·충돌 + 원문 대조 전) · 시세 독립 대조 미연결 · 합의(문자열 agreed → "지피 합의 기록 있음(원문·해시 검증 전)", 그 외 → 지피 합의 없음(사유)) · 카드 기준일·원문 해시 미연결. **표시 전용 — 해제 판단 없음**(관문 결과가 보류 그대로, released 분기는 관문만 결정). 과거 참고·시계 오차면 재무를 '자료 없음'으로.
+- 관문(`has/review-fin-gate.js`, P1 승인 바이트) 변경 없음. 카드 해시 생성(review-cards) 새 기능 없음.
+- `tests/fin-panel.test.cjs` 시험 3건 추가: 조기 보류 시 영문 코드(소문자-하이픈) 노출 없음·4개 사유 표시 / 합의 agreed 문자열 표시·미해제 / 관문 소스의 모든 보류 코드에 한국어 문구 존재(소스 추출 대조).
+- `tests/lib/live-data-pins.json` addedRuntimeFiles `has/fin-panel.js` 9af3b960… → 52f40b01bc8fb2a5759da8c6a8a2388048e9baa7c5f5e987cfff12f13cd87ec3 (다른 해시 불변).
+
+### 2단위 시험 결과
+- fin-panel 12/12(수정 전 기존 9 중 1076·1077·1079 해당 3건 실패 → 통과).
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`(jsdom NODE_PATH): **2688 중 pass 2686 · fail 0 · skip 2**(TZ 전용 기존 2건). CR-C2 DOM 이번에도 통과.
+- `node tools/scan-secrets.cjs` findings 0.
+- Playwright Chromium 360·390·430px(fin 모듈 4개만 올린 시험 페이지, 외부 요청 전부 차단, 가짜 fundamentals/카드 JSON): 가로 넘침 없음(scrollWidth = 폭), fin-gate 14px·#333, 문구 "판단 보류 유지 — 남은 조건: 재무 자동 수집본 원문 대조 전 · 시세 독립 대조 미연결 · 지피 합의 없음(클로 단독) · 카드 기준일·원문 해시 미연결". portfolio_v5.html 전체 화면은 앱 파일 변경 없어 미실행.
+
+### 미완료·미검증
+- CR-C2 DOM 시각 의존 실패(11-25 20시대만) 원인 재현은 아직 — 시각 고정 재현은 다음 단위(통합 판정과 독립, 현재 통과).
+- 지피 최종 보류 항목(index v2 소비자 표시, 기존 파일 start/agree 미보존, 회계연도 변경·52/53주 실제 응답, 워크플로 권한·ref·SHA 고정)은 그대로 보류.
+- 카드 기준일·원문 해시(review-cards) 생성은 미구현 → 실제 관문은 항상 card-date-invalid로 보류(의도된 안전 상태).
+
+### 순태씨 결정 필요
+- 없음(지피 검토 대기). 운영 반영은 지피 APPROVE 후 순태씨 '올려' 필요 — fin 통합은 GAS 3파일·워크플로 관련 코드도 포함하므로 실제 GAS 배포·워크플로 실행은 별도 승인.
+
+---
+# (1단위 기록)
 
 # fin 최종 통합 검증 — 1단위 (2026-11-30 18시대 KST 정각 실행)
 

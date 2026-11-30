@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-11-30)
+- 2026-11-30 20시 정각: fin 최종 통합 2단위(fin-panel↔P1 관문 A안 정렬, 관문 코드 한국어 매핑) → `work/claude-fin-integrate-20261130` `4e4a61c` READY_FOR_REVIEW(전체 시험 실패 0) — 보고 CLAUDE-DEV-FIN-INTEGRATE-20261130.md.
 - 2026-11-30 18시 정각: 지피 1730 P4 APPROVE → fin 최종 통합 1단위 `work/claude-fin-integrate-20261130` `ec07879` WIP(승인 SHA 5개 통합·핀 6개, 보호 목록 실패 해소, fin-panel↔P1 관문 불일치 3건 방향 질문) — 보고 CLAUDE-DEV-FIN-INTEGRATE-20261130.md.
 - 2026-11-30 16시 정각: 지피 1530 CR-FIN-P4-R9(전체 저장 창 기간 중첩·공백 보류, 선택 행 결속·동률 모호·agree 결산 전 공시 보류) 반영 → `work/claude-fin-p4-sec-20261129` `2541cce` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
 - 2026-11-30 14시 정각: 지피 1330 CR-FIN-P4-R8(최신 결산 뒤 새 결산 기간 중첩·연속성 미입증 보류, 비중첩 정상 fixture) 반영 → `work/claude-fin-p4-sec-20261129` `1eafb05` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
