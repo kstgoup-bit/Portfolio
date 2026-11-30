@@ -9,15 +9,22 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
 
 // ---------- CR-C2: 공통 응답 날짜 20개 미만은 20일 일치로 세지 않음 ----------
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
-function weekdaysBefore(n) { // 오늘 이전 평일 n개(오래된→최신)
-  const out = []; for (let i = 1; out.length < n; i++) { const d = new Date(Date.parse(TODAY + 'T00:00:00Z') - i * 86400000); if (d.getUTCDay() % 6) out.unshift(d.toISOString().slice(0, 10)); }
+// CR-FIN-INTEGRATE-R1: 합성 날짜(TODAY 기준)와 모듈 안 '오늘'이 실행 중 자정을 넘어 어긋나지 않게 JSDOM 창 시계를 TODAY 정오(KST)로 고정.
+const NOW = Date.parse(TODAY + 'T12:00:00+09:00');
+function weekdaysBefore(n, today) { // 오늘 이전 평일 n개(오래된→최신)
+  const out = []; for (let i = 1; out.length < n; i++) { const d = new Date(Date.parse((today || TODAY) + 'T00:00:00Z') - i * 86400000); if (d.getUTCDay() % 6) out.unshift(d.toISOString().slice(0, 10)); }
   return out;
 }
 const Y = (bars) => ({ source: 'yahoo-chart-v8', symbol: '005930.KS', currency: 'KRW', bars });
 const KI = (bars) => ({ source: 'kis-daily', symbol: '005930', currency: 'KRW', bars });
-async function kisDom(yBars, kBars) {
+async function kisDom(yBars, kBars, now) {
   const dom = new JSDOM('<!doctype html><head></head><body><div id="m"></div></body>', { url: 'https://example.test/', runScripts: 'outside-only' });
-  const w = dom.window, realST = w.setTimeout.bind(w); w.setTimeout = (f, ms) => realST(f, Math.min(ms || 0, 5));
+  // CR-FIN-INTEGRATE-R1: JSONP 제한시간(20000ms)을 5ms로 줄이면 첫(냉) JSDOM에서 합성 응답(0ms)보다 먼저 만료돼
+  // 'Yahoo 자료 없음'이 되던 하니스 경쟁(11-25·11-30 실패 원인, 날짜 무관 재현). 제한시간은 응답보다 충분히 길게(2000ms) 두고,
+  // 제한시간이 실제로 발화하면 합성 응답이 선점된 것이므로 시험 실패로 드러낸다.
+  const w = dom.window, realST = w.setTimeout.bind(w), fired = [];
+  w.setTimeout = (f, ms) => (ms >= 20000 ? realST(() => { fired.push(ms); f(); }, 2000) : realST(f, Math.min(ms || 0, 5)));
+  const fixed = now == null ? NOW : now; w.Date.now = () => fixed;
   w.gasUrl = 'https://script.google.com/macros/s/SYNTHETIC_ID/exec'; w.domStocks = [{ ticker: '005930', name: '합성', quantity: 1 }];
   const orig = w.document.head.appendChild.bind(w.document.head);
   w.document.head.appendChild = (el) => {
@@ -27,23 +34,27 @@ async function kisDom(yBars, kBars) {
   if (w.document.readyState !== 'complete') await new Promise((r) => w.addEventListener('load', r));
   w.eval(KIS_SRC);
   const box = w.document.getElementById('m'); w.HASKISCrossCheck.mount(box);
-  w.HASKISCrossCheck.run(); await tick(60);
+  w.HASKISCrossCheck.run();
+  // 고정 60ms 대기 대신 완료 상태(결과 줄 렌더)를 명시적으로 기다린다(최대 3초).
+  for (const end = Date.now() + 3000; !/결과: \d+종목/.test(box.textContent) && Date.now() < end;) await tick(5);
+  a.deepEqual(fired, [], 'JSONP 제한시간이 합성 응답보다 먼저 발화함');
+  a.match(box.textContent, /결과: \d+종목/, '대조 완료 렌더 없음');
   return box.textContent;
 }
 const same = (days) => days.map((d, i) => ({ d, c: 1000 + i }));
-const at = (days, ms) => K.compare(Y(same(days)), KI(same(days)), { ticker: '005930', now: ms || Date.now() });
+const at = (days, ms) => K.compare(Y(same(days)), KI(same(days)), { ticker: '005930', now: ms || NOW });
 
 test('CR-C2 compare: 1/1·19/19는 short(자료 부족), 20/20만 match, 20일 중 과거 차이는 partial', () => {
   const r1 = at(weekdaysBefore(1)); a.equal(r1.status, 'short'); a.equal(r1.checked, 1); a.equal(r1.matched, 1); a.equal(r1.full, false);
   const r19 = at(weekdaysBefore(19)); a.equal(r19.status, 'short'); a.equal(r19.checked, 19); a.equal(r19.full, false);
   const r20 = at(weekdaysBefore(20)); a.equal(r20.status, 'match'); a.equal(r20.checked, 20); a.equal(r20.full, true);
   const d = weekdaysBefore(20), yb = same(d); yb[0] = { d: d[0], c: 1 };
-  const rp = K.compare(Y(yb), KI(same(d)), { ticker: '005930', now: Date.now() }); a.equal(rp.status, 'partial'); a.equal(rp.matched, 19);
+  const rp = K.compare(Y(yb), KI(same(d)), { ticker: '005930', now: NOW }); a.equal(rp.status, 'partial'); a.equal(rp.matched, 19);
   // 30일 줘도 비교는 최근 공통 20개까지
   a.equal(at(weekdaysBefore(30)).checked, 20);
 });
 test('CR-C2 compare: 출처 지연(한쪽 최신일 없음)은 일치 수와 상관없이 stale', () => {
-  const d = weekdaysBefore(20), r = K.compare(Y(same(d)), KI(same(d.slice(0, 19))), { ticker: '005930', now: Date.now() });
+  const d = weekdaysBefore(20), r = K.compare(Y(same(d)), KI(same(d.slice(0, 19))), { ticker: '005930', now: NOW });
   a.equal(r.status, 'stale'); a.equal(r.stale, 'source-lag');
 });
 test('CR-C2 DOM: 1/1 일치는 20일 일치로 세지 않고 자료 부족·공통 응답 날짜로 표시', async () => {
@@ -69,6 +80,16 @@ test('CR-C2 DOM: 20일 중 과거 차이·누락일(한쪽만 있는 날)·출�
   // 출처 지연: KIS 최신일 없음
   const tl = await kisDom(same(d.slice(1)), same(d.slice(1, 20)));
   a.match(tl, /⏳ 미검증/); a.match(tl, /최신 종가 일치 0 · 공통 응답 20일 일치\(참고\) 0/);
+});
+
+test('CR-C2 DOM 고정 시계: 수·토·월·화 KST 자정 직후·정오·자정 직전에도 1/1은 자료 부족, 20/20만 공통 응답 20일 일치', async () => {
+  for (const day of ['2026-11-25', '2026-11-28', '2026-11-30', '2026-12-01']) for (const hm of ['00:00:30', '12:00:00', '23:59:30']) {
+    const now = Date.parse(day + 'T' + hm + '+09:00'), tag = day + ' ' + hm;
+    const d1 = weekdaysBefore(1, day), t1 = await kisDom(same(d1), same(d1), now);
+    a.match(t1, /최신 종가 일치 1 · 공통 응답 20일 일치\(참고\) 0 · 20일 자료 부족 1/, tag); a.match(t1, /공통 응답 날짜 1일 중 1일 일치 \(자료 부족 · 20일 미만\)/, tag);
+    const d20 = weekdaysBefore(20, day), t20 = await kisDom(same(d20), same(d20), now);
+    a.match(t20, /공통 응답 20일 일치\(참고\) 1 · 조회/, tag); a.doesNotMatch(t20, /자료 부족/, tag);
+  }
 });
 
 // ---------- CR-C1: 합의 발행 근거(기계 판독 · 정확한 토큰) ----------
