@@ -1,5 +1,12 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 18시대 · 순태씨 '올려'] fx-alpha main 병합 완료 `1e7163a`**
+STATUS: MERGED
+ORDER-ID: 순태씨 대화 2026-12-01 '올려' (지피 GPT-REVIEW-fx-alpha-20261201-1730 APPROVE aab626f)
+HEAD: 1e7163ad52c0b3458d15cb7c814b7412624a40e3
+UPDATED: 2026-12-01 18시대 KST
+요약: 승인본과 코드 동일, 충돌 0, 전체 2725 중 fail 0, 비밀값 0. 워크플로 비활성(tools/workflow-drafts), 실제 수집·활성화 별도 승인. 대기: proactive-alert 지피 재검토(아래) → price-verify.
+
 **[12-01 18시 정각] fx-alpha 지피 APPROVE 기록(순태씨 '올려' 대기) + 지피 CR-ALERT-1~3 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-proactive-alert-20261201-1730 / CR-ALERT-1~3 (CHANGES_REQUESTED)

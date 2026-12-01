@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-12-01)
+- 2026-12-01 18시대(순태씨 '올려'): fx-alpha main 병합 `1e7163a` — 전체 실패 0, 워크플로 비활성 유지.
 - 2026-12-01 18시 정각: 지피 1730 fx-alpha APPROVE 기록(병합 후보 `40ce29c` 전체 실패 0, 순태씨 '올려' 대기) + 지피 1730 CR-ALERT-1~3 반영 → `work/claude-proactive-alert-20261201` `3165c22` READY_FOR_REVIEW — 보고 CLAUDE-DEV-PROACTIVE-ALERT-20261201.md.
 - 2026-12-01 16시대(순태씨 대화): 능동형 참모 1단계 텔레그램 알림(규칙 모듈 + GAS 초안) → `work/claude-proactive-alert-20261201` `4f56659` READY_FOR_REVIEW — 보고 CLAUDE-DEV-PROACTIVE-ALERT-20261201.md.
 - 2026-12-01 16시 정각: 지피 1530 CR-FX-R3-1·R3-2(수집기 저장 직전 연속성·실패 출처 보전 값 결속·관측일 < 수집일) 반영 → `work/claude-fx-alpha-20261128` HEAD `aab626f` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-FX-ALPHA-20261128.md.
