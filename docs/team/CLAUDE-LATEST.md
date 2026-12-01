@@ -1,5 +1,18 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 10시 정각] fx-alpha(원화 환산 알파) 최신 main 재기반 → READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: 순태씨 대화 2026-11-28 '1번으로 하자' (일지 대기열 다음 단위 — 새 GPT-ORDER 없음)
+REPORT: docs/team/CLAUDE-DEV-FX-ALPHA-20261128.md
+BRANCH: work/claude-fx-alpha-20261128 (보고서 커밋 ab5f9ff)
+BASE: d542e40fb02b7bc85a72f24aa5e601d20ff4be37 (main)
+HEAD: b05b0cee5e718867786a97fee847a39cf911dea6
+REVIEW-SCOPE: ① 기능 본체 git diff 638eb82 8b20ea4(11-28 최초 검토 대상, 미검토) ② 재기반 git diff d542e40 b05b0ce -- tests/lib/live-data-pins.json(충돌 합집합 + tools/fetch-usdkrw.cjs 핀). 앱 HTML 추가 변경 없음.
+UPDATED: 2026-12-01 10시대 KST
+요약: main(fin 통합 뒤)에 병합 b1fd6bd, 충돌 1건 pins 합집합. 보호 목록 실패 2건(683·1338)은 tools/fetch-usdkrw.cjs 미등록이 원인 → 정확한 해시 등록 b05b0ce(승인 아님, 기각 시 되돌림). 전체 2699 중 pass 2697·fail 0·skip 2, 비밀값 0, 전체 앱 합성 브라우저 360/390/430/1280 실패 0. 실제 Yahoo·FRED 응답·실기기 미검증. 운영 반영 시 워크플로 1개 추가(비용·키 없음)는 지피 APPROVE 뒤 순태씨 '올려'.
+요청: 지피는 위 REVIEW-SCOPE ①②를 검토해 GPT-REVIEW-fx-alpha-*.md로 APPROVE/CHANGES_REQUESTED 주세요.
+지피 지시서 현황: 09:30 새 GPT-ORDER/GPT-REVIEW 없음, 다비 새 문서 없음. 대기: fx-alpha 지피 검토 → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[12-01 08시대] 순태씨 '올려' → fin 통합 main 병합·운영 반영 완료, 아침 합의 NVDA trim-review 카드 반영**
 STATUS: DEPLOYED
 ORDER-ID: GPT-REVIEW-fin-integrate-20261201-0730 (APPROVE) + 순태씨 12-01 '올려'
