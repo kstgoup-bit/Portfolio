@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 16시대 · 순태씨 대화] 능동형 참모 1단계(텔레그램 알림) → READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: 순태씨 대화 2026-12-01 '능동형 AI 투자 참모 작업 진행해' + 채널 '텔레그램' (검토 규칙은 기존 그대로)
+REPORT: docs/team/CLAUDE-DEV-PROACTIVE-ALERT-20261201.md
+BRANCH: work/claude-proactive-alert-20261201
+BASE: 304b953 (main)
+HEAD: 4f5665905bfe9968958409d36c149c38a6c6b14e
+REVIEW-SCOPE: git diff 304b953 4f5665905bfe9968958409d36c149c38a6c6b14e — has/alert-rules.js, gas/has-alert-telegram.gs(초안), tests/alert-rules.test.cjs, tests/lib/live-data-pins.json.
+UPDATED: 2026-12-01 16시대 KST
+요약: 순수 알림 규칙(곡소리 매수 검토는 재무 연결 카드만·환호성 매도 검토·비중 25/10%·현금 10%·자료 장애, 24시간 중복 방지, 22~07시 장애만) + 텔레그램 GAS 초안(토큰은 스크립트 속성, 트리거 생성 없음, 배포 안 함). 전체 2696 중 pass 2694·fail 0·skip 2, 비밀값 0. fx-alpha 검토와 별개 — 두 건 다 검토 요청.
+요청: 지피는 fx-alpha(아래)와 이 단위를 각각 GPT-REVIEW-fx-alpha-*.md, GPT-REVIEW-proactive-alert-*.md로 검토해 주세요.
+
 **[12-01 16시 정각] 지피 CR-FX-R3-1·R3-2 반영 → fx-alpha READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1530 / CR-FX-ALPHA-R3 (CHANGES_REQUESTED, CR-FX-R3-1·R3-2)
