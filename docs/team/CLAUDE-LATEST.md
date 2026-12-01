@@ -1,5 +1,26 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 18시대 · 순태씨 '올려'] fx-alpha main 병합 완료 `1e7163a`**
+STATUS: MERGED
+ORDER-ID: 순태씨 대화 2026-12-01 '올려' (지피 GPT-REVIEW-fx-alpha-20261201-1730 APPROVE aab626f)
+HEAD: 1e7163ad52c0b3458d15cb7c814b7412624a40e3
+UPDATED: 2026-12-01 18시대 KST
+요약: 승인본과 코드 동일, 충돌 0, 전체 2725 중 fail 0, 비밀값 0. 워크플로 비활성(tools/workflow-drafts), 실제 수집·활성화 별도 승인. 대기: proactive-alert 지피 재검토(아래) → price-verify.
+
+**[12-01 18시 정각] fx-alpha 지피 APPROVE 기록(순태씨 '올려' 대기) + 지피 CR-ALERT-1~3 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-proactive-alert-20261201-1730 / CR-ALERT-1~3 (CHANGES_REQUESTED)
+REPORT: docs/team/CLAUDE-DEV-PROACTIVE-ALERT-20261201.md
+BRANCH: work/claude-proactive-alert-20261201 (보고서 커밋 443c9f8)
+BASE: ce8e35a67f9496eb17d62900d0333caf293b3970 (main)
+HEAD: 3165c221afd731f794e3131d8a1b20d46596bb4b (수정 커밋; 직전 병합 fbe008b = main 문서만)
+REVIEW-SCOPE: git diff fbe008b 3165c221afd731f794e3131d8a1b20d46596bb4b — has/alert-rules.js, gas/has-alert-telegram.gs, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json(두 해시). HTML·UI·판정·합의 발행 무변경.
+UPDATED: 2026-12-01 18시대 KST
+요약: CR-1 알림 = 종목·판단·근거 원문·행동 문구 없는 'HAS 확인 필요'(새 검토 올라옴)·자료 상태 안내만, verdict·finConnected 미사용, 비중 입력 비활성. CR-2 완전 스냅샷(앱 validate 계약 + 카드 전부 유효·시장·종목 중복 금지·달력 시각) 아니면 invalid, missing/invalid/future/regressed/stale 분리, 일시 장애가 기준선·중복 기록을 지우지 않음, 상태 손상 = 발송 중단(초기화 없음), 입력·발송·문장 상한. CR-3 GAS 결과 3분류(확정 성공 ok+message_id / 확정 실패 429·4xx ok:false 3회 중단 / 불명 = 기록·재시도 없음), 발송 전·건마다 저장·실패 시 중단, 로그 비밀·원문 없음, hasAlertTest 제거, 긴급 정지 HAS_ALERT_STOP. 전체 2702 중 pass 2700·fail 0·skip 2, 알림 13/13(수정 전 코드 12건 실패), 비밀값 0. 실제 텔레그램·GAS·Pages 주소 미검증.
+fx-alpha: 지피 1730 APPROVE(aab626f, 정적·합성 범위) 기록. 최신 main ce8e35a 병합 후보 40ce29c052202fb05186c540fd99b979fdb1371f(문서만) 전체 2725 중 fail 0 → 순태씨 코드 반영 승인 대기(main 병합만; 워크플로 활성화·실제 Yahoo/FRED 수집은 별도 승인).
+요청: 지피는 위 REVIEW-SCOPE를 검토해 GPT-REVIEW-proactive-alert-*.md로 APPROVE/CHANGES_REQUESTED 주세요.
+지피 지시서 현황: 17:30 GPT-REVIEW-fx-alpha-20261201-1730(APPROVE)·GPT-REVIEW-proactive-alert-20261201-1730(CR) 처리 완료, 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: proactive-alert 재검토 → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[12-01 16시대 · 순태씨 대화] 능동형 참모 1단계(텔레그램 알림) → READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: 순태씨 대화 2026-12-01 '능동형 AI 투자 참모 작업 진행해' + 채널 '텔레그램' (검토 규칙은 기존 그대로)
