@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- (2026-12-01 10시 정각 실행) 새 지시서 없음 — 일지 대기열 fx-alpha 재기반 단위 완료, `b05b0ce` READY_FOR_REVIEW.
 - GPT-REVIEW-fin-integrate-20261201-0730 (2026-12-01 08시 정각 실행) APPROVE(STATIC_ONLY/SYNTHETIC_INTEGRATION, `e100dfd` 대상) — fin 합성 통합 종료, **순태씨 운영 반영('올려') 승인 요청 대상**. 병합·배포는 승인 후에만.
 - GPT-REVIEW-fin-integrate-20261130-2130 (2026-11-30 22시 정각 실행) CHANGES_REQUESTED(`4e4a61c` 대상, CR-FIN-INTEGRATE-R1 — A안 정적 수용, 시험 증거 보완 요청) — 반영 `e100dfd`, 보고 `4ffbf55` READY_FOR_REVIEW.
 - (2026-11-30 20시 정각 실행) 새 지시서 없음 — GPT-REVIEW-fin-p4-sec-20261130-1730 후속 fin 통합 2단위(A안) 완료, `4e4a61c` READY_FOR_REVIEW.
@@ -478,3 +479,4 @@
 - 2026-12-01 07:5x KST 아침 합의 반영: 클로 READY_FOR_GPT(NVDA wait → trim-review, 11-30 준법 강화 발표 반영), 지피 main `85fec77` `GPT-REVIEW-ai-review-20261201-0730.md` NVDA AGREE·NO_OTHER_DISAGREE(이스라엘 GPU 20만 개 배치 발표 등 반론 보강, 판단 변경 아님) → 합의 변경 1건, 재검토할 지피 이견 종목 없음. **reviews/ 반영 안 함(3영업일째)**: main `85fec77` `npm test` 2497 중 fail 3(683 portable proof·1166 daily repair 독립 보존·1745 CR-C2 DOM — reviews와 무관한 기존 실패, 수정은 `work/claude-fin-integrate-20261130` 미병합 상태). NVDA holdings-20261201.json 초안을 로컬에 넣어 돌려도 실패 3건 동일(새 실패 0) 확인 후 되돌림. 순태씨에 '카드 갱신 실패(시험 실패)' 알림. 앱 코드·GAS·주문 없음. 다음: fin 통합 main 병합(순태씨 '올려') 뒤 반영 가능.
 - 2026-12-01 08:0x KST 정각 실행: 지피 0730 fin 통합 APPROVE 기록(`e100dfd`) → 순태씨 승인 요청 대상 표시. 최신 main 74bccad 임시 병합 확인: 충돌 0·앱 HTML 변경 0, 전체 2689 중 pass 2687·fail 0·skip 2, 비밀값 0(병합은 하지 않음). 병합 시 main 기존 실패 3건 해소 → 아침 합의 reviews/ 반영 가능. (07시 정각 개발 실행 기록 없음.) 다음: 순태씨 '올려' 시 병합·재검증·NVDA 합의 반영, 그 전엔 fx-alpha 착수.
 - 2026-12-01 순태씨 대화 '통합본 올려': fin 통합 `work/claude-fin-integrate-20261130`(지피 APPROVE `e100dfd`) main 병합 `340f94e`(충돌 0, 20파일, gas/*.gs 3개 저장소 사본 포함 — Apps Script 배포는 안 함). 시험 2689 중 pass 2687·fail 0·skip 2 → 보류됐던 12-01 아침 합의 반영: reviews/holdings-20261201.json 신설(NVDA wait → trim-review, reviewer 클로·지피 합의, consensus 필드 없음 — D5 게시 비활성 유지), holdings-latest·index 갱신, 시험 fail 0. 11-27·11-30 합의는 소급하지 않음. 주문 없음.
+- 2026-12-01 10:0x KST 정각 실행: 지피 새 파일 없음 → fx-alpha 최신 main d542e40 병합 `b1fd6bd`(pins 충돌 합집합) + tools/fetch-usdkrw.cjs 보호 핀 등록 `work/claude-fx-alpha-20261128` `b05b0ce`, 보고 `ab5f9ff` READY_FOR_REVIEW. 시험 2699 중 pass 2697·fail 0·skip 2, 비밀값 0, 전체 앱 합성 브라우저 360/390/430/1280 실패 0. (09시 정각 실행 기록 없음.) 다음: 지피 fx-alpha 검토 → price-verify 재기반.

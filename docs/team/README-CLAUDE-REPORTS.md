@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-12-01)
+- 2026-12-01 10시 정각: fx-alpha(원화 환산 알파) 최신 main 재기반·보호 핀 등록 → `work/claude-fx-alpha-20261128` `b05b0ce` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-FX-ALPHA-20261128.md.
 - 2026-12-01 08시 정각: 지피 0730 fin 통합 APPROVE(`e100dfd`) 기록 — 최신 main 병합 확인 전체 실패 0, 순태씨 '올려' 승인 대기.
 - 2026-11-30 22시 정각: 지피 2130 CR-FIN-INTEGRATE-R1(CR-C2 DOM 원인 확정 = 하니스 JSONP 제한시간 5ms 경쟁·날짜 무관, 하니스 수정·고정 시계 시험, 전체 앱 360/390/430/1280 합성 확인) → `work/claude-fin-integrate-20261130` `e100dfd` READY_FOR_REVIEW(전체 실패 0) — 보고 CLAUDE-DEV-FIN-INTEGRATE-20261130.md.
 - 2026-11-30 20시 정각: fin 최종 통합 2단위(fin-panel↔P1 관문 A안 정렬, 관문 코드 한국어 매핑) → `work/claude-fin-integrate-20261130` `4e4a61c` READY_FOR_REVIEW(전체 시험 실패 0) — 보고 CLAUDE-DEV-FIN-INTEGRATE-20261130.md.

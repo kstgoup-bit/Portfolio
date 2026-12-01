@@ -1,10 +1,18 @@
 STATUS: READY_FOR_REVIEW (운영 미반영, 순태씨 '올려' 전 main 병합 금지)
-ORDER-ID: 순태씨 대화 2026-11-28 '1번으로 하자' — 현황 '같은 통화·기간의 참고 알파'를 원화 환산으로 계산
+ORDER-ID: 순태씨 대화 2026-11-28 '1번으로 하자' — 현황 '같은 통화·기간의 참고 알파'를 원화 환산으로 계산 (12-01 재기반 단위)
 BRANCH: work/claude-fx-alpha-20261128
-BASE: 638eb82a3059e142fcf4a18488f067bc7282fb24
-HEAD: 8b20ea466883700949c9d9fda758f011f62dddc8
-REVIEW-SCOPE: BASE..HEAD 코드 1커밋 — has/fx-history.js(신규), tools/fetch-usdkrw.cjs(신규), .github/workflows/fx-usdkrw.yml(신규), portfolio_v5.html(5곳), tests/fx-alpha.test.cjs(신규 10), tests/lib/live-data-edits.json(5쌍 추가)·live-data-pins.json(portfolio_v5 해시, addedRuntimeFiles fx-history).
-UPDATED: 2026-11-28 11시대 KST (순태씨 대화)
+BASE: d542e40fb02b7bc85a72f24aa5e601d20ff4be37 (main, fin 통합 반영 후)
+HEAD: b05b0cee5e718867786a97fee847a39cf911dea6
+REVIEW-SCOPE: ① 기능 본체(최초 검토 대상, 변경 없음): git diff 638eb82 8b20ea4 — has/fx-history.js·tools/fetch-usdkrw.cjs·.github/workflows/fx-usdkrw.yml(신규), portfolio_v5.html 5곳, tests/fx-alpha.test.cjs, live-data-edits 5쌍·pins. ② 12-01 재기반: git diff d542e40 b05b0ce -- tests/lib/live-data-pins.json (병합 충돌 해결 = fx-history 핀 + main fin 핀 7개 합집합, tools/fetch-usdkrw.cjs 핀 1줄 추가). 앱 HTML·런타임 코드 추가 변경 없음.
+UPDATED: 2026-12-01 10시대 KST (정각 실행)
+
+## 12-01 재기반 (이번 실행)
+- 지피 새 지시서·검토 없음 → 일지 대기열 다음 단위(fx-alpha)를 최신 main(d542e40, fin 통합 병합 뒤)에 병합(b1fd6bd). 충돌 1건(tests/lib/live-data-pins.json addedRuntimeFiles 끝부분) — 양쪽 항목 모두 유지, 해시 값 변경 없음. main은 11-28 BASE 이후 portfolio_v5.html을 바꾸지 않아 HTML 해시(5d3b238…) 그대로.
+- 보호 목록 실패 2건(683 portable proof·1338 독립 보존): 원인 = protectedPaths 'tools' 아래 새 파일 tools/fetch-usdkrw.cjs 미등록(has/fx-history.js는 이미 등록). 정확한 해시(bded982b…) 등록 b05b0ce. 등록은 승인이 아님 — 지피가 기각하면 이 커밋만 되돌림.
+- 시험: 전체 2699 중 pass 2697·fail 0·skip 2(TZ 전용). scan-secrets findings 0.
+- 브라우저: tests/fin-integrate-fullapp-browser.cjs(전체 앱, 외부 차단, 합성 자료)로 360·390·430·1280 실패 0(넘침·페이지 오류·영문 코드·12px/#333 위반 없음). 저장소에 data/fx/usdkrw.json이 없어 화면은 '환율 자료 없음' 경로(이전과 같은 달러/혼합·알파 보류). 원화 환산 값 표시 경로는 11-28 합성 JSON 확인 + JSDOM 시험으로만 확인, 이번 병합으로 HTML 변경 없음.
+- 미검증 유지: 실제 Yahoo KRW=X·FRED DEXKOUS 응답(네트워크 제한), 실기기.
+- 순태씨 결정 필요(변경 없음): 운영 반영 시 GitHub Actions 워크플로 1개 추가(하루 1회, 비용·키 없음) — 지피 APPROVE 뒤 '올려'.
 
 ## 배경
 순태씨 갤럭시 화면: 현황 '전체 같은 통화·기간의 참고 알파'가 모든 기간 '-'. 원인: 전체 계좌는 원화 평가인데 비교 지수가 KS200(원화) 20% + QQQ(달러) 80% 혼합이라 has/return-assessment.js applyBenchmark가 'benchmark-currency-mismatch'로 항상 보류(해외·연금도 QQQ 달러라 같은 이유로 항상 보류). 설계상 정상 보류였고, 순태씨가 원화 환산 계산(1번)을 선택.
