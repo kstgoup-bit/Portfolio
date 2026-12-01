@@ -2887,29 +2887,47 @@ function findBenchAtOrBefore(hist,targetTs,id) {
 }
 var _benchSelCache={hist:null,len:-1,state:null,at:0,map:null};
 // 원/달러 일별 환율(data/fx/usdkrw.json, has/fx-history.js 검증) — 달러 지수(QQQ)를 원화로 환산해 원화 평가 계좌와 알파 비교(순태씨 2026-11-28).
-// 같은 사이트 정적 JSON 1회 조회(15초 상한, 실패 60초 뒤·성공 6시간 뒤 다시), 받으면 수익률 표만 다시 그림. 없거나 이상하면 이전처럼 달러 그대로·알파 보류.
+// 같은 사이트 정적 JSON 1회 조회(15초 상한, 실패·자료 없음이면 60초 뒤·성공이면 6시간 뒤 다시), 끝나면(성공·실패 모두) 수익률 표만 다시 그림. 없거나 이상하면 이전처럼 달러 그대로·알파 보류.
 // 지피 CR-FX-3(12-01): 환율 자료가 있으면 기간마다 원화 환산만 표시하고, 그 기간 환산이 안 되면 달러 값으로 대체하지 않고 보류. 갱신 실패 시 이전 자료 사용 사실·시각을 분리 표시.
-var _fxState={doc:null,loading:false,at:0,run:0,okAt:0,failAt:0,okRun:0,failRun:0,fail:""};
+// 지피 CR-FX-R2-3(12-01): 모든 종료 경로(HTTP·형식·시간 초과·즉시 예외·첫 실패)가 한 곳(fxFinish)에서 상태를 바꾸고 표를 한 번만 다시 그림(현재 그리기 끝난 뒤, 중복 예약 없음).
+//   끝난 실행의 늦은 응답은 무시. 이전에 받은 자료보다 수집 시각·관측일이 후퇴했거나 같은 세대인데 내용이 다르거나 보존 창 안 근거(충돌 포함)가 사라진 응답은 쓰지 않고 이전 자료 유지 + 실패 경고.
+var _fxState={doc:null,docText:"",loading:false,at:0,run:0,okAt:0,failAt:0,okRun:0,failRun:0,fail:"",timer:0,renderQueued:false},FX_TIMEOUT_MS=15000;
+function fxQueueRender(){
+  if(_fxState.renderQueued||typeof renderAllReturnsTables!=="function")return;_fxState.renderQueued=true;
+  Promise.resolve().then(function(){_fxState.renderQueued=false;if(typeof renderAllReturnsTables==="function"){try{renderAllReturnsTables();}catch(e){}}});
+}
+function fxFinish(run,ok,why,j,text){
+  if(run!==_fxState.run||!_fxState.loading)return;   // 이미 끝난 실행(시간 초과 뒤 늦은 응답 등)
+  clearTimeout(_fxState.timer);_fxState.loading=false;_fxState.at=Date.now();
+  if(ok){_fxState.doc=j;_fxState.docText=text;_fxState.okAt=_fxState.at;_fxState.okRun=run;_fxState.fail="";}
+  else{_fxState.failAt=_fxState.at;_fxState.failRun=run;_fxState.fail=why||"http";}
+  fxQueueRender();
+}
+function fxAccept(run,j){
+  var X=window.HASFxHistory,text="";try{text=JSON.stringify(j);}catch(e){}
+  var np=X.parse(j,Date.now());if(!np.ok)return fxFinish(run,false,"invalid");
+  if(_fxState.doc){var op=X.parse(_fxState.doc,Date.now()),c=X.continuity(op,np,text===_fxState.docText);if(!c.ok)return fxFinish(run,false,"stale");}
+  fxFinish(run,true,"",j,text);
+}
 function fxHistoryParsed(){
   var X=window.HASFxHistory;if(!X)return null;
-  var age=Date.now()-_fxState.at;
-  if(!_fxState.loading&&typeof fetch==="function"&&(_fxState.doc?age>6*3600000:age>60000)){
+  var age=Date.now()-_fxState.at,wait=_fxState.doc&&!fxRefreshFailed()?6*3600000:60000;
+  if(!_fxState.loading&&typeof fetch==="function"&&age>wait){
     var run=++_fxState.run;_fxState.loading=true;_fxState.at=Date.now();
-    var to=setTimeout(function(){if(run===_fxState.run){_fxState.run++;_fxState.loading=false;_fxState.at=_fxState.failAt=Date.now();_fxState.failRun=run;_fxState.fail="timeout";}},15000);
+    _fxState.timer=setTimeout(function(){fxFinish(run,false,"timeout");},FX_TIMEOUT_MS);
     try{fetch("./data/fx/usdkrw.json",{cache:"no-store",credentials:"omit"}).then(function(r){if(!r.ok)throw Error("http");return r.json();})
-      .then(function(j){if(run!==_fxState.run)return;var ok=X.parse(j,Date.now()).ok;if(ok)_fxState.doc=j;else _fxState.fail="invalid";return ok;},function(){if(run===_fxState.run)_fxState.fail="http";return false;})
-      .then(function(ok){if(run!==_fxState.run)return;clearTimeout(to);_fxState.loading=false;_fxState.at=Date.now();if(ok){_fxState.okAt=_fxState.at;_fxState.okRun=run;_fxState.fail="";}else{_fxState.failAt=_fxState.at;_fxState.failRun=run;}
-        if((ok||_fxState.doc)&&typeof renderAllReturnsTables==="function"){try{renderAllReturnsTables();}catch(e){}}});}
-    catch(e){clearTimeout(to);_fxState.loading=false;_fxState.failAt=Date.now();_fxState.failRun=run;_fxState.fail="http";}
+      .then(function(j){fxAccept(run,j);},function(){fxFinish(run,false,"http");});}
+    catch(e){fxFinish(run,false,"http");}
   }
   if(!_fxState.doc)return null;var p=X.parse(_fxState.doc,Date.now());return p.ok?p:null;
 }
 function fxRefreshFailed(){return !!_fxState.doc&&_fxState.failRun>_fxState.okRun;}
+var FX_FAIL_TEXT={timeout:"시간 초과",http:"응답 실패",invalid:"형식 이상",stale:"이전보다 오래되었거나 근거가 줄어든 자료"};
 function fxStatusText(){
   var X=window.HASFxHistory,p=_fxState.doc&&X?X.parse(_fxState.doc,Date.now()):null;
-  if(!p||!p.ok)return "환율 자료 없음"+(_fxState.failAt?" (불러오기 실패 "+formatReturnTime(_fxState.failAt)+")":"")+" · 달러 지수는 USD 그대로, 알파 보류";
+  if(!p||!p.ok)return "환율 자료 없음"+(_fxState.failAt?" (불러오기 실패 "+formatReturnTime(_fxState.failAt)+(FX_FAIL_TEXT[_fxState.fail]?" · "+FX_FAIL_TEXT[_fxState.fail]:"")+")":"")+" · 달러 지수는 USD 그대로, 알파 보류";
   return "환율 자료 수집 "+formatReturnTime(Date.parse(p.fetchedAt))+" · 최근 관측일 "+p.latest+" · 연준 대조 최근 "+(p.lastChecked||"없음")+" · 야후 "+(p.sources.yahoo==="ok"?"정상":"실패")+" · 연준 "+(p.sources.fred==="ok"?"정상":"실패")+
-    (fxRefreshFailed()?" · 최근 갱신 실패("+formatReturnTime(_fxState.failAt)+") — 이전 자료 사용 중":"");
+    (fxRefreshFailed()?" · 최근 갱신 실패("+formatReturnTime(_fxState.failAt)+(FX_FAIL_TEXT[_fxState.fail]?" · "+FX_FAIL_TEXT[_fxState.fail]:"")+") — 이전 자료 사용 중":"");
 }
 function benchmarkAssessmentForInterval(key,fromTs,toTs) {
   var currency=key==="dom"||key==="gen"?"KRW":key==="all"?"mixed":"USD";

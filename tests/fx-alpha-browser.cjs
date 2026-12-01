@@ -3,12 +3,13 @@
  *  원화 환산 알파 수익률 표 합성 브라우저 확인(360/390/430/1280).
  * 실제 앱(portfolio_v5.html)을 띄우고 외부 요청은 전부 차단, data/fx/usdkrw.json 은 합성 응답(원화 성공·기간 결측·충돌 혼재 → 갱신 실패 → 복구).
  * 지수 이력·평가 기록은 페이지 안 합성 주입(실제 계좌·보유기록·저장소 미사용). 실제 Yahoo/FRED 값·실기기 미검증.
+ * 지피 CR-FX-R2-3(12-01): 첫 실패(자료 없음)·성공 뒤 시간 초과(앱 시간 상한을 페이지 안에서 짧게)·늦은 이전 응답 무시·정상 복구·오래된 응답 거부를 폭마다 확인.
  * 실행: node tests/fx-alpha-browser.cjs [앱 폴더=저장소] [산출 폴더=OS 임시]. NODE_PATH 설정 금지. 산출물 커밋 금지. */
-const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
+const X = require('../has/fx-history.js'), { chromium } = require('playwright'), fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..')), out = process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), 'has-fx-browser-'));
 const DAY = 86400000, NOW = Date.parse('2026-11-28T01:00:00Z');
 const days = (from, n) => Array.from({ length: n }, (_, i) => new Date(Date.parse(from + 'T00:00:00Z') + i * DAY).toISOString().slice(0, 10));
-function fxDoc() {
+function fxDoc(fetchedAt) {
   const ps = [];
   for (const d of days('2026-05-20', 192)) {
     if (d > '2026-11-27') break;
@@ -17,8 +18,8 @@ function fxDoc() {
     else ps.push({ d, v: 1400 + (d > '2026-11-01' ? 30 : 0), fred: 1400 + (d > '2026-11-01' ? 30 : 0), check: 'ok' });
   }
   ps[ps.length - 1] = { d: ps[ps.length - 1].d, v: 1431, check: 'unchecked' };
-  const src = { name: 'synthetic', url: 'https://example.invalid/', status: 'ok', latest: null };
-  return { version: 1, pair: 'USDKRW', unit: 'KRW per 1 USD', fetchedAt: '2026-11-28T00:00:00.000Z', sources: { yahoo: src, fred: src }, tolerance: 0.01, verification: 'unverified', points: ps };
+  const st = X.sourceStats(ps), src = (k) => ({ name: X.SOURCES[k].name, url: X.SOURCES[k].url, status: 'ok', latest: st[k].latest, retained: 0 });   // 고정 출처 식별값(요청은 하지 않음)
+  return { version: 1, pair: 'USDKRW', unit: 'KRW per 1 USD', fetchedAt: fetchedAt || '2026-11-28T00:00:00.000Z', sources: { yahoo: src('yahoo'), fred: src('fred') }, tolerance: 0.01, verification: 'unverified', points: ps };
 }
 (async () => {
   const server = http.createServer((req, res) => { const file = path.join(root, decodeURIComponent(req.url.split('?')[0])); if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.statusCode = 404; res.end(); return; } const ext = path.extname(file); res.setHeader('Content-Type', ext === '.html' ? 'text/html; charset=utf-8' : ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : 'application/octet-stream'); fs.createReadStream(file).pipe(res); });
@@ -27,11 +28,16 @@ function fxDoc() {
   try {
     for (const width of [360, 390, 430, 1280]) {
       const ctx = await browser.newContext({ viewport: { width, height: width > 1000 ? 900 : 800 }, serviceWorkers: 'block' }), errors = [], blocked = [];
-      let fxMode = 'good', fxHits = 0;
+      let fxMode = 'fail', fxHits = 0, release = null;
       await ctx.route('**/*', (r) => {
         const u = new URL(r.request().url());
         if (u.hostname !== '127.0.0.1') { blocked.push(u.hostname); return r.abort(); }
-        if (u.pathname === '/data/fx/usdkrw.json') { fxHits++; return fxMode === 'good' ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(fxDoc()) }) : r.fulfill({ status: 503, body: '' }); }
+        if (u.pathname === '/data/fx/usdkrw.json') {
+          fxHits++;
+          if (fxMode === 'hang') return new Promise((res) => { release = () => res(r.fulfill({ contentType: 'application/json', body: JSON.stringify(fxDoc('2026-11-28T00:30:00.000Z')) }).catch(() => {})); });
+          if (fxMode === 'old') return r.fulfill({ contentType: 'application/json', body: JSON.stringify(fxDoc('2026-11-27T00:00:00.000Z')) });
+          return fxMode === 'good' ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(fxDoc()) }) : r.fulfill({ status: 503, body: '' });
+        }
         if (u.pathname.startsWith('/data/') || u.pathname.startsWith('/reviews/')) return r.fulfill({ status: 404, body: '' });
         return r.continue();
       });
@@ -53,6 +59,10 @@ function fxDoc() {
         window.renderAllReturnsTables = () => { renderReturnsTable('ov', 'fxTable'); };
         renderReturnsTable('ov', 'fxTable');
       }, NOW);
+      // 첫 실패: 자료 없이 실패해도 수동 다시 그리기 없이 표에 실패 표시(CR-FX-R2-3)
+      await page.waitForFunction(() => /환율 자료 없음 \(불러오기 실패/.test(document.getElementById('fxTable').textContent), null, { timeout: 10000 });
+      const firstFail = await page.evaluate(() => document.getElementById('fxTable').textContent);
+      fxMode = 'good'; await page.evaluate(() => { _fxState.at = 0; fxHistoryParsed(); });
       await page.waitForFunction(() => /원화 환산\)/.test(document.getElementById('fxTable').textContent), null, { timeout: 10000 });
       const read = () => page.evaluate(() => {
         const el = document.getElementById('fxTable'); el.querySelectorAll('details').forEach((d) => { d.open = true; });
@@ -70,6 +80,17 @@ function fxDoc() {
       fxMode = 'good'; await page.evaluate(() => { _fxState.at = 0; fxHistoryParsed(); });
       await page.waitForFunction(() => !/최근 갱신 실패/.test(document.getElementById('fxTable').textContent), null, { timeout: 10000 });
       const recovered = await read();
+      // 성공 뒤 시간 초과(상한 300ms로 단축) → 즉시 실패 표시, 늦게 온 이전 실행 응답은 무시
+      fxMode = 'hang'; await page.evaluate(() => { FX_TIMEOUT_MS = 300; _fxState.at = 0; fxHistoryParsed(); });
+      await page.waitForFunction(() => /시간 초과\) — 이전 자료 사용 중/.test(document.getElementById('fxTable').textContent), null, { timeout: 10000 });
+      const timedOut = await read();
+      for (let i = 0; i < 50 && !release; i++) await page.waitForTimeout(20);
+      const hadLate = !!release; if (release) release(); await page.waitForTimeout(400);
+      const late = await page.evaluate(() => ({ at: _fxState.doc.fetchedAt, text: document.getElementById('fxTable').innerText }));
+      // 오래된 응답 → 쓰지 않고 이전 자료 유지 + 경고
+      fxMode = 'old'; await page.evaluate(() => { FX_TIMEOUT_MS = 15000; _fxState.at = 0; fxHistoryParsed(); });
+      await page.waitForFunction(() => /근거가 줄어든 자료\) — 이전 자료 사용 중/.test(document.getElementById('fxTable').textContent), null, { timeout: 10000 });
+      const stale = await read(), staleAt = await page.evaluate(() => _fxState.doc.fetchedAt);
       const checks = {
         heading: /해외 ETF 관측 수익률 \(원화 환산\)/.test(good.text) && !/관측 수익률 \(USD\)/.test(good.text),
         week: /1주: \+[\d.]+% \(미검증 참고값\)/.test(good.text),
@@ -80,10 +101,14 @@ function fxDoc() {
         status: /환율 자료 수집 2026\.11\.28 \d\d:\d\d · 최근 관측일 2026-11-27 · 연준 대조 최근 2026-11-26/.test(good.text),
         failWarn: /최근 갱신 실패\(/.test(failed.text) && /환율 최근 갱신 실패 · 이전 자료 사용 중/.test(failed.bench),
         recovered: !/갱신 실패/.test(recovered.text) && /1주: \+[\d.]+% \(미검증 참고값\)/.test(recovered.text),
-        noEngCode: ![good, failed, recovered].some((x) => /\b(fx|benchmark)-[a-z-]+\b/.test(x.text)),
-        noOverflow: ![good, failed, recovered].some((x) => x.overflow),
-        font12: ![good, failed, recovered].some((x) => x.small.length),
-        dark333: ![good, failed, recovered].some((x) => x.light.length)
+        firstFail: /환율 자료 없음 \(불러오기 실패 [^)]*응답 실패\)/.test(firstFail),
+        timeoutWarn: /최근 갱신 실패\([^)]*시간 초과\)/.test(timedOut.text) && /환율 최근 갱신 실패 · 이전 자료 사용 중/.test(timedOut.bench),
+        lateIgnored: hadLate && late.at === '2026-11-28T00:00:00.000Z' && /시간 초과\)/.test(late.text),
+        staleRejected: staleAt === '2026-11-28T00:00:00.000Z' && /1주: \+[\d.]+% \(미검증 참고값\)/.test(stale.text),
+        noEngCode: ![good, failed, recovered, timedOut, stale].some((x) => /\b(fx|benchmark)-[a-z-]+\b/.test(x.text)),
+        noOverflow: ![good, failed, recovered, timedOut, stale].some((x) => x.overflow),
+        font12: ![good, failed, recovered, timedOut, stale].some((x) => x.small.length),
+        dark333: ![good, failed, recovered, timedOut, stale].some((x) => x.light.length)
       };
       results.push({ width, checks, errors, blockedHosts: [...new Set(blocked)], fxHits, small: good.small.slice(0, 5), light: good.light.slice(0, 5), sample: good.bench.slice(0, 600) });
       await ctx.close();

@@ -7,16 +7,19 @@ const P=require('../has/snapshot-policy.js'),R=require('../has/return-assessment
 const NOW=Date.parse('2026-11-28T01:00:00Z'),DAY=86400000;
 const near=(v,w,e)=>a.ok(Math.abs(v-w)<(e||1e-9),v+' != '+w);
 const days=(from,n)=>Array.from({length:n},(_,i)=>new Date(Date.parse(from+'T00:00:00Z')+i*DAY).toISOString().slice(0,10));
-const SRC={yahoo:{name:'Yahoo',url:'https://query1.finance.yahoo.com/x',status:'ok',latest:null},fred:{name:'FRED',url:'https://fred.stlouisfed.org/x',status:'ok',latest:null}};
-function doc(points,extra){return Object.assign({version:1,pair:'USDKRW',unit:'KRW per 1 USD',fetchedAt:'2026-11-28T00:00:00.000Z',sources:JSON.parse(JSON.stringify(SRC)),tolerance:0.01,verification:'unverified',points},extra||{});}
+// 출처 메타데이터(CR-FX-R2-2): 고정 이름·주소, latest는 날짜별 자료에서 다시 계산, 관측 0개 출처는 실패 코드(합성 — 외부 호출 없음)
+function srcFor(points,over){let st;try{st=X.sourceStats(points);}catch(e){st={yahoo:{n:0,latest:null},fred:{n:0,latest:null}};}
+  const mk=(k)=>Object.assign({name:X.SOURCES[k].name,url:X.SOURCES[k].url,status:st[k].n?'ok':'http-503',latest:st[k].latest,retained:0},over&&over[k]);return {yahoo:mk('yahoo'),fred:mk('fred')};}
+function doc(points,extra){return Object.assign({version:1,pair:'USDKRW',unit:'KRW per 1 USD',fetchedAt:'2026-11-28T00:00:00.000Z',sources:srcFor(Array.isArray(points)?points:[]),tolerance:0.01,verification:'unverified',points},extra||{});}
 // 실제 스키마: ok=연준 값과 1% 이내, conflict=1% 초과, fred=연준 값 그대로, unchecked=연준 값 없음
 const pts=(list)=>list.map(([d,v,check])=>{check=check||'ok';const p={d,v,check};if(check==='ok'||check==='fred')p.fred=v;if(check==='conflict')p.fred=Math.round(v/1.05*100)/100;return p;});
 
 // ── 수집 도구
 function yahooBody(dates,vals,meta){return JSON.stringify({chart:{result:[{meta:Object.assign({symbol:'KRW=X',currency:'KRW',exchangeTimezoneName:'Europe/London'},meta||{}),timestamp:dates.map(d=>Date.parse(d+'T00:00:00Z')/1000),indicators:{quote:[{close:vals}]}}],error:null}});}
 function fredBody(dates,vals){return 'observation_date,DEXKOUS\n'+dates.map((d,i)=>d+','+(vals[i]==null?'.':vals[i])).join('\n')+'\n';}
+const stream=(text,chunk)=>{const b=Buffer.from(text,'utf8'),n=chunk||65536;let i=0;return new ReadableStream({pull(c){if(i>=b.length){c.close();return;}c.enqueue(new Uint8Array(b.subarray(i,i+n)));i+=n;}});};
 function fake(o){const calls=[];return {calls,fetchFn:async(url,opt)=>{calls.push({url,opt});const k=/yahoo/.test(url)?'y':/fred/.test(url)?'f':'x';const r=o[k];
-  if(r instanceof Error)throw r;if(typeof r==='number')return {status:r,text:async()=>'<html>'};return {status:200,headers:{get:()=>null},text:async()=>r};}};}
+  if(r instanceof Error)throw r;if(typeof r==='number')return {status:r,headers:{get:()=>null},body:stream('<html>')};if(typeof r==='function')return r(opt);return {status:200,headers:{get:()=>null},body:stream(r)};}};}
 const tmpFile=()=>path.join(fs.mkdtempSync(path.join(os.tmpdir(),'fx-')),'fx','usdkrw.json');
 const D=days('2025-11-01',395).filter(d=>d<='2026-11-27');
 const FD=D.filter(d=>d<='2026-11-20');
@@ -30,7 +33,7 @@ test('수집: 두 출처 날짜 대조 — 1% 이내 ok, 넘으면 conflict, 연
   a.equal(by['2026-11-03'].check,'fred');a.equal(by['2026-11-03'].v,1395);a.equal(by['2025-11-01'].check,'unchecked');
   a.equal(j.pair,'USDKRW');a.equal(j.unit,'KRW per 1 USD');a.equal(j.sources.fred.latest,'2026-11-20');a.equal(j.sources.yahoo.latest,'2026-11-27');a.ok(X.parse(j,NOW).ok,'앱 검증 통과');
   a.ok(calls.every(c=>/^https:\/\/(query1\.finance\.yahoo\.com|fred\.stlouisfed\.org)\//.test(c.url)));a.equal(calls.length,2);
-  a.ok(calls.every(c=>c.opt.signal),'요청마다 시간 제한 신호');a.equal(T.TIMEOUT_MS,30000);
+  a.ok(calls.every(c=>c.opt.signal&&typeof c.opt.signal.aborted==='boolean'),'요청마다 취소 신호');a.equal(j.sources.yahoo.retained,0);a.equal(j.sources.fred.retained,0);a.equal(T.TIMEOUT_MS,30000);
   a.ok(!JSON.stringify(calls).match(/api_key|token|secret/i),'키 없음');});
 test('수집: 야후 차단(429)이면 연준 값만으로 첫 저장, 둘 다 실패면 아무것도 쓰지 않고 이전 파일 유지',async()=>{
   const out=tmpFile();
@@ -68,14 +71,14 @@ test('수집 보전: 정상 진행 — 다음 날 연준이 새 날짜를 채우
   const out=await seed(),D2=D.concat(['2026-11-28']),F2=D.filter(d=>d<='2026-11-24');
   const r=await T.run({fetchFn:fake({y:yahooBody(D2,D2.map(()=>1400)),f:fredBody(F2,F2.map(d=>d==='2026-11-02'?1500:1395))}).fetchFn,outFile:out,now:new Date(NOW+DAY)});
   a.equal(r.ok,true,r.reason);const by=byD(read(out));a.equal(by['2026-11-24'].check,'ok');a.equal(by['2026-11-28'].check,'unchecked');a.equal(by['2026-11-02'].check,'conflict','기존 충돌 유지');
-  // 보존 기간(3700일) 이동: 오래된 날짜만 빠지는 것은 정상
-  const r2=T.combine(X.parse(read(out),NOW+DAY),{},{},false,false,new Date(Date.parse('2025-11-01T00:00:00Z')+3701*DAY).toISOString());a.equal(r2.review.length,0);a.equal(r2.points[0].d>'2025-11-01',true);});
+  // 보존 기간(KEEP_DAYS) 이동: 오래된 날짜만 빠지는 것은 정상
+  const r2=T.combine(X.parse(read(out),NOW+DAY),{},{},false,false,new Date(Date.parse('2025-11-01T00:00:00Z')+(T.KEEP_DAYS+1)*DAY).toISOString());a.equal(r2.review.length,0);a.equal(r2.points[0].d>'2025-11-01',true);});
 test('수집 보전: 연준 장애(야후만 성공)여도 기존 ok/conflict 대조와 연준 값을 잃지 않음 — 새 unchecked로 덮지 않음',async()=>{
   const out=await seed(),D2=D.concat(['2026-11-28']);
   const r=await T.run({fetchFn:fake({y:yahooBody(D2,D2.map(()=>1400)),f:503}).fetchFn,outFile:out,now:new Date(NOW+DAY)});
   a.equal(r.ok,true,r.reason);a.ok(r.retained>0);const j=read(out),by=byD(j);
   a.equal(by['2026-11-20'].check,'ok');a.equal(by['2026-11-20'].fred,1395);a.equal(by['2026-11-02'].check,'conflict');a.equal(by['2026-11-28'].check,'unchecked');
-  a.equal(j.sources.fred.status,'http-503');a.equal(j.sources.fred.latest,'2026-11-20');});
+  a.equal(j.sources.fred.status,'http-503');a.equal(j.sources.fred.latest,'2026-11-20');a.equal(j.sources.fred.retained,j.points.filter(p=>p.check!=='unchecked').length);a.equal(j.sources.yahoo.retained,0);a.ok(X.parse(j,NOW+DAY).ok);});
 test('수집 보전: 야후 장애(연준만 성공)여도 최근 야후 관측(unchecked)을 잃지 않음, 연준이 새로 채운 날은 기존 야후 값과 대조',async()=>{
   const out=await seed(),F2=D.filter(d=>d<='2026-11-24');
   const r=await T.run({fetchFn:fake({y:429,f:fredBody(F2,F2.map(d=>d==='2026-11-02'?1500:1395))}).fetchFn,outFile:out,now:new Date(NOW+DAY)});
@@ -122,9 +125,9 @@ test('환율 검증(CR-FX-1): 각 날짜의 대조 상태와 연준 값·실제 
 test('환율 검증(CR-FX-1): 출처·대조 메타데이터 계약 — 허용차·verification·sources 누락/형식 이상·두 출처 모두 실패면 거부',()=>{
   const P1=pts([['2026-11-20',1340]]),ok=(e)=>X.parse(doc(P1,e),NOW).ok;
   a.equal(ok({}),true);a.equal(ok({tolerance:0.05}),false);a.equal(ok({tolerance:'0.01'}),false);a.equal(ok({verification:'verified'}),false);
-  a.equal(ok({sources:undefined}),false);a.equal(ok({sources:{yahoo:SRC.yahoo}}),false);a.equal(ok({sources:[]}),false);
-  a.equal(ok({sources:{yahoo:Object.assign({},SRC.yahoo,{status:'http-429'}),fred:Object.assign({},SRC.fred,{status:'http-500'})}}),false,'둘 다 실패');
-  a.equal(ok({sources:{yahoo:Object.assign({},SRC.yahoo,{url:'http://x'}),fred:SRC.fred}}),false);a.equal(ok({sources:{yahoo:Object.assign({},SRC.yahoo,{latest:'2026-02-30'}),fred:SRC.fred}}),false);
+  a.equal(ok({sources:undefined}),false);a.equal(ok({sources:{yahoo:srcFor(P1).yahoo}}),false);a.equal(ok({sources:[]}),false);
+  a.equal(ok({sources:srcFor(P1,{yahoo:{status:'http-429',retained:1},fred:{status:'http-500',retained:1}})}),false,'둘 다 실패');
+  a.equal(ok({sources:srcFor(P1,{yahoo:{url:'http://x'}})}),false);a.equal(ok({sources:srcFor(P1,{yahoo:{latest:'2026-02-30'}})}),false);
   const p=X.parse(doc(pts([['2026-11-19',1339],['2026-11-20',1340,'unchecked']])),NOW);a.equal(p.latest,'2026-11-20');a.equal(p.lastChecked,'2026-11-19');a.deepEqual(p.sources,{yahoo:'ok',fred:'ok'});});
 test('환율 조회(CR-FX-1): 가장 가까운 관측일이 충돌이면 이전 정상값으로 넘어가지 않고 보류, 결측·휴일 대체는 대체일·시차 표시',()=>{
   const p=X.parse(doc(pts([['2026-11-13',1330],['2026-11-18',1332,'unchecked'],['2026-11-19',1500,'conflict'],['2026-11-20',1340,'fred']])),NOW);
@@ -149,7 +152,8 @@ function app(fxDoc,opt){
   class FixedDate extends Date{constructor(...x){super(...(x.length?x:[NOW]));}static now(){return NOW;}}w.Date=FixedDate;
   for(const n of ['XMLHttpRequest','WebSocket','EventSource','open'])w[n]=()=>{net.push(n);throw Error('external '+n);};
   const state={doc:fxDoc};
-  w.fetch=(u)=>{net.push(String(u));if(!/^\.\/data\/fx\/usdkrw\.json$/.test(String(u)))throw Error('external '+u);const d=state.doc;return d===undefined?Promise.resolve({ok:false,status:404,json:async()=>({})}):Promise.resolve({ok:true,status:200,json:async()=>JSON.parse(JSON.stringify(d))});};
+  w.fetch=(u)=>{net.push(String(u));if(!/^\.\/data\/fx\/usdkrw\.json$/.test(String(u)))throw Error('external '+u);
+    if(state.throwSync)throw Error('sync');if(state.hold)return new Promise((r)=>{state.release=(d2)=>r({ok:true,status:200,json:async()=>JSON.parse(JSON.stringify(d2))});});const d=state.doc;return d===undefined?Promise.resolve({ok:false,status:404,json:async()=>({})}):Promise.resolve({ok:true,status:200,json:async()=>JSON.parse(JSON.stringify(d))});};
   w.setTimeout=(f,ms)=>{timers.push({f,ms});return timers.length;};w.clearTimeout=()=>{};w.setInterval=w.requestAnimationFrame=()=>1;w.clearInterval=()=>{};w.alert=w.confirm=()=>true;
   const noop=()=>{},ctx=new Proxy({},{get:()=>noop,set:()=>true});w.HTMLCanvasElement.prototype.getContext=()=>ctx;w.HTMLElement.prototype.scrollIntoView=noop;
   w.addEventListener=noop;const listen=w.document.addEventListener.bind(w.document);w.document.addEventListener=(n,f,o)=>{if(n!=='DOMContentLoaded')listen(n,f,o);};
@@ -177,9 +181,10 @@ test('앱: 환율 자료 받기 전에는 이전과 같음(전체=혼합, 해외
 test('앱(CR-FX-3): 환율 자료가 있는데 그 기간 환산이 안 되면 달러 값으로 대체하지 않고 보류(원화 통화·사유 유지)',async()=>{
   const h=app(doc(pts([['2026-11-02',1300],['2026-11-20',1600,'conflict']])));try{h.w.fxHistoryParsed();await tick();
     for(const k of ['all','ov']){const b=h.w.benchmarkAssessmentForInterval(k,FROM,TO);a.equal(b.status,'hold',k);a.equal(b.valuePct,null,k);a.equal(b.currency,'KRW',k);a.ok(b.reasons.includes('fx-source-conflict'),k);a.match(b.detail,/환율 보류 .*충돌일 2026-11-20/);}
-    h.state.doc=doc(pts([['2026-11-20',1430]]));h.w.eval('_fxState.at=0;');h.w.fxHistoryParsed();await tick();
-    const m=h.w.benchmarkAssessmentForInterval('ov',FROM,TO);a.equal(m.status,'hold');a.ok(m.reasons.includes('fx-date-missing'));a.equal(m.valuePct,null);
-  }finally{h.close();}});
+  }finally{h.close();}
+  const h2=app(doc(pts([['2026-11-20',1430]])));try{h2.w.fxHistoryParsed();await tick();
+    const m=h2.w.benchmarkAssessmentForInterval('ov',FROM,TO);a.equal(m.status,'hold');a.ok(m.reasons.includes('fx-date-missing'));a.equal(m.valuePct,null);
+  }finally{h2.close();}});
 test('앱: 원화 환산 지수로 알파 계산(입출금 반영 수익률 − 원화 환산 지수), 환율 없거나 충돌이면 알파 보류',async()=>{
   const snap=(ts,price)=>{const r=P.evaluate({key:'gen',now:ts,accounts:{gen:[{id:1,ticker:'SYN',quantity:10,currentPrice:price,avgPrice:80}]},freshPrice:{'KR:SYN':true},quoteMeta:{'KR:SYN':ts-1,FX:ts-1},quoteValues:{'KR:SYN':price,FX:1400},fx:1400});a.equal(r.ok,true);return r.snapshot;};
   const s0=snap(FROM,100),s1=snap(TO,130);
@@ -222,12 +227,125 @@ test('앱(CR-FX-3): 갱신 실패 후 이전 자료 사용은 경고·실패 시
     w.fxHistoryParsed();await tick();a.equal(w.benchmarkAssessmentForInterval('ov',FROM,TO).warnings.includes('fx-refresh-failed'),false);
     h.state.doc=doc(pts([['2026-11-20',1430]]),{pair:'EURKRW'});w.eval('_fxState.at=0;');w.fxHistoryParsed();await tick();
     const b=w.benchmarkAssessmentForInterval('ov',FROM,TO);a.equal(b.status,'unverified');near(b.valuePct,21);a.ok(b.warnings.includes('fx-refresh-failed'),'이전 자료 사용 경고');
-    a.match(w.fxStatusText(),/최근 갱신 실패\(2026\.11\.28 \d\d:\d\d\) — 이전 자료 사용 중/);a.equal(h.renders(),2,'실패해도 경고 표시 위해 다시 그림');
+    a.match(w.fxStatusText(),/최근 갱신 실패\(2026\.11\.28 \d\d:\d\d · 형식 이상\) — 이전 자료 사용 중/);a.equal(h.renders(),2,'실패해도 경고 표시 위해 다시 그림');
     h.state.doc=FX;w.eval('_fxState.at=0;');w.fxHistoryParsed();await tick();a.equal(w.benchmarkAssessmentForInterval('ov',FROM,TO).warnings.includes('fx-refresh-failed'),false,'복구');a.doesNotMatch(w.fxStatusText(),/갱신 실패/);
   }finally{h.close();}
-  const n=app(undefined);try{n.w.fxHistoryParsed();await tick();const b=n.w.benchmarkAssessmentForInterval('ov',FROM,TO);a.equal(b.currency,'USD');a.ok(b.warnings.includes('fx-history-unavailable'));a.match(n.w.fxStatusText(),/환율 자료 없음 \(불러오기 실패 .*\) · 달러 지수는 USD 그대로, 알파 보류/);a.equal(n.renders(),0);}finally{n.close();}});
+  const n=app(undefined);try{n.w.fxHistoryParsed();await tick();const b=n.w.benchmarkAssessmentForInterval('ov',FROM,TO);a.equal(b.currency,'USD');a.ok(b.warnings.includes('fx-history-unavailable'));a.match(n.w.fxStatusText(),/환율 자료 없음 \(불러오기 실패 .* · 응답 실패\) · 달러 지수는 USD 그대로, 알파 보류/);a.equal(n.renders(),1,'첫 실패도 표를 다시 그려 실패 표시(CR-FX-R2-3)');}finally{n.close();}});
 test('앱: 화면 문구 — 환율 연결 시 "원화 환산" 표시, 보류 사유 한국어, 안내 문구에 출처·대조 기준',()=>{
   const html=fs.readFileSync(path.join(ROOT,'portfolio_v5.html'),'utf8');a.match(html,/fxOk\?"원화 환산"/);
   for(const k of ['benchmark-fx-converted','fx-official-unchecked','fx-history-unavailable','fx-date-missing','fx-source-conflict','fx-single-source-official','fx-prior-day-used','fx-refresh-failed'])a.match(html,new RegExp('"'+k+'":"[^"]+"'));
   a.match(html,/미국 연준 H\.10 공식값과 1% 이내 대조/);a.match(html,/달러 값으로 대신하지 않고 보류/);a.match(html,/<script defer src="has\/fx-history\.js"><\/script>/);
-  a.doesNotMatch(fs.readFileSync(path.join(ROOT,'has/fx-history.js'),'utf8').replace(/^\s*\/?\*.*$/gm,''),/https?:\/\//,'모듈은 외부 주소 없음');});
+  const mod=fs.readFileSync(path.join(ROOT,'has/fx-history.js'),'utf8').replace(/^\s*\/?\*.*$/gm,'');a.doesNotMatch(mod,/\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|import)\s*\(/,'모듈은 네트워크 요청 없음');
+  a.deepEqual((mod.match(/https?:\/\/[^'"\s]+/g)||[]).sort(),[X.SOURCES.fred.url,X.SOURCES.yahoo.url].sort(),'주소는 출처 식별용 고정값 2개뿐');});
+
+// ── 지피 CR-FX-R2-1: 날짜 계약(요청 범위 ⊇ 보존 창)·연속 수집 롤링·최종 후보 충돌 관문
+const addY=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y+n,m-1,dd));if(t.getUTCMonth()!==m-1)t.setUTCDate(0);return t.toISOString().slice(0,10);};   // 2월 29일 → 2월 28일
+const span=(from,toEx)=>{const out=[];for(let t=Date.parse(from+'T00:00:00Z');;t+=DAY){const d=new Date(t).toISOString().slice(0,10);if(d>=toEx)break;out.push(d);}return out;};
+test('수집 날짜 계약(CR-FX-R2-1): 야후 range=10y 시작일은 어떤 날(윤년·월말 포함)에도 보존 창 시작보다 52일 이상 앞 — 창 안 누락은 롤링이 아님',()=>{
+  a.equal(T.KEEP_DAYS,X.KEEP_DAYS);a.match(T.YAHOO_URL,/[?&]range=10y(&|$)/);a.equal(T.YAHOO_URL,X.SOURCES.yahoo.url);a.equal(T.FRED_URL,X.SOURCES.fred.url);
+  for(let t=Date.parse('2023-01-01T00:00:00Z');t<Date.parse('2033-01-01T00:00:00Z');t+=DAY){const today=new Date(t).toISOString().slice(0,10),start=addY(today,-10),cut=X.cutOf(today+'T00:00:00.000Z');
+    const margin=(Date.parse(cut+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/DAY;if(margin<52)a.fail(today+' 여유 '+margin+'일');}});
+function tenYear(stampIso,opt){const today=stampIso.slice(0,10),ys=span(addY(today,-10),today).filter(d=>!(opt&&opt.dropY||[]).includes(d)),fs_=span('2010-01-01',new Date(Date.parse(today+'T00:00:00Z')-7*DAY).toISOString().slice(0,10));
+  return fake({y:yahooBody(ys,ys.map(()=>1400)),f:fredBody(fs_,fs_.map(()=>1395))}).fetchFn;}
+test('수집 롤링(CR-FX-R2-1): 10년 범위 합성 응답으로 두 번 연속 수집 — 하루 밀린 정상 롤링은 저장, 창 안 날짜 누락은 review-required(윤년 경계 포함)',async()=>{
+  for(const [d1,d2] of [['2026-11-28','2026-11-29'],['2028-02-28','2028-02-29'],['2028-02-29','2028-03-01'],['2026-12-31','2027-01-01']]){
+    const out=tmpFile(),s1=d1+'T01:00:00.000Z',s2=d2+'T01:00:00.000Z';
+    const r1=await T.run({fetchFn:tenYear(s1),outFile:out,now:new Date(s1)});a.equal(r1.ok,true,d1+' '+r1.reason);a.equal(r1.doc.points[0].d,X.cutOf(s1),'첫 날짜 = 보존 창 시작');
+    const before=fs.readFileSync(out,'utf8');
+    const inWin=new Date(Date.parse(X.cutOf(s2)+'T00:00:00Z')+3*DAY).toISOString().slice(0,10);
+    const bad=await T.run({fetchFn:tenYear(s2,{dropY:[inWin]}),outFile:out,now:new Date(s2)});a.equal(bad.reason,'review-required',d2);a.deepEqual(bad.review,['yahoo-missing '+inWin]);a.equal(fs.readFileSync(out,'utf8'),before);
+    const r2=await T.run({fetchFn:tenYear(s2),outFile:out,now:new Date(s2)});a.equal(r2.ok,true,d2+' '+r2.reason);a.equal(r2.doc.points[0].d,X.cutOf(s2),'하루 밀린 정상 롤링');
+    a.ok(X.parse(r2.doc,Date.parse(s2)).ok);a.ok(X.continuity(X.parse(r1.doc,Date.parse(s2)),X.parse(r2.doc,Date.parse(s2))).ok,'앱 연속성도 정상 롤링 허용');}});
+async function seedUnchecked(){const out=tmpFile(),F0=D.filter(d=>d<='2026-10-20');   // 10-21 이후 야후 단독(unchecked) 38일
+  const r=await T.run({fetchFn:fake({y:yahooBody(D,D.map(()=>1400)),f:fredBody(F0,F0.map(d=>d==='2026-10-02'?1500:1395))}).fetchFn,outFile:out,now:new Date(NOW)});a.equal(r.ok,true,r.reason);return out;}
+test('수집 충돌 관문(CR-FX-R2-1): 야후 장애 중 연준이 기존 야후 단독 날짜를 대량 충돌로 채우면 저장 안 함(기존 바이트), 정상 신규 대조·기존 충돌 보전·소수 진짜 충돌은 저장',async()=>{
+  const F2=D.filter(d=>d<='2026-11-24');
+  let out=await seedUnchecked();const before=fs.readFileSync(out,'utf8');
+  const bad=await T.run({fetchFn:fake({y:429,f:fredBody(F2,F2.map(d=>d==='2026-10-02'?1500:d>'2026-10-20'?1500:1395))}).fetchFn,outFile:out,now:new Date(NOW+DAY)});
+  a.equal(bad.reason,'too-many-conflicts');a.ok(bad.gate.newConflicts>=20&&bad.gate.newPairs===bad.gate.newConflicts,JSON.stringify(bad.gate));a.equal(fs.readFileSync(out,'utf8'),before,'기존 바이트');
+  // 같은 대량 충돌을 이번 응답끼리 비교하던 이전 관문은 통과시켰음(분모 0) — 반례 확인
+  a.equal(T.combine(null,{},T.parseFred(fredBody(F2,F2.map(()=>1500))),false,true,new Date(NOW+DAY).toISOString()).points.filter(p=>p.check==='conflict').length,0);
+  const okRun=await T.run({fetchFn:fake({y:429,f:fredBody(F2,F2.map(d=>d==='2026-10-02'?1500:1395))}).fetchFn,outFile:out,now:new Date(NOW+DAY)});
+  a.equal(okRun.ok,true,okRun.reason);const by=byD(read(out));a.equal(by['2026-10-02'].check,'conflict','기존 충돌 보전');a.equal(by['2026-11-24'].check,'ok','새 대조 성공');a.equal(by['2026-11-27'].check,'unchecked','야후 값 보전');
+  out=await seedUnchecked();
+  const few=await T.run({fetchFn:fake({y:429,f:fredBody(F2,F2.map(d=>d==='2026-10-02'||d==='2026-11-05'?1500:1395))}).fetchFn,outFile:out,now:new Date(NOW+DAY)});
+  a.equal(few.ok,true,'진짜 충돌 1건(1/35)은 저장 후 앱이 그날만 보류');a.equal(byD(read(out))['2026-11-05'].check,'conflict');
+  const g=T.conflictGate(null,[{d:'2026-11-01',v:1400,fred:1500,check:'conflict'}]);a.equal(g.ok,false,'전체 비율 관문은 그대로(5% 우회 없음)');});
+
+// ── 지피 CR-FX-R2-2: 출처 메타데이터 결속, 본문 스트림 상한·30초 제한
+test('환율 검증(CR-FX-R2-2): 출처 교환·임의 주소·허위 정상·미래/누락/불일치 latest·정의 밖 실패 코드·이어쓴 개수 불일치·보존 창 밖 날짜 거부, 정상 부분 장애 허용',()=>{
+  const P=pts([['2026-11-19',1339],['2026-11-20',1340,'unchecked']]),ok=(o,ex)=>X.parse(doc(P,Object.assign({sources:srcFor(P,o)},ex||{})),NOW).ok;
+  a.equal(ok({}),true);
+  a.equal(ok({yahoo:{name:X.SOURCES.fred.name,url:X.SOURCES.fred.url},fred:{name:X.SOURCES.yahoo.name,url:X.SOURCES.yahoo.url}}),false,'출처 교환');
+  a.equal(ok({yahoo:{url:'https://example.invalid/'}}),false,'임의 주소');a.equal(ok({fred:{name:'FRED'}}),false,'이름 다름');
+  a.equal(ok({yahoo:{latest:'2099-01-01'}}),false,'미래 latest');a.equal(ok({yahoo:{latest:null}}),false,'latest 누락');a.equal(ok({fred:{latest:'2026-11-20'}}),false,'연준 latest 불일치(11-20은 야후 단독)');
+  a.equal(ok({yahoo:{retained:undefined}}),false);a.equal(ok({yahoo:{extra:1}}),false,'여분 필드');a.equal(ok({yahoo:{retained:1}}),false,'성공인데 이어쓴 값');
+  const U=pts([['2026-11-19',1339,'unchecked'],['2026-11-20',1340,'unchecked']]);
+  a.equal(X.parse(doc(U,{sources:srcFor(U,{fred:{status:'ok'}})}),NOW).ok,false,'연준 관측 0개인데 정상 = 허위 정상');
+  a.equal(X.parse(doc(U),NOW).ok,true,'연준 실패 표시면 통과');
+  a.equal(ok({fred:{status:'oops',retained:1}}),false,'정의 밖 실패 코드');a.equal(ok({fred:{status:'yahoo-shape',retained:1}}),false,'다른 출처 코드');
+  a.equal(ok({fred:{status:'http-503',retained:0}}),false,'실패 출처 값인데 이어쓴 개수 불일치');a.equal(ok({fred:{status:'timeout',retained:1}}),true,'정상 부분 장애(연준 값 1개 이어씀)');
+  a.equal(ok({yahoo:{status:'http-429',retained:2},fred:{status:'fred-empty',retained:1}}),false,'둘 다 실패');
+  const old=pts([['2016-01-01',1100],['2026-11-20',1340]]);a.equal(X.parse(doc(old),NOW).ok,false,'보존 창 밖 날짜');
+  for(const c of ['timeout','too-large','no-body','http-404','yahoo-shape','yahoo-empty'])a.equal(X.failCode('yahoo',c),true,c);for(const c of ['http-99','http-abc','fred-shape','','ok'])a.equal(X.failCode('yahoo',c),false,c);});
+test('수집(CR-FX-R2-2): 본문 길이 표시가 없어도 스트림 바이트가 8MB를 넘는 순간 취소, 본문 없음은 실패',async()=>{
+  let pulled=0,cancelled=false;const big=new ReadableStream({pull(c){pulled+=1<<20;c.enqueue(new Uint8Array(1<<20));},cancel(){cancelled=true;}});
+  const r=await T.getText(async()=>({status:200,headers:{get:()=>null},body:big}),T.YAHOO_URL);a.deepEqual(r,{fail:'too-large'});a.ok(cancelled,'스트림 취소');a.ok(pulled<=T.MAX_BYTES+(2<<20),'상한 직후 멈춤 '+pulled);
+  a.deepEqual(await T.getText(async()=>({status:200,headers:{get:()=>null},text:async()=>'x'}),T.YAHOO_URL),{fail:'no-body'});
+  a.deepEqual(await T.getText(async()=>({status:200,headers:{get:()=>String(T.MAX_BYTES+1)},body:stream('x')}),T.YAHOO_URL),{fail:'too-large'});
+  a.deepEqual(await T.getText(async()=>undefined,T.YAHOO_URL),{fail:'http-none'});
+  const ok=await T.getText(async()=>({status:200,headers:{get:()=>null},body:stream('가나다'.repeat(50000),7)}),T.FRED_URL);a.equal(ok.text,'가나다'.repeat(50000),'여러 조각 UTF-8 경계');});
+test('수집(CR-FX-R2-2): 실제 30초 제한 — 본문이 멈추면 정확히 30초에 취소·timeout, 기존 파일의 그 출처 값 보전',async(t)=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let cancelled=false,aborted=false;const stall=new ReadableStream({pull(){return new Promise(()=>{});},cancel(){cancelled=true;}});
+  let done=null;const p=T.getText(async(u,opt)=>{opt.signal.addEventListener('abort',()=>{aborted=true;});return {status:200,headers:{get:()=>null},body:stall};},T.YAHOO_URL).then(r=>{done=r;});
+  for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));
+  t.mock.timers.tick(T.TIMEOUT_MS-1);for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));a.equal(done,null,'29.999초엔 대기');
+  t.mock.timers.tick(1);await p;a.deepEqual(done,{fail:'timeout'});a.ok(aborted,'요청 취소 신호');a.ok(cancelled,'본문 스트림 취소');
+  t.mock.timers.reset();
+  const out=await seed();const r=await T.run({timeoutMs:30,fetchFn:fake({y:()=>({status:200,headers:{get:()=>null},body:new ReadableStream({pull(){return new Promise(()=>{});}})}),f:fredBody(FD,FD.map(d=>d==='2026-11-02'?1500:1395))}).fetchFn,outFile:out,now:new Date(NOW+DAY)});
+  a.equal(r.ok,true,r.reason);const j=read(out);a.equal(j.sources.yahoo.status,'timeout');a.equal(j.sources.yahoo.retained,j.points.filter(p=>p.check!=='fred').length);a.equal(byD(j)['2026-11-27'].v,1400,'야후 값 보전');a.ok(X.parse(j,NOW+DAY).ok);});
+
+// ── 지피 CR-FX-R2-3: 앱 갱신 종료 경로 공통 처리, 낡은 응답·근거 후퇴 거부
+const later=(d,iso)=>Object.assign(JSON.parse(JSON.stringify(d)),{fetchedAt:iso});
+test('연속성(CR-FX-R2-3): 수집 시각·관측일 후퇴, 같은 세대 다른 내용, 창 안 날짜 소실·값 변경·충돌 삭제 거부 / 정상 대조 승격·새 날짜·롤링 허용',()=>{
+  const base=doc(pts([['2026-11-02',1300],['2026-11-10',1600,'conflict'],['2026-11-20',1430,'unchecked'],['2026-11-21',1431,'fred']])),P0=X.parse(base,NOW);a.ok(P0.ok);
+  const C=(d,same)=>X.continuity(P0,X.parse(d,NOW+DAY),same).reason||'ok';
+  a.equal(C(later(base,'2026-11-27T00:00:00.000Z')),'fx-stale','수집 시각 후퇴');
+  a.equal(C(base,true),'ok','같은 문서');a.equal(C(doc(pts([['2026-11-02',1300],['2026-11-10',1600,'conflict'],['2026-11-20',1431,'unchecked'],['2026-11-21',1431,'fred']])),false),'fx-same-generation-changed');
+  const L='2026-11-28T12:00:00.000Z';
+  a.equal(C(later(doc(pts([['2026-11-02',1300],['2026-11-10',1600,'conflict'],['2026-11-20',1430,'unchecked']])),L)),'fx-stale','최근 관측일 후퇴');
+  a.equal(C(later(doc([{d:'2026-11-02',v:1300,fred:1300,check:'ok'},{d:'2026-11-10',v:1600,fred:1600,check:'ok'},{d:'2026-11-20',v:1430,check:'unchecked'},{d:'2026-11-21',v:1431,fred:1431,check:'fred'}]),L)),'fx-evidence-regressed','충돌 삭제(ok로 바꿈)');
+  a.equal(C(later(doc(pts([['2026-11-02',1300],['2026-11-20',1430,'unchecked'],['2026-11-21',1431,'fred']])),L)),'fx-evidence-regressed','충돌 날짜 소실');
+  a.equal(C(later(doc(pts([['2026-11-02',1301],['2026-11-10',1600,'conflict'],['2026-11-20',1430,'unchecked'],['2026-11-21',1431,'fred']])),L)),'fx-evidence-regressed','값 정정');
+  const grown=later(doc([{d:'2026-11-02',v:1300,fred:1300,check:'ok'},{d:'2026-11-10',v:1600,fred:1523.81,check:'conflict'},{d:'2026-11-20',v:1430,fred:1428,check:'ok'},{d:'2026-11-21',v:1432,fred:1431,check:'ok'},{d:'2026-11-27',v:1440,check:'unchecked'}]),L);
+  a.equal(C(grown),'ok','unchecked→ok, fred→ok, 새 날짜');
+  a.equal(X.continuity(P0,X.parse(later(doc(pts([['2026-11-20',1430,'unchecked'],['2026-11-21',1431,'fred']])),new Date(Date.parse('2026-11-02T00:00:00Z')+(X.KEEP_DAYS+1)*DAY).toISOString()),Date.parse('2026-11-02T00:00:00Z')+(X.KEEP_DAYS+2)*DAY)).reason,'fx-evidence-regressed','11-10 충돌은 아직 창 안');
+  a.equal(X.continuity(null,X.parse(base,NOW)).ok,true);});
+const FXA=doc(pts([['2026-11-02',1300],['2026-11-10',1600,'conflict'],['2026-11-20',1430,'unchecked']]));
+test('앱(CR-FX-R2-3): 성공 뒤 15초 시간 초과는 즉시 표 다시 그림·실패 표시, 늦은 이전 응답은 무시, 실패 뒤 재시도는 60초',async()=>{
+  const h=app(FXA);const w=h.w;try{
+    w.fxHistoryParsed();await tick();a.equal(h.renders(),1);
+    h.state.hold=true;w.eval('_fxState.at=0;');w.fxHistoryParsed();await tick();a.equal(h.renders(),1,'응답 전');
+    const t=h.timers.filter(x=>x.ms===15000).pop();t.f();await tick();
+    a.equal(h.renders(),2,'시간 초과 즉시 다시 그림');a.match(w.fxStatusText(),/최근 갱신 실패\(.* · 시간 초과\) — 이전 자료 사용 중/);a.ok(w.benchmarkAssessmentForInterval('ov',FROM,TO).warnings.includes('fx-refresh-failed'));
+    h.state.release(later(FXA,'2026-11-28T00:30:00.000Z'));await tick();a.equal(w.eval('_fxState.doc.fetchedAt'),'2026-11-28T00:00:00.000Z','늦은 응답 무시');a.equal(h.renders(),2);a.match(w.fxStatusText(),/시간 초과/);
+    h.state.hold=false;const n0=h.net.length;w.eval('_fxState.at=Date.now()-59000;');w.fxHistoryParsed();a.equal(h.net.length,n0,'59초 안 재요청 없음');
+    w.eval('_fxState.at=Date.now()-61000;');w.fxHistoryParsed();a.equal(h.net.length,n0+1,'실패 뒤 60초 재시도');await tick();a.doesNotMatch(w.fxStatusText(),/갱신 실패/,'정상 복구');a.equal(h.renders(),3);
+    w.eval('_fxState.at=Date.now()-61000;');w.fxHistoryParsed();a.equal(h.net.length,n0+1,'성공 뒤엔 6시간');
+  }finally{h.close();}});
+test('앱(CR-FX-R2-3): 즉시 예외·첫 실패도 한 번만 다시 그림, 그리기 중 재진입 없음',async()=>{
+  const h=app(FXA);const w=h.w;try{h.state.throwSync=true;let inner=0;
+    const r=h.renders;w.renderAllReturnsTables=()=>{inner++;w.fxHistoryParsed();};w.fxHistoryParsed();a.equal(inner,0,'같은 호출 안에서 그리지 않음');await tick();a.equal(inner,1,'한 번만');
+    a.match(w.fxStatusText(),/환율 자료 없음 \(불러오기 실패 .* · 응답 실패\)/);}finally{h.close();}});
+test('앱(CR-FX-R2-3): 오래된 응답·같은 세대 다른 내용·충돌 제거 응답은 쓰지 않고 이전 자료 유지 + 실패 경고, 정상 신규는 반영',async()=>{
+  const h=app(FXA);const w=h.w;try{w.fxHistoryParsed();await tick();
+    const again=async(d)=>{h.state.doc=d;w.eval('_fxState.at=0;');w.fxHistoryParsed();await tick();return w.eval('_fxState.doc.fetchedAt+"|"+_fxState.fail');};
+    a.equal(await again(later(FXA,'2026-11-27T00:00:00.000Z')),'2026-11-28T00:00:00.000Z|stale','오래된 응답');a.match(w.fxStatusText(),/이전보다 오래되었거나 근거가 줄어든 자료\) — 이전 자료 사용 중/);
+    const b=w.benchmarkAssessmentForInterval('ov',FROM,TO);a.ok(b.warnings.includes('fx-refresh-failed'));
+    a.equal(await again(doc(pts([['2026-11-02',1300],['2026-11-10',1600,'conflict'],['2026-11-20',1431,'unchecked']]))),'2026-11-28T00:00:00.000Z|stale','같은 세대 다른 내용');
+    a.equal(await again(later(doc([{d:'2026-11-02',v:1300,fred:1300,check:'ok'},{d:'2026-11-10',v:1600,fred:1600,check:'ok'},{d:'2026-11-20',v:1430,check:'unchecked'}]),'2026-11-28T00:30:00.000Z')),'2026-11-28T00:00:00.000Z|stale','충돌 제거');
+    a.equal(await again(FXA),'2026-11-28T00:00:00.000Z|','같은 문서는 정상');
+    const grown=later(doc([{d:'2026-11-02',v:1300,fred:1300,check:'ok'},{d:'2026-11-10',v:1600,fred:1523.81,check:'conflict'},{d:'2026-11-20',v:1430,fred:1428,check:'ok'},{d:'2026-11-21',v:1432,check:'unchecked'}]),'2026-11-28T00:40:00.000Z');
+    a.equal(await again(grown),'2026-11-28T00:40:00.000Z|','정상 신규 대조·새 날짜 반영');a.doesNotMatch(w.fxStatusText(),/갱신 실패/);
+  }finally{h.close();}});

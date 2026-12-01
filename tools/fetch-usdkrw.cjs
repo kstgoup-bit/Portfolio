@@ -12,26 +12,54 @@
  *   자동으로 덮지 않고 'review-required'로 중단(기존 파일 바이트 그대로). 이번에 실패한 출처의 기존 값은 그대로 이어 쓴다(부분 장애로 대조 상태를 잃지 않음).
  *   보존 기간(약 10년) 밖으로 밀려난 오래된 날짜만 정상적으로 빠진다. 기존 파일이 읽히지 않거나 형식이 이상하면 중단(사람 확인).
  *   응답 형식 이상(통화 누락·종목 다름·열 수 다름·같은 날짜 상충·범위 밖 값)이면 그 출처는 실패로 처리하고, 빈 응답은 성공으로 치지 않는다.
- *   요청 하나당 30초 제한·8MB 상한. 둘 다 실패하면 아무것도 쓰지 않고 실패(재시도·우회 없음).
+ *   요청 하나당 30초 제한(응답 본문 읽기까지 포함)·8MB 상한(본문 스트림 바이트를 세다가 넘으면 즉시 취소). 둘 다 실패하면 아무것도 쓰지 않고 실패(재시도·우회 없음).
+ * 날짜 계약(지피 CR-FX-R2-1, 12-01): 보존 창 = 수집 시각 − KEEP_DAYS(3600일, has/fx-history.js). 야후 요청 range=10y는 최소 3652일(윤년 포함)이라
+ *   보존 창을 52일 이상 여유로 덮고, 연준 CSV는 전체 이력이라 덮는다. 그래서 창 안의 기존 날짜가 응답에서 빠지면 정상 롤링이 아니라 이상(review-required)이고,
+ *   창 밖으로 밀린 날짜만 정상적으로 빠진다. 창 밖 응답 날짜는 저장하지 않는다.
+ * 충돌 관문(지피 CR-FX-R2-1): 이번 응답끼리만이 아니라 기존 보전 값과 합친 최종 후보 전체로 본다.
+ *   ① 최종 후보의 대조 날짜(ok+conflict) 중 충돌 5% 초과 ② 이번에 새로 대조된 날짜(이전 파일과 다른 ok/conflict)가 20개 이상이면 그중 충돌 5% 초과
+ *   — 둘 중 하나면 저장하지 않고 기존 바이트 유지(부분 장애 때 한 출처가 기존 단독 날짜를 대량으로 채우며 생기는 충돌 포함). 기존 충돌 보전은 ①에만 들어간다.
  * 비밀값·API 키 없음. 앱·GAS·사용자 자료 변경 없음. 투자 자문 아님. */
 const fs = require('fs'), path = require('path'), FX = require('../has/fx-history.js');
-const YAHOO_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/KRW=X?range=10y&interval=1d';
-const FRED_URL = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXKOUS';
-const MAX_BYTES = 8 * 1024 * 1024, MIN_V = 500, MAX_V = 3000, TOL = FX.TOL, MIN_POINTS = 200, KEEP_DAYS = 3700, TIMEOUT_MS = 30000;
+const YAHOO_URL = FX.SOURCES.yahoo.url, FRED_URL = FX.SOURCES.fred.url;
+const MAX_BYTES = 8 * 1024 * 1024, MIN_V = 500, MAX_V = 3000, TOL = FX.TOL, MIN_POINTS = 200, KEEP_DAYS = FX.KEEP_DAYS, TIMEOUT_MS = 30000;
+const NEW_PAIR_MIN = 20, CONFLICT_MAX = 0.05;
 const DAYRE = /^\d{4}-\d{2}-\d{2}$/;
 function day(s) { if (typeof s !== 'string' || !DAYRE.test(s)) return false; const t = Date.parse(s + 'T00:00:00Z'); return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s; }
 function okV(v) { return typeof v === 'number' && Number.isFinite(v) && v >= MIN_V && v <= MAX_V; }
 const r2 = (v) => Math.round(v * 100) / 100;
-async function getText(fetchFn, url) {
+/* 요청 하나: 연결부터 본문 끝까지 timeoutMs 안. 본문은 스트림으로 바이트를 세며 읽고 MAX_BYTES를 넘는 순간 취소(전부 받아 두고 길이 재지 않음). */
+async function getText(fetchFn, url, timeoutMs) {
+  const limit = typeof timeoutMs === 'number' && timeoutMs > 0 ? timeoutMs : TIMEOUT_MS;
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
   const opt = { method: 'GET', redirect: 'follow', headers: { 'User-Agent': 'HAS-portfolio fx (GitHub Actions)' } };
-  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') opt.signal = AbortSignal.timeout(TIMEOUT_MS);
-  const res = await fetchFn(url, opt);
-  if (!res || res.status !== 200) return { fail: 'http-' + (res && res.status) };
-  const len = res.headers && typeof res.headers.get === 'function' ? Number(res.headers.get('content-length')) : NaN;
-  if (Number.isFinite(len) && len > MAX_BYTES) return { fail: 'too-large' };
-  const text = await res.text();
-  if (typeof text !== 'string' || text.length > MAX_BYTES) return { fail: 'too-large' };
-  return { text };
+  if (ac) opt.signal = ac.signal;
+  let timer = null, reader = null, timedOut = false;
+  const timeout = new Promise((resolve) => { timer = setTimeout(() => { timedOut = true; try { if (ac) ac.abort(); } catch (e) {} try { if (reader) reader.cancel().catch(() => {}); } catch (e) {} resolve({ fail: 'timeout' }); }, limit); });
+  const work = (async () => {
+    const res = await fetchFn(url, opt);
+    if (timedOut) return { fail: 'timeout' };
+    if (!res || typeof res.status !== 'number') return { fail: 'http-none' };
+    if (res.status !== 200) return { fail: 'http-' + res.status };
+    const len = res.headers && typeof res.headers.get === 'function' ? Number(res.headers.get('content-length')) : NaN;
+    if (Number.isFinite(len) && len > MAX_BYTES) { try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {} return { fail: 'too-large' }; }
+    if (!res.body || typeof res.body.getReader !== 'function') return { fail: 'no-body' };
+    reader = res.body.getReader();
+    const chunks = []; let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (timedOut) return { fail: 'timeout' };
+      if (done) break;
+      const buf = Buffer.from(value.buffer ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : value);
+      total += buf.length;
+      if (total > MAX_BYTES) { try { await reader.cancel(); } catch (e) {} return { fail: 'too-large' }; }
+      chunks.push(buf);
+    }
+    return { text: Buffer.concat(chunks, total).toString('utf8') };
+  })();
+  try { return await Promise.race([work, timeout]); }
+  catch (e) { return timedOut ? { fail: 'timeout' } : Promise.reject(e); }
+  finally { clearTimeout(timer); work.catch(() => {}); }
 }
 function localDay(ms, tz) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms));
@@ -90,23 +118,37 @@ function combine(prev, y, f, yOk, fOk, stamp) {
   const Y = {}, F = {}, review = [];
   for (const d of Object.keys(y)) if (d >= cut && d < today) Y[d] = y[d];
   for (const d of Object.keys(f)) if (d >= cut && d < today) F[d] = f[d];
-  let retained = 0;
+  let retainedY = 0, retainedF = 0;
   for (const e of prev && prev.ok ? prev.points : []) {
     if (e.d < cut) continue;   // 정상 보존 기간 이동
     const ey = e.check === 'fred' ? undefined : e.v, ef = e.fred;
     if (ey !== undefined) {
-      if (!yOk) { if (Y[e.d] === undefined) { Y[e.d] = ey; retained++; } }
+      if (!yOk) { if (Y[e.d] === undefined) { Y[e.d] = ey; retainedY++; } }
       else if (Y[e.d] === undefined) review.push('yahoo-missing ' + e.d);
       else if (Y[e.d] !== ey) review.push('yahoo-changed ' + e.d);
     }
     if (ef !== undefined) {
-      if (!fOk) { if (F[e.d] === undefined) { F[e.d] = ef; retained++; } }
+      if (!fOk) { if (F[e.d] === undefined) { F[e.d] = ef; retainedF++; } }
       else if (F[e.d] === undefined) review.push('fred-missing ' + e.d);
       else if (F[e.d] !== ef) review.push('fred-changed ' + e.d);
     }
   }
   const dates = Array.from(new Set(Object.keys(Y).concat(Object.keys(F)))).sort();
-  return { points: dates.map((d) => pointOf(d, Y[d], F[d])), review, retained };
+  return { points: dates.map((d) => pointOf(d, Y[d], F[d])), review, retained: retainedY + retainedF, retainedY, retainedF };
+}
+/* 충돌 관문(CR-FX-R2-1): 최종 후보 전체 + 이번에 새로 대조된 날짜. prev = FX.parse 결과 또는 null. */
+function conflictGate(prev, points) {
+  const old = Object.create(null);
+  for (const e of prev && prev.ok ? prev.points : []) old[e.d] = e;
+  let pairs = 0, conflicts = 0, newPairs = 0, newConflicts = 0;
+  for (const p of points) {
+    if (p.check !== 'ok' && p.check !== 'conflict') continue;
+    pairs++; if (p.check === 'conflict') conflicts++;
+    const o = old[p.d];
+    if (!o || o.check !== p.check || o.v !== p.v || o.fred !== p.fred) { newPairs++; if (p.check === 'conflict') newConflicts++; }
+  }
+  const total = pairs > 0 && conflicts / pairs > CONFLICT_MAX, fresh = newPairs >= NEW_PAIR_MIN && newConflicts / newPairs > CONFLICT_MAX;
+  return { ok: !total && !fresh, pairs, conflicts, newPairs, newConflicts };
 }
 function readExisting(outFile, now) {
   let text;
@@ -114,30 +156,30 @@ function readExisting(outFile, now) {
   try { const p = FX.parse(JSON.parse(text), now); return p.ok ? { parsed: p } : { fail: 'existing-invalid' }; } catch (e) { return { fail: 'existing-invalid' }; }
 }
 async function run(opts) {
-  const { fetchFn, outFile, now, log } = opts, say = log || (() => {}), stamp = (now || new Date()).toISOString(), today = stamp.slice(0, 10);
+  const { fetchFn, outFile, now, log, timeoutMs } = opts, say = log || (() => {}), stamp = (now || new Date()).toISOString(), today = stamp.slice(0, 10);
   const ex = readExisting(outFile, Date.parse(stamp));
   if (ex.fail) { say('fx-hold ' + ex.fail); return { ok: false, reason: ex.fail }; }
   const got = {};
   for (const [k, url, parse] of [['yahoo', YAHOO_URL, parseYahoo], ['fred', FRED_URL, parseFred]]) {
     try {
-      const r = await getText(fetchFn, url); if (r.fail) { got[k] = { fail: r.fail }; continue; }
+      const r = await getText(fetchFn, url, timeoutMs); if (r.fail) { got[k] = { fail: r.fail }; continue; }
       const map = parse(r.text, today); got[k] = Object.keys(map).length ? { map } : { fail: k + '-empty' };
-    } catch (e) { got[k] = { fail: /^(yahoo|fred)-/.test(e && e.message) ? e.message : 'fetch-or-parse-failed' }; }
+    } catch (e) { got[k] = { fail: FX.failCode(k, e && e.message) ? e.message : 'fetch-or-parse-failed' }; }
   }
   const yOk = !!got.yahoo.map, fOk = !!got.fred.map, y = got.yahoo.map || {}, f = got.fred.map || {};
   if (!yOk && !fOk) { say('fx-failed yahoo=' + got.yahoo.fail + ' fred=' + got.fred.fail); return { ok: false, reason: 'both-failed' }; }
-  const fresh = combine(null, y, f, yOk, fOk, stamp).points, nc = fresh.filter((p) => p.check === 'conflict').length, nk = fresh.filter((p) => p.check === 'ok').length;
-  if (nk + nc > 0 && nc / (nk + nc) > 0.05) { say('fx-too-many-conflicts ' + nc); return { ok: false, reason: 'too-many-conflicts' }; }   // 출처 이상(단위·종목 바뀜 등) — 저장 안 함
   const c = combine(ex.parsed || null, y, f, yOk, fOk, stamp);
   if (c.review.length) { say('fx-review-required ' + c.review.length + ' ' + c.review.slice(0, 5).join(', ')); return { ok: false, reason: 'review-required', review: c.review }; }
+  const gate = conflictGate(ex.parsed || null, c.points);   // 기존 보전 값과 합친 최종 후보 기준 — 출처 이상(단위·종목 바뀜 등)·부분 장애 대량 충돌이면 저장 안 함
+  if (!gate.ok) { say('fx-too-many-conflicts ' + gate.conflicts + '/' + gate.pairs + ' new ' + gate.newConflicts + '/' + gate.newPairs); return { ok: false, reason: 'too-many-conflicts', gate }; }
   const points = c.points, conflicts = points.filter((p) => p.check === 'conflict').length, checked = points.filter((p) => p.check === 'ok').length;
   if (points.length < MIN_POINTS) { say('fx-too-few ' + points.length); return { ok: false, reason: 'too-few-points' }; }
-  const latestOf = (pred) => { for (let i = points.length - 1; i >= 0; i--) if (pred(points[i])) return points[i].d; return null; };
+  const st = FX.sourceStats(points);
   const doc = {
     version: 1, pair: 'USDKRW', unit: 'KRW per 1 USD', fetchedAt: stamp,
     sources: {
-      yahoo: { name: 'Yahoo Finance KRW=X 일별 종가(비공식·거래소 현지 일자)', url: YAHOO_URL, status: yOk ? 'ok' : got.yahoo.fail, latest: latestOf((p) => p.check !== 'fred') },
-      fred: { name: '미국 연준 H.10 (FRED DEXKOUS, 뉴욕 정오 매입률)', url: FRED_URL, status: fOk ? 'ok' : got.fred.fail, latest: latestOf((p) => p.check !== 'unchecked') }
+      yahoo: { name: FX.SOURCES.yahoo.name, url: YAHOO_URL, status: yOk ? 'ok' : got.yahoo.fail, latest: st.yahoo.latest, retained: c.retainedY },
+      fred: { name: FX.SOURCES.fred.name, url: FRED_URL, status: fOk ? 'ok' : got.fred.fail, latest: st.fred.latest, retained: c.retainedF }
     },
     tolerance: TOL, verification: 'unverified', points
   };
@@ -147,7 +189,7 @@ async function run(opts) {
   say('fx-done points=' + points.length + ' checked=' + checked + ' conflicts=' + conflicts + ' retained=' + c.retained + ' yahoo=' + doc.sources.yahoo.status + ' fred=' + doc.sources.fred.status);
   return { ok: true, doc, retained: c.retained };
 }
-module.exports = { run, parseYahoo, parseFred, combine, YAHOO_URL, FRED_URL, TOL, TIMEOUT_MS, MAX_BYTES };
+module.exports = { run, getText, parseYahoo, parseFred, combine, conflictGate, YAHOO_URL, FRED_URL, TOL, TIMEOUT_MS, MAX_BYTES, KEEP_DAYS, NEW_PAIR_MIN };
 if (require.main === module) {
   (async () => { const r = await run({ fetchFn: fetch, outFile: path.join(__dirname, '..', 'data', 'fx', 'usdkrw.json'), log: console.log }); process.exit(r.ok ? 0 : 1); })()
     .catch(() => { console.log('fetch-usdkrw-failed'); process.exit(1); });
