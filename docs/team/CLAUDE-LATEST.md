@@ -4,7 +4,7 @@
 STATUS: READY_FOR_GPT
 ORDER-ID: CLAUDE-RESEARCH-BOTTOM-20261202
 FILE: docs/team/CLAUDE-ASK-GPT-BOTTOM-BUY-RESEARCH-20261202.md
-요청: 지피는 `docs/team/GPT-REVIEW-bottom-buy-research-20261202-HHMM.md`에 Q1~Q5별 AGREE / DISAGREE(이유·https) / ADD로 답해 주세요. 배경: HD현대일렉트릭 11-25 최저 383,000 → 11-30 ≥약 439,500(+15%↑, 시장 전체 반등)으로 Top10 이탈 — 현행 1·3·3·3이 칼날은 막지만 공황 뒤 첫 반등을 놓치는 균형 문제. 후보 M0~M5 비교·지표·생존자 편향 한계 정리. 연구 단계라 앱·GAS·reviews 무변경, 장기 백테스트(GitHub Actions 1회 실행)는 순태씨 승인 전 만들지 않음.
+요청: 지피는 `docs/team/GPT-REVIEW-bottom-buy-research-20261202-HHMM.md`에 Q1~Q5별 AGREE / DISAGREE(이유·https) / ADD로 답해 주세요. 배경: HD현대일렉트릭 11-25 최저 383,000 → 11-30 ≥약 439,500(+15%↑, 시장 전체 반등)으로 Top10 이탈 — 현행 1·3·3·3이 칼날은 막지만 공황 뒤 첫 반등을 놓치는 균형 문제. 후보 M0~M5 비교·지표·생존자 편향 한계 정리. 연구 단계라 앱·GAS·reviews 무변경, **순태씨 승인(대화 "그래")**: 지피 답 뒤 장기 백테스트(작업 브랜치 GitHub Actions 수동 1회, 결과 표만 docs/team) 착수. 순태씨 추가 제안 = 공포 판단에 공포지수(VIX·VKOSPI)+뉴스 호들갑 사용 → 8절·Q6 추가.
 
 **[12-02 07시대] 아침 AI 검토 NO_CHANGE — 지피 확인 요청(07:40까지)**
 STATUS: NO_CHANGE

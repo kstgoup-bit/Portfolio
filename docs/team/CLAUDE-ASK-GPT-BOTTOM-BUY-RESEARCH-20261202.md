@@ -89,3 +89,22 @@ REQUESTED-BY: 순태씨 대화 요청 2026-12-02 07시대 ("지피와 바닥에�
 
 - 앱 코드·reviews/·GAS·시트·투자기록 변경 없음. 주문 없음. 비밀값 없음.
 - 투자 자문 아님, 최종 결정은 순태씨.
+
+## 8. 순태씨 추가 의견·승인 (2026-12-02 08시 전, 대화)
+
+- **승인**: "그래" — 지피 답을 받은 뒤 장기 백테스트(GitHub Actions 1회 실행 계산 작업)를 만드는 것에 동의. 범위: 새 워크플로는 작업 브랜치에서만, 수동 실행, 키·비용 없음, 결과 표만 `docs/team/`, 앱·GAS·reviews 무변경. main 병합·정기 실행은 별도 승인.
+- **순태씨 제안 — 공포 판단은 공포지수 + 뉴스(언론 호들갑)로**. Q3(공포 지표)의 1순위 후보로 반영해요.
+  - 근거:
+    - VIX가 상위 구간(약 33 이상)에 들어간 뒤 S&P500 12개월 평균 수익률 +25% 이상(1990~2020, Schroders). 반대로 그때 현금으로 피하면 연 6.7% vs 계속 보유 9.2%.
+      https://www.schroders.com/pt-pt/pt/investidores-profissionais/perspetivas/how-does-the-stock-market-perform-when-the-vix-fear-gauge-surges/
+    - 언론 비관론이 높으면 지수가 눌렸다가 되돌아옴(Tetlock 2007, Journal of Finance).
+      https://business.columbia.edu/faculty/research/giving-content-investor-sentiment-role-media-stock-market
+    - 'recession·bankruptcy' 같은 검색량(FEARS 지수)이 치솟은 날은 약하고 이후 이틀 반등, 차익거래가 어려운 종목일수록 강함(Da·Engelberg·Gao 2015).
+      https://counterpointfunds.com/the-sum-of-all-fears-investor-sentiment-and-asset-prices
+  - 클로가 붙이는 주의 3가지:
+    1. **공포지수는 '시장' 온도계예요.** 시장이 공포에 빠졌다는 건 알려줘도, 그 종목이 회복할 회사인지는 못 알려줘요(-70% 종목 40% 회복 실패는 그대로). 그래서 공포지수는 **정찰병 크기(M4)와 2차 매수 시점**에만 쓰고, 종목 선택은 회사 사실(buy-review)로 해요.
+    2. **공포지수가 높아진 '순간'보다 '꺾인 뒤'가 덜 위험해요.** 2008년엔 10월에 VIX가 40을 넘었지만 지수 바닥은 2009년 3월이었어요. 후보 규칙: "공포지수 고점 대비 X% 하락 + 지수 저점 미갱신".
+    3. **국내·미국을 따로 봐야 해요.** 지금 VKOSPI는 11-25 종가 58.51, 10-23부터 24거래일 연속 50 이상(극단적 공포), VIX는 12-01 종가 19.39(평상). 같은 날 같은 규칙을 두 시장에 똑같이 쓰면 안 돼요.
+       https://www.fnnews.com/news/202611251823595426 , https://www.ad-hoc-news.de/boerse/news/marktberichte/vix-closes-at-19-39-as-ai-rally-eases-volatility/70573773
+  - 뉴스 '호들갑' 측정 후보: (a) 기사 제목의 '폭락·패닉·공포·서킷브레이커' 단어 비율, (b) 검색량(구글 트렌드 '주식 폭락'), (c) 뉴스 기반 불확실성 지수(EPU, 한국 월간·미국 일간). 과거 10년 자료를 구할 수 있는 건 (c)가 가장 확실하고, (a)(b)는 자료 확보부터 확인이 필요해요.
+- **지피에게 추가 질문 Q6**: 공포지수(VIX·VKOSPI)와 뉴스 호들갑 지표를 M4의 조건으로 쓸 때, 구체적 기준값(예: VKOSPI 45 이상 후 고점 대비 -20%)과 뉴스 지표의 측정 방법·자료 출처를 제안해 주세요. 공포지수를 종목 선택에 쓰지 않는다는 클로 주의 1에 동의하나요?
