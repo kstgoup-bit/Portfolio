@@ -94,17 +94,34 @@ function hasKisUsDaily_(ticker, excd, token, key, secret) {
   return hasKisUsParse_(res.getContentText(), ticker, excd);
 }
 
-function hasKisUsParse_(text, ticker, excd) {
+// 실패 폐쇄: 형식 오류 행·미래 날짜 봉·응답 종목 불일치는 종목 전체를 null로 돌린다(빈 행만 건너뜀).
+// 조기 폐장·휴장·응답 종목 식별 형식은 공식 응답으로 확인하지 못해 결과에 '미검증'으로 남긴다(독립 검증 아님).
+function hasKisUsParse_(text, ticker, excd, nowMs) {
   try {
     if (typeof text !== 'string' || !text.length || text.length > 1048576) return null;
     var d = JSON.parse(text);
     if (!d || d.rt_cd !== '0' || !Array.isArray(d.output2)) return null;
+    var o1 = d.output1, rsym = '';
+    if (o1 !== undefined && o1 !== null && (typeof o1 !== 'object' || Array.isArray(o1))) return null;   // output1이 객체가 아니면 거부
+    if (o1 && Object.prototype.hasOwnProperty.call(o1, 'rsym') && o1.rsym !== undefined) {
+      if (typeof o1.rsym !== 'string') return null;                         // 숫자·null·객체 등 명시적 비정상 rsym은 거부(없음과 구분)
+      rsym = o1.rsym.trim().toUpperCase();
+      if (rsym && !/^[A-Z0-9.\-]{1,16}$/.test(rsym)) return null;
+    }
+    if (rsym && rsym.slice(-ticker.length) !== ticker) return null;         // 응답 종목 표시가 요청과 다르면 거부(빈 문자열 rsym = 없음, 미검증 표시)
     var byDate = Object.create(null), order = [];
+    function blank(v) { return v === undefined || v === null || (typeof v === 'string' && !v.trim()); }
     for (var i = 0; i < d.output2.length; i++) {
-      var row = d.output2[i], ds = row && row.xymd, cs = row && row.clos;
-      if (typeof ds !== 'string' || !/^\d{8}$/.test(ds)) continue;      // 빈 행은 건너뜀
-      var c = Number(cs);
-      if (typeof cs !== 'string' || !cs.trim() || !isFinite(c) || c < HAS_KIS_US_MIN_PRICE || c > HAS_KIS_US_MAX_PRICE) return null;
+      var row = d.output2[i];
+      // 허용 빈 행 = 배열이 아닌 일반 객체이고 xymd·clos가 둘 다 없음/null/공백 문자열(예: {}, {xymd:'',clos:''}). 배열·null·숫자 등 비객체 행은 거부.
+      if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+      var ds = row.xymd, cs = row.clos;
+      if (blank(ds) && blank(cs)) continue;
+      if (typeof ds !== 'string' || !/^\d{8}$/.test(ds)) return null;           // 날짜 형식 오류는 거부
+      // 가격 문자열은 10진수 '123' 또는 '123.45'만(앞뒤 공백 허용). 16진수(0x10)·지수(1e3)·부호·쉼표는 규격 밖이라 거부. KIS 공식 표기 규격은 미검증.
+      if (typeof cs !== 'string' || !/^\d+(?:\.\d+)?$/.test(cs.trim())) return null;
+      var c = Number(cs.trim());
+      if (!isFinite(c) || c < HAS_KIS_US_MIN_PRICE || c > HAS_KIS_US_MAX_PRICE) return null;
       var iso = ds.slice(0, 4) + '-' + ds.slice(4, 6) + '-' + ds.slice(6, 8);
       if (new Date(iso + 'T00:00:00Z').toISOString().slice(0, 10) !== iso) return null;
       if (Object.prototype.hasOwnProperty.call(byDate, iso)) {
@@ -112,16 +129,20 @@ function hasKisUsParse_(text, ticker, excd) {
       } else { byDate[iso] = c; order.push(iso); }
     }
     order.sort();
-    // 장중 봉 제외: 미국 동부 기준 오늘 날짜 봉은 16:30(마감 30분 뒤) 전에는 확정 종가가 아니므로 뺀다.
-    var now = new Date();
+    var now = new Date(typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now());
     var etDay = Utilities.formatDate(now, 'America/New_York', 'yyyy-MM-dd');
     var etHm = Number(Utilities.formatDate(now, 'America/New_York', 'HHmm'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(etDay) || !isFinite(etHm)) return null;
+    if (order.length && order[order.length - 1] > etDay) return null;     // 미국 동부 오늘보다 뒤 날짜 봉 = 시계·자료 오류로 보고 거부
+    // 장중 봉 제외: 미국 동부 기준 오늘 날짜 봉은 16:30(마감 30분 뒤) 전에는 확정 종가가 아니므로 뺀다.
     var partial = false;
-    if (order.length && order[order.length - 1] >= etDay && etHm < 1630) { order = order.filter(function (x) { return x < etDay; }); partial = true; }
+    if (order.length && order[order.length - 1] === etDay && etHm < 1630) { order = order.filter(function (x) { return x < etDay; }); partial = true; }
     if (order.length < 2) return null;                                     // 거래소가 틀리면 보통 빈 목록
     return {
       source: 'kis-overseas-daily', symbol: ticker, currency: 'USD', exchange: excd, timezone: 'America/New_York',
       adjustment: 'kis-modp-1', barCount: order.length, intradayDropped: partial,
+      verification: 'single-source-unverified', identity: rsym ? 'rsym-suffix-match-format-unverified' : 'request-echo-unverified',
+      currencyBasis: 'request-assumed-unverified', sessionCalendar: 'unverified',
       bars: order.map(function (x) { return { d: x, c: byDate[x] }; })
     };
   } catch (err) { return null; }

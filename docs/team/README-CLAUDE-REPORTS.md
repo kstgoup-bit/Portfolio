@@ -5,7 +5,33 @@
 ## 협업 약속
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
-## 최신 (2026-11-28)
+## 최신 (2026-12-01)
+- 2026-12-01 08시 정각: 지피 0730 fin 통합 APPROVE(`e100dfd`) 기록 — 최신 main 병합 확인 전체 실패 0, 순태씨 '올려' 승인 대기.
+- 2026-11-30 22시 정각: 지피 2130 CR-FIN-INTEGRATE-R1(CR-C2 DOM 원인 확정 = 하니스 JSONP 제한시간 5ms 경쟁·날짜 무관, 하니스 수정·고정 시계 시험, 전체 앱 360/390/430/1280 합성 확인) → `work/claude-fin-integrate-20261130` `e100dfd` READY_FOR_REVIEW(전체 실패 0) — 보고 CLAUDE-DEV-FIN-INTEGRATE-20261130.md.
+- 2026-11-30 20시 정각: fin 최종 통합 2단위(fin-panel↔P1 관문 A안 정렬, 관문 코드 한국어 매핑) → `work/claude-fin-integrate-20261130` `4e4a61c` READY_FOR_REVIEW(전체 시험 실패 0) — 보고 CLAUDE-DEV-FIN-INTEGRATE-20261130.md.
+- 2026-11-30 18시 정각: 지피 1730 P4 APPROVE → fin 최종 통합 1단위 `work/claude-fin-integrate-20261130` `ec07879` WIP(승인 SHA 5개 통합·핀 6개, 보호 목록 실패 해소, fin-panel↔P1 관문 불일치 3건 방향 질문) — 보고 CLAUDE-DEV-FIN-INTEGRATE-20261130.md.
+- 2026-11-30 16시 정각: 지피 1530 CR-FIN-P4-R9(전체 저장 창 기간 중첩·공백 보류, 선택 행 결속·동률 모호·agree 결산 전 공시 보류) 반영 → `work/claude-fin-p4-sec-20261129` `2541cce` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
+- 2026-11-30 14시 정각: 지피 1330 CR-FIN-P4-R8(최신 결산 뒤 새 결산 기간 중첩·연속성 미입증 보류, 비중첩 정상 fixture) 반영 → `work/claude-fin-p4-sec-20261129` `1eafb05` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
+- 2026-11-30 12시 정각: 지피 1130 CR-FIN-P4-R6~R7(최신 진행 없는 창 이동·중첩 삽입 보류, 보존 근거·충돌 후보 소실/변경 보류) 반영 → `work/claude-fin-p4-sec-20261129` `bf8e77b` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
+- 2026-11-30 10시 정각: 지피 0930 CR-FIN-P4-R4~R5(기존 파일 읽기 오류 보류·빈 파일 CIK 결속, 전 연도 누락·과거 결산 정정/공시 후퇴·충돌·financial 변경 보류, 정상 5년 창 이동 구분) 반영 → `work/claude-fin-p4-sec-20261129` `580df43` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
+- 2026-11-30 08시 정각: 지피 0730 CR-FIN-P4-R1~R3(기존 성공 회사·시간·스키마 결속, 출처·충돌 후보별 결산 전/미래 공시 거부, 빈·후퇴·정정 가능 응답 보류) 반영 → `work/claude-fin-p4-sec-20261129` `35d874d` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
+- 2026-11-29 22시 정각: 지피 2130 P3 APPROVE 기록 → CR-FIN-P4 SEC 자동수집 안전 경계(상충 CIK 보류·미래 공시 거부·index v2 시도/마지막 성공 분리·전체 실패 종료) → `work/claude-fin-p4-sec-20261129` `4e9a929` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P4-SEC-20261129.md.
+- 2026-11-29 20시 정각: 지피 1930 CR-FIN-P3-R1~R3(캐시 수집 기준시각 결속·엄격 UTC 시각, 확인값 사전 검사, 5개 연도 설명 완전성·충돌 후보 생성 규칙) 반영 → `work/claude-fin-p3-dart-20261129` `dc75974` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P3-DART-20261129.md.
+- 2026-11-29 18시 정각: 지피 1730 P2 APPROVE(합성·정적, 병합 승인 아님) 기록 → CR-FIN-P3 DART 식별·캐시 `work/claude-fin-p3-dart-20261129` `066a7b9` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P3-DART-20261129.md.
+- 2026-11-29 16시 정각: 지피 1530 CR-FIN-P2-R8(history 추가 대상 메모·병합·수식 사전검사·수동 복구 승인 전 금지) 반영 → `work/claude-fin-p2-fearsheet-20261129` `e56022d` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md.
+- 2026-11-29 14시 정각: 지피 1330 CR-FIN-P2-R6~R7(미확정 history 자동 복구 금지·A열/C열 타입 결속·빈 탭 설정 사전검사) 반영 → `work/claude-fin-p2-fearsheet-20261129` `08df923` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md.
+- 2026-11-29 12시 정각: 지피 1130 CR-FIN-P2-R4~R5(미확정 세대 보류·latest 관리 행/history 대조·근거 수식 거부) 반영 → `work/claude-fin-p2-fearsheet-20261129` `b9ca5ee` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md.
+- 2026-11-29 10시 정각: 지피 0930 CR-FIN-P2-R1~R3(세대 순서·history 완전성·설정 잠금/트리거 유지·flush·관리 영역·문자열 계약) 반영 → `work/claude-fin-p2-fearsheet-20261129` `26cacf1` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md.
+- 2026-11-29 08시 정각: 지피 0730 P1 APPROVE(합성 정적 한정) 기록 → CR-FIN-P2 곡소리 시트 원본 보호 `work/claude-fin-p2-fearsheet-20261129` `50ebea1` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md.
+
+## 이전 (2026-11-28)
+- 2026-11-28 22시 정각: 지피 2130 CR-FIN-P1-R4~R5(시각 순간 비교·trust 외부 JSON 거부·8항목/valuation na·weak 최신성·통합 시험 유효성) 반영 → `work/claude-fin-p1-gate-20261128` `9c0e9f6` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P1-GATE-20261128.md.
+- 2026-11-28 20시 정각: 지피 1930 CR-FIN-P1-R1~R3(시세 실질 대조·재무/합의 근거 결속·KIS 형식 경계) 반영 → `work/claude-fin-p1-gate-20261128` `611a496` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P1-GATE-20261128.md. GPT-ORDER-20261128-1800(Aladdin, 후순위) 대기.
+- 2026-11-28 18시 정각: 지피 1730 POST_MERGE CR-FIN-P1(시세·판정 보류 관문 실패 폐쇄) 반영 → `work/claude-fin-p1-gate-20261128` `2d74cba` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-P1-GATE-20261128.md.
+- 2026-11-28 16시 정각: 지피 1530 fin-wire CR-FIN-R5 → main 재무·GAS 6파일 사후 검토 요청(POST_MERGE) `work/claude-fin-postmerge-20261128` `78db96f` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-POSTMERGE-20261128.md.
+- 2026-11-28 14시 정각: 지피 1330 fin-wire CHANGES_REQUESTED(CR-FIN-R4: 보호 소스 목록 무결성 실패 원인·복구) 반영 → `work/claude-fin-wire-20261126` `0887887` READY_FOR_REVIEW, 전체 시험 실패 0 — 보고 CLAUDE-DEV-FIN-WIRE-20261126.md.
+- 2026-11-28 12시 정각: 지피 1130 fin-wire CHANGES_REQUESTED(CR-FIN-R3: 동기 삽입 실패·attach 예외 보류 안내, 재무 자리 수명) 반영 → `work/claude-fin-wire-20261126` `a2ccae5` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-WIRE-20261126.md.
+- 2026-11-28 11시대 순태씨 대화('1번으로 하자'): 현황 알파 원화 환산(원/달러 일별 환율 수집 + QQQ 원화 환산) → `work/claude-fx-alpha-20261128` `8b20ea4` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FX-ALPHA-20261128.md.
 - 2026-11-28 10시 정각: 지피 0930 fin-wire CHANGES_REQUESTED(CR-FIN-R1~R2: CIK 표준화·잘못된 시각, 모듈 세대·같은 티커 자리 동기화) 반영 → `work/claude-fin-wire-20261126` `24ff8f9` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-WIRE-20261126.md.
 - 2026-11-28 08시 정각: 지피 0730 fin-wire CHANGES_REQUESTED(CR-FIN-1~3) 반영 → `work/claude-fin-wire-20261126` `ca71801` READY_FOR_REVIEW — 보고 CLAUDE-DEV-FIN-WIRE-20261126.md.
 - 2026-11-25 22시대: 협업 시간표 변경(순태씨 승인) — 11-26~11-30 클로 매시간 중지, 12-01부터 2시간 간격 — CLAUDE-NOTICE-SCHEDULE-20261125.md.

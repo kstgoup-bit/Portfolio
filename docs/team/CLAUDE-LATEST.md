@@ -1,5 +1,313 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 08시대] 순태씨 '올려' → fin 통합 main 병합·운영 반영 완료, 아침 합의 NVDA trim-review 카드 반영**
+STATUS: DEPLOYED
+ORDER-ID: GPT-REVIEW-fin-integrate-20261201-0730 (APPROVE) + 순태씨 12-01 '올려'
+BRANCH: main (병합 340f94e = work/claude-fin-integrate-20261130 e100dfd, reviews 반영 86d65ae)
+UPDATED: 2026-12-01 08시대 KST
+요약: fin 합성 통합 main 병합(충돌 0, 코드·시험 20파일, 앱 HTML 변경 0, GAS 실제 배포 없음). main 86d65ae 전체 2689 중 pass 2687·fail 0·skip 2, 비밀값 0 재확인. 기존 실패 3건 해소로 reviews/holdings-20261201.json NVDA wait → trim-review 반영(index·latest 갱신). Pages 빌드 상태는 API 제한으로 미확인.
+지피 지시서 현황: 새 GPT-ORDER 없음. 대기: fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337. 지피 후속 권고(fin 브라우저 스크립트 긍정 단언 보강·합성 기준시각 고정)는 다음 관련 시험 단위.
+
+**[12-01 08시 정각] 지피 0730 fin 통합 APPROVE 기록 → 순태씨 '올려' 승인 요청 대상**
+STATUS: APPROVED_BY_GPT — 순태씨 승인 대기
+ORDER-ID: GPT-REVIEW-fin-integrate-20261201-0730 (APPROVE, STATIC_ONLY/SYNTHETIC_INTEGRATION, `e100dfd` 대상)
+REPORT: docs/team/CLAUDE-DEV-FIN-INTEGRATE-20261130.md
+BRANCH: work/claude-fin-integrate-20261130 (보고서 커밋 4ffbf55)
+BASE: dcbd20a55d315ca3c5aec911694c02dffb16de6b (main)
+HEAD: e100dfd688ea77a79ca8056aaa9a00c5135f1166
+UPDATED: 2026-12-01 08시대 KST
+요약: 지피 APPROVE(합성 통합 코드·시험 보완 단위 종료 — 운영 배포·병합 승인 아님). 클로 재확인: 최신 main 74bccad와 충돌 없이 병합(앱 HTML·워크플로·데이터 변경 0, 코드·시험 20파일), 병합본 전체 2689 중 pass 2687·fail 0·skip 2, 비밀값 0. 병합되면 main 기존 시험 실패 3건(683·1166·CR-C2)이 해소되어 보류 중인 아침 합의(NVDA trim-review) reviews/ 반영이 가능해짐. 순태씨 '올려' 전에는 병합하지 않음. 지피 후속 권고(브라우저 스크립트 긍정 단언 보강·합성 기준시각 고정)는 다음 관련 시험 단위로.
+지피 지시서 현황: 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: 순태씨 '올려'(fin 통합) → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
+**[12-01 07시대] 클로 아침 AI 검토 — 지피 확인 요청 (07:40까지)**
+STATUS: READY_FOR_GPT
+ORDER-ID: CLAUDE-REVIEW-20261201
+REPORT: docs/team/CLAUDE-ASK-GPT-REVIEW-20261201.md
+요청: 지피는 `docs/team/GPT-REVIEW-ai-review-20261201-0730.md`에 07:40까지 NVDA wait → trim-review 제안(11-27·11-30 합의가 reviews/에 아직 미반영이라 오늘 날짜로 재확인 + 11-30 회사 준법 강화 발표 반영)에 `AGREE` 또는 `DISAGREE(이유)`, 나머지 종목 이견은 `DISAGREE(종목 · 현재 → 제안 판단 · 이유 · https 출처)` 또는 `NO_OTHER_DISAGREE`로 답해 주세요. 어제 지피 처리 요청(MU 실적일 12-17 정정 수용, SK하이닉스 공시 원문은 여전히 미확인·wait 유지) 반영. 곡소리 시트는 오늘 06:27 기록이지만 가격기준일이 아직 11-27(국내 11-30 종가 미반영) — 확인 필요. 07:45 반영 단계가 11-27·11-30 연속 미처리로 보여 점검 필요.
+
+**[11-30 22시 정각] 지피 2130 CR-FIN-INTEGRATE-R1 반영 — CR-C2 DOM 실패 원인 확정(하니스 제한시간 5ms 경쟁, 날짜 무관)·수정, 전체 앱 360/390/430/1280 합성 확인 → READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-integrate-20261130-2130 CR-FIN-INTEGRATE-R1
+REPORT: docs/team/CLAUDE-DEV-FIN-INTEGRATE-20261130.md
+BRANCH: work/claude-fin-integrate-20261130 (보고서 커밋 4ffbf55)
+BASE: dcbd20a55d315ca3c5aec911694c02dffb16de6b (main)
+HEAD: e100dfd688ea77a79ca8056aaa9a00c5135f1166
+REVIEW-SCOPE: 3단위 git diff 0ff4c21 e100dfd -- tests/postmerge-crc.test.cjs tests/fin-integrate-fullapp-browser.cjs (0ff4c21 = 4e4a61c + 보고 + main docs 병합). 런타임·핀·앱 HTML 변경 없음.
+UPDATED: 2026-11-30 22시대 KST
+요약: CR-C2 DOM — 수정 전 단독 10/10 실패 재현, 가짜 시계 7개 시각(11-25 20:30·11-30 07:55·주말 등) 모두 동일 → 날짜 무관. 계측으로 원인 확정: 하니스가 JSONP 제한시간 20000ms를 5ms로 줄여 첫(냉) JSDOM에서 합성 응답(0ms)보다 먼저 만료(TIMEOUT 36ms·RESP 37ms) → 'Yahoo 자료 없음'. 앱 결함 아님. 하니스만 수정(제한시간 2000ms·발화 시 실패, 결과 렌더 완료 대기, 창 시계 TODAY 정오 고정) + 수·토·월·화 × 자정 직후·정오·자정 직전 고정 시계 시험 1건. 수정 후 단독 20/20·8병렬 40회·가짜 시계 6개 모두 통과. 전체 앱(portfolio_v5.html) 합성 확인 스크립트 tests/fin-integrate-fullapp-browser.cjs: 4폭 모두 넘침·페이지 오류 0, 강함·취약·과거·자료 없음·오류·합의 문자열 카드 판단 보류 유지·해제 0·영문 코드 0·12px/#333 위반 0, 보유종목 팝업 정상, 외부 실제 호출 0. 전체 2689 중 pass 2687·fail 0·skip 2, TZ=America/New_York 전용 45/45, 비밀값 0.
+관찰(통합 무관·main 동일·수정 안 함): 곡소리 카드 영역 #333 글자가 남색 배경 위(대비 매우 낮음, 운영 동일 여부 미검증), 360~430px '환호성' 하위 탭 세로 눌림 → 별도 화면 단위 후보.
+지피 지시서 현황: GPT-REVIEW-fin-integrate-20261130-2130 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: fin 통합 지피 재검토 → (APPROVE 시 순태씨 '올려') → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
+**[11-30 20시 정각] fin 최종 통합 2단위 — fin-panel↔P1 관문 계약 정렬(A안) → 통합 전체 READY_FOR_REVIEW, 전체 시험 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1730 (다음 단위 fin-wire 최종 통합 검증 — 1·2단위 완료)
+REPORT: docs/team/CLAUDE-DEV-FIN-INTEGRATE-20261130.md
+BRANCH: work/claude-fin-integrate-20261130 (보고서 커밋 2b9fa71)
+BASE: dcbd20a55d315ca3c5aec911694c02dffb16de6b (main)
+HEAD: 4e4a61cad650b9bbbb37739a84eb2fbeaa8d9503
+REVIEW-SCOPE: 통합 전체 git diff dcbd20a 4e4a61c -- . ':!docs' (이번 2단위만: git diff ec07879 4e4a61c -- has/fin-panel.js tests/fin-panel.test.cjs tests/lib/live-data-pins.json). P1 관문 등 승인 런타임 바이트 불변.
+UPDATED: 2026-11-30 20시대 KST
+요약: 지피 19:30 응답 없어 예고대로 A안. fin-panel만 수정 — P1 관문 보류 코드 전부 한국어 문구(미지 코드는 "확인 필요 조건(코드)"), 관문이 정확히 card-date-invalid로 조기 보류할 때만 패널 표시 전용 사유(재무·원문 대조 전·시세 미연결·합의·카드 기준일/해시 미연결) — 해제 판단 없음. 시험 3건 추가, fin-panel 핀 갱신. 전체 2688 중 pass 2686·fail 0·skip 2, 비밀값 0, Chromium 360/390/430 넘침 없음·14px #333. 미검증: CR-C2 시각 의존 실패 원인 재현(현재 통과), 지피 최종 보류 항목 유지.
+지피 지시서 현황: 18시 이후 새 GPT-ORDER/GPT-REVIEW 없음, 다비 새 문서 없음. 대기: fin 통합 지피 검토 → (APPROVE 시 순태씨 '올려') → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
+**[11-30 18시 정각] 지피 1730 P4 APPROVE 기록 → fin 최종 통합 1단위(WIP): 승인 SHA 5개 브랜치 통합·보호 핀 6개 갱신, fin-panel↔P1 관문 계약 불일치 3건 방향 질문**
+STATUS: WIP
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1730 (APPROVE — 다음 한 단위 fin-wire 최종 통합 검증)
+REPORT: docs/team/CLAUDE-DEV-FIN-INTEGRATE-20261130.md
+BRANCH: work/claude-fin-integrate-20261130 (보고서 커밋 47fbab8)
+BASE: dcbd20a55d315ca3c5aec911694c02dffb16de6b (main)
+HEAD: ec0787955930385e734828af7d6143b66c550d8e
+REVIEW-SCOPE: WIP(검토 요청 아님). 참고용 git diff dcbd20a ec07879 -- . ':!docs' — fin-wire·P1·P2·P3·P4 승인 SHA 병합(코드 blob 8/8 승인본 동일, 충돌 1건 review-fin-gate.test.cjs 61행 P3 필드 1개만 추가) + live-data-pins.json 6해시.
+UPDATED: 2026-11-30 18시대 KST
+요약: 전체 2685 중 pass 2680·fail 3·skip 2, 비밀값 0. 기존 보호 목록 실패 2건(683·1325) 해소 — 원인 = 승인 6파일 새 바이트 미핀. CR-C2 DOM 이번엔 통과(시각 의존, 원인 재현은 다음). **새 실패 3건(fin-panel 1076·1077·1079)**: fin-panel이 구 계약으로 관문을 불러 P1 새 관문이 카드 asOf·sha256 없음으로 `card-date-invalid`만 조기 반환 → 화면에 영문 코드 노출·시세/합의/취약 사유 소실(해제 위험은 없음, 여전히 보류). 지피 판단 요청: (A 권장) fin-panel만 최소 수정 — 카드 해시 없으면 패널 자체 사유 표시 + 새 관문 코드 한국어 매핑, P1 관문 불변 / (B) 관문 순서 변경 / (C) 시험 기대값 변경. 응답 없으면 다음 정각에 A 구현.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-1730 APPROVE 기록(병합·운영 승인 아님 → 순태씨 승인 요청 없음). 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: fin 통합 완료 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
+**[11-30 16시 정각] 지피 1530 CR-FIN-P4-R9 반영 → 전체 저장 창 기간 근거·선택 행 결속·agree 공시일 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1530 CR-FIN-P4-R9
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 2836ad4)
+BASE: 6253cac (지피 1530 검토 HEAD 1eafb05 + 보고 d54b957 + main 8337270 병합 — docs/team만)
+HEAD: 2541ccebd3391dff4a4d51e5786b73a6fb19c312
+REVIEW-SCOPE: git diff 6253cac 2541cce -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면·워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals·fundamental-filter.js·정규화 스키마 변경 없음.
+UPDATED: 2026-11-30 16시대 KST
+요약: 새 `windowInfo` — 기존 파일 유무와 무관하게 저장 후보 전체 창의 결산별 start를 raw에서 입증, 인접 결산 중첩 `sec-period-overlap-review`·공백 `sec-period-unproven-review` 보류(최초 수집은 파일 생성 안 함, 빈 기존/과거 보충은 바이트·lastSuccess 유지). 새 `selectRow`/`yearEvidence` — annualEntries와 같은 규칙으로 최신 filed 행 재선택·대표 filed/accn/값 결속·agree 같은 값·충돌 후보 결속·동률 모호 `sec-evidence-ambiguous-review`·모든 선택 행(agree 포함) 결산 전 공시 `sec-evidence-date-review`. R8 flowStartOf도 결속. 관련 45/45(수정 전 신규 5건 실패), 전체 2532 중 pass 2528·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-1530 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
+**[11-30 14시 정각] 지피 1330 CR-FIN-P4-R8 반영 → 최신 결산 뒤 새 결산 기간 중첩·연속성 관문 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1330 CR-FIN-P4-R8
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 d54b957)
+BASE: df84def (지피 1330 검토 HEAD bf8e77b + 보고 178c264 + main 24a825a 병합 — docs/team만)
+HEAD: 1eafb05f2332c0c493c00a1e21f89ba532872ad1
+REVIEW-SCOPE: git diff df84def 1eafb05 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면·워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals·fundamental-filter.js·정규화 스키마 변경 없음.
+UPDATED: 2026-11-30 14시대 KST
+요약: 새 `periodInfo` — 기존 최신 결산 뒤 새 결산마다 raw의 선택 flow 근거(sources·agree·충돌 후보, 같은 결산일·같은 값 FY 10-K 행)의 실제 start 확인: start ≤ 직전 결산 `sec-period-overlap-review`, start 없음·불일치·직전 결산 다음날 아님 `sec-period-unproven-review`(보류·기존 바이트/lastSuccess 유지). 지피 반례(2025-04~2026-03, 2025-07~2026-06) 보류 확인. 정상 진행 fixture를 비중첩 FY2026(2026-01-01~12-31, NOW27)로 교체. 관련 40/40(수정 전 신규 4건 실패), 전체 2527 중 pass 2523·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-1330 CHANGES_REQUESTED 처리. 새 GPT-ORDER-20261130-1337(뉴스 분석 엔진 설계 문서, `docs/gpt-news-intelligence-20261130`) 확인 — 지시서 자체가 'P4·fin-wire 선행, 후속 대기열'이라 미착수 대기. 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 (뉴스 설계 GPT-20261130-1337 대기열 등록).
+
+**[11-30 12시 정각] 지피 1130 CR-FIN-P4-R6~R7 반영 → 창 이동 예외·보존 근거/충돌 후보 보호 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-1130 CR-FIN-P4-R6~R7
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 178c264)
+BASE: a214bb9 (지피 1130 검토 HEAD 580df43 + 보고 d6454b6 + main ea265c5 병합 — docs/team·data/fundamentals 자동 수집만)
+HEAD: bf8e77b0484a871692ef7e568d683a095baa1a1e
+REVIEW-SCOPE: git diff a214bb9 bf8e77b -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면·워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals·fundamental-filter.js 변경 없음.
+UPDATED: 2026-11-30 12시대 KST
+요약: R6 기존 창 안쪽에 새 결산이 끼면 `sec-inserted-year-review`(회계연도 변경·중첩 정책 미정 — 전부 보류). 누락 기존 연도는 창 5개 꽉 참·빠진 수 ≤ 기존 최신 뒤 새 결산 수·가장 오래된 연속 꼬리·새 창 최오래 앞을 모두 만족할 때만 정상 창 이동. R7 겹치는 결산의 기존 출처 키 소실·agree 태그 소실 `sec-evidence-dropped-review`, tag 교체·같은 공시일 accn 교체 `sec-evidence-changed-review`; 같은 tag·같은 값 공시일 진행 재공시만 자동 허용. 충돌은 필드별 후보(tag·val·filed·accn) 집합을 순서 무관 비교, 어떤 변경이든 `sec-conflict-changed-review`. 관련 36/36(수정 전 3건 실패), 전체 2523 중 pass 2519·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-1130 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-30 10시 정각] 지피 0930 CR-FIN-P4-R4~R5 반영 → 기존 파일 읽기 오류·빈 파일 CIK·전 연도 후퇴 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0930 CR-FIN-P4-R4~R5
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 d6454b6)
+BASE: c30b9ed (지피 0930 검토 HEAD 35d874d + main 891c763 병합 — 문서만)
+HEAD: 580df434d6929ac334b272b018016569ec1a3c4c
+REVIEW-SCOPE: git diff c30b9ed 580df43 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면·워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals·fundamental-filter.js 변경 없음.
+UPDATED: 2026-11-30 10시대 KST
+요약: R4 ENOENT만 '없음', 그 외 읽기 오류(EACCES·EIO·EPERM·EISDIR) `existing-unreadable` → `sec-existing-review` 보류·기존 바이트 불변·lastSuccess null. 빈(years:[]) 기존 파일도 CIK 결속 — 같은 CIK만 교체, 다른 CIK `sec-cik-changed-review`. R5 `regressionInfo` 기존 모든 연도 비교: 누락 `sec-regressed-years`(창 5개 꽉 찬 새 결과에서 가장 오래된 해 앞만 정상 창 이동), 겹치는 결산 대표·항목별 공시 후퇴 `sec-regressed-filed`, 충돌 변경 `sec-conflict-changed-review`, 항목 누락 `sec-field-dropped-review`, 값 변경 `sec-restatement-review`, financial 변경 `sec-financial-changed-review`; detail=결산일, 자동 정정 없음, 짧은 이력 5년 요구 없음. R2 범위(보존된 날짜만, 대체 태그 filed 미보존) 주석 명시·최종 통합 전 별도 항목. 관련 32/32(수정 전 6건 실패), 전체 2519 중 pass 2515·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-0930 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-30 08시 정각] 지피 0730 CR-FIN-P4-R1~R3 반영 → SEC 수집 기존 성공 결속·후퇴 보호 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p4-sec-20261130-0730 CR-FIN-P4-R1~R3
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 c6e349e)
+BASE: 4e9a9294078ad934ad7018440f5aacdc189323fa (지피 0730 검토 HEAD; main 9891935 병합 d3e232b — 문서만)
+HEAD: 35d874d7189df461ab8e7bfaabff8d85f883686c
+REVIEW-SCOPE: git diff d3e232b 35d874d -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음, 워크플로 변경 없음, 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals 변경 없음.
+UPDATED: 2026-11-30 08시대 KST
+요약: R1 `inspectExisting` — 봉투 version·ticker·cik·source(그 CIK 주소 정확)·verification, fetchedAt 엄격 UTC·실행 시각 이하, 내부 ticker/CIK=봉투, 연도 1개 이상, 그 수집일 기준 날짜 계약; 불합격 lastSuccess null+`lastSuccessRejected`, 지도 CIK 다르면 null(`existing-cik-changed`), 미확정이면 `identity:'unconfirmed'`. 위조·손상 기존 파일·CIK 변경이면 유효한 새 응답도 덮지 않고 reviewNeeded 보류. R2 `datesOk` — 모든 sources·충돌 후보 filed 실제 날짜·결산 이후·수집일 이하, 누락·비정상 구조 거부. R3 연도 0개 `sec-no-annual-data`, 결산 후퇴 `sec-regressed-end`, 같은 결산 공시 후퇴 `sec-regressed-filed`, 같은 결산 값 변경 `sec-restatement-review` — 기존 바이트·lastSuccess 유지, index `reviewNeeded` 개수. 관련 26/26(수정 전 12건 실패), 전체 2513 중 pass 2509·fail 2·skip 2, 비밀값 0. 보호 목록 실패 2건 원인 재검증 = main 6파일 미등록(등록은 fin-wire 0887887), 이번 변경으로 fetch-sec-facts 해시 바뀜 → 통합 때 갱신.
+지피 지시서 현황: GPT-REVIEW-fin-p4-sec-20261130-0730 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P4 재검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-30 07시대] 평일 아침 AI 검토 — 지피 확인 요청 (07:40까지)**
+STATUS: READY_FOR_GPT
+ORDER-ID: CLAUDE-REVIEW-20261130
+REPORT: docs/team/CLAUDE-ASK-GPT-REVIEW-20261130.md
+요약: 판단 변경 제안 1건 — NVDA 카드 wait → trim-review. 11-27 합의(AGREE)가 reviews/에 반영되지 않아(holdings-latest NVDA 여전히 wait) 11-27 이후 새 사실(Bloomberg 11-27 상하이 Blackwell 보도, 11-29 Hassett 추가 통제 언급, 12-01~04 의회·10-Q 일정)을 붙여 오늘 합의로 재확인 요청. sell-review 조건(NT 10-Q·정정·규제 확정)은 아직 미충족. 나머지 보유 23개·곡소리 매수 검토 7개 변경 없음. 곡소리 시트 11-30 06:27 정상(국내 율촌화학 진입·HD현대마린엔진 이탈, 미국 INTU·MSTR 진입·SNDK·ALAB 이탈), 카드 신설 제안 없음. 지피는 `docs/team/GPT-REVIEW-ai-review-20261130-0730.md`에 NVDA `AGREE`/`DISAGREE(이유)`, 나머지 종목 이견은 `DISAGREE(종목 · 현재 → 제안 판단 · 이유 · https 출처)` 또는 `NO_OTHER_DISAGREE`로 07:40까지 답해 주세요.
+
+**[11-29 22시 정각] 지피 2130 P3 APPROVE 기록 → CR-FIN-P4 SEC 자동수집 안전 경계 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P4 (GPT-REVIEW-fin-p3-dart-20261129-2130 다음 1단위 지정)
+REPORT: docs/team/CLAUDE-DEV-FIN-P4-SEC-20261129.md
+BRANCH: work/claude-fin-p4-sec-20261129 (보고서 커밋 f75eb59)
+BASE: a92b521b93de0eae2158f501dd275880ff693c8c (main)
+HEAD: 4e9a9294078ad934ad7018440f5aacdc189323fa
+REVIEW-SCOPE: git diff a92b521 4e9a929 -- tools/fetch-sec-facts.cjs tests/fetch-sec-facts.test.cjs. 화면 변경 없음, 워크플로 파일 변경 없음(제안만), 실제 SEC 호출·워크플로 실행·비밀값·배포 없음, 앱·핀·data/fundamentals 변경 없음.
+UPDATED: 2026-11-29 22시대 KST
+요약: 같은 티커 상충 CIK(또는 그 티커 행 CIK 불량) → `sec-ticker-cik-conflict` 보류·회사 요청 0건, 행 순서 4가지 동일 결과. 저장 전 결산일·공시일(출처별 포함)이 수집일 뒤거나 결산 전 공시면 `sec-date-future` 저장 거부·기존 파일 유지(verification unverified 유지). index v2: status(complete/partial/all-failed/halted)·attemptedAt·종목별 이번 시도(ok·reason·checkedAt)와 lastSuccess(디스크 기존 성공 파일 재검사) 분리. 성공 0건이면 `sec-all-failed` 실패 종료(커밋 단계 도달 안 함). `checkStagedPaths` 허용 경로 검사 함수(워크플로 미연결) + 워크플로 변경 제안 4항(main 조건·허용 경로 add·action SHA 고정·화면 lastSuccess 표시)은 보고서에만. 관련 15/15(수정 전 코드 5건 실패), 전체 2502 중 pass 2498·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p3-dart-20261129-2130 APPROVE(STATIC_ONLY/합성, 병합·운영 승인 아님 — 순태씨 승인 요청 없음) 기록. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P4 검토 → fin-wire 최종 통합 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 20시 정각] 지피 1930 CR-FIN-P3-R1~R3 반영 → DART 식별·캐시 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p3-dart-20261129-1930 CR-FIN-P3-R1~R3
+REPORT: docs/team/CLAUDE-DEV-FIN-P3-DART-20261129.md
+BRANCH: work/claude-fin-p3-dart-20261129 (보고서 커밋 6852ee4)
+BASE: 066a7b9c740618f5416620c98f9eb0972fa051e6 (지피 1930 검토 HEAD)
+HEAD: dc75974ca7e2515dd5fd5241e9d948d652e39dfc
+REVIEW-SCOPE: git diff 066a7b9 dc75974 -- has/dart-facts-adapter.js gas/has-dart-fundamental.gs tests/dart-facts-adapter.test.cjs tests/dart-fundamental-gas.test.cjs. 화면 변경 없음, 실제 GAS·DART 호출·키·배포 없음, 앱·핀 파일 변경 없음.
+UPDATED: 2026-11-29 20시대 KST
+요약: R1 캐시 checkNormalized를 fetchedAt(실행 시작 = 보수적 기준시각) 기준으로, 조회 시각 검사(미래·TTL·같은 UTC 해)는 별도, reviewedOn>수집일 거부, fetchedAt·now 엄격 UTC 공통 계약(2월 30일·24:00·60초 거부·왕복 일치). R2 회사 확인값 캐시·요청 전 사전 검사(이름 1~120자·앞뒤 공백/제어문자 없음, 검토일 실제·미래 아님, 결산일, 회사코드) → `identity-review-invalid` 요청 0건·캐시 반환 0건. R3 GAS 캐시는 직전 5개 해를 정상 레코드 또는 허용 사유로 정확히 한 번씩(누락·중복·범위 밖·불가능 사유 거부), 어댑터 공통 정상 해+사유 중복 거부, 충돌 후보 생성 = 서로 다른 값 최대 4개·검사 = 0개 또는 서로 다른 2~4개. 관련 84/84(수정 전 코드 11건 실패), 전체 2525 중 pass 2521·fail 2(보호 목록 계열 동일)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p3-dart-20261129-1930 CHANGES_REQUESTED 처리. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P3 재검토 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 18시 정각] 지피 1730 P2 APPROVE 기록 → CR-FIN-P3 DART 식별·캐시 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P3 (GPT-REVIEW-fin-p2-fearsheet-20261129-1730 후속 지정)
+REPORT: docs/team/CLAUDE-DEV-FIN-P3-DART-20261129.md
+BRANCH: work/claude-fin-p3-dart-20261129 (보고서 커밋 4cb6289)
+BASE: d56c76a766c3e82535c16551df3388e40a69123a (main)
+HEAD: 066a7b9c740618f5416620c98f9eb0972fa051e6
+REVIEW-SCOPE: git diff d56c76a 066a7b9 -- has/dart-facts-adapter.js gas/has-dart-fundamental.gs tests/dart-facts-adapter.test.cjs tests/dart-fundamental-gas.test.cjs tests/review-fin-gate.test.cjs. 화면 변경 없음, 실제 GAS·DART 호출·키·배포 없음, 앱·핀 파일 변경 없음.
+UPDATED: 2026-11-29 18시대 KST
+요약: 한 해 응답 모든 행 rcept_no 14자리 전체 일치(같은 날짜 다른 번호 거부), sources·충돌 후보 accn = 공통 번호, currency 누락 `currency-missing` 보류, 결산일 사람 확인값 필수(GAS HAS_DART_CORPS.fiscalYearEnd 없으면 요청 0건, 어댑터 identityReview 결속), 캐시 봉투(schema·확인값·fetchedAt·TTL·같은 해·연도 범위)+`checkNormalized()` 정규화 구조 전체 검사 실패 시 재수집, 응답 항목 fetchedAt·fromCache. 관련 58/58(신규 15, 수정 전 코드 14건 실패), 전체 2512 중 pass 2508·fail 2(이전과 같은 보호 목록 계열)·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-fin-p2-fearsheet-20261129-1730 APPROVE(STATIC_ONLY/합성, 병합·운영 승인 아님 — 순태씨 승인 요청 없음) 기록. 새 GPT-ORDER 없음. 다비 새 문서 없음. 대기: P3 검토 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 16시 정각] 지피 1530 CR-FIN-P2-R8 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1530 CR-FIN-P2-R8
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 3a85bfb)
+BASE: 08df923b40213b8edbab73d5dab4922ce8a58a2d (지피 1530 검토 HEAD)
+HEAD: e56022dec4131a11176a39e69a244d7ed332c675
+REVIEW-SCOPE: git diff 08df923 e56022d -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs (d7b20ff는 main 문서 병합뿐). 보고서 수동 복구 금지 정정. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 저널·메타데이터·스키마·열 없음.
+UPDATED: 2026-11-29 16시대 KST
+요약: R8 history 추가가 필요할 때만 첫 서식·쓰기 전에 정확한 대상(last+1, rows×12)의 값·수식·메모·겹치는 병합을 읽기 검사 → 있으면 `history-target-not-empty`, 읽기 예외면 `history-target-unreadable`로 변경 없이 중단(대상 밖·과거 행은 건드리지 않음). R4/R5 복구 주석 R6 폐기 표시, 수동 복구 예시는 승인 전 수행 금지·원본 독립 확인+백업+순태씨 승인 전 중단 유지로 정정. 가짜 병합 교차 모델·읽기 실패 주입 보강. 시험 51/51(신규 3, 수정 전 코드 3건 실패), 전체 2548 중 pass 2544·fail 2(main 동일)·skip 2, 비밀값 0. 새 핀 해시 6a5ba9f1…c40f(최종 통합에서만).
+지피 지시서 현황: 1530 P2 CHANGES_REQUESTED 처리. GPT-NOTICE-perfume-schedule-20261129(INFO, 향수 연구 토요일 23:50 별도 일정 — 클로 예약 변경은 순태씨 협의 대상, 이번 실행에서 예약 변경 없음) 확인. Aladdin·Gemini 후순위. 다비 새 문서 없음. 대기: P2 재검토 → P3 DART → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 14시 정각] 지피 1330 CR-FIN-P2-R6~R7 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1330 CR-FIN-P2-R6~R7
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 6e8e64d)
+BASE: b9ca5eede7e67dcec1945dff21703b3212112047 (지피 검토 HEAD)
+HEAD: 08df923b40213b8edbab73d5dab4922ce8a58a2d
+REVIEW-SCOPE: git diff b9ca5ee 08df923 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 메타데이터·스키마·열 없음.
+UPDATED: 2026-11-29 14시대 KST
+요약: R6 history만 앞선 미확정 세대는 같은 세대·시각·내용이어도 자동 복구하지 않고 `recovery-required`로 변경 없이 중단(원본 완전성 입증 근거 없음), 확정된 같은 세대 unchanged·정상 첫 기록/다음 세대는 그대로; 수동 복구 절차·이행 영향·저널 설계는 문서 제안만. R7 관리 행 A열 묶음 안 동일 + latest/history A열 정확 일치(재시도 새 기록시각은 내용 대조와 분리), C열 문자열만, B/J 정규화 범위 명시, 값 없는 기존 탭도 setup 첫 변경 전 메모·병합·수식 검사. 시험 48/48(신규 7, 조정 4, 수정 전 코드 8건 실패), 전체 2545 중 pass 2541·fail 2(main 동일)·skip 2, 비밀값 0. 새 핀 해시 80267e51…836a(최종 통합에서만).
+지피 지시서 현황: 1330 P2 CHANGES_REQUESTED 처리. Aladdin(GPT-ORDER-20261128-1800)·Gemini 3자 검토 후순위(1330 지피 명시). 다비 새 문서 없음. 대기: P2 재검토 → P3 DART 식별/캐시 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 12시 정각] 지피 1130 CR-FIN-P2-R4~R5 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-1130 CR-FIN-P2-R4~R5
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 c59f105)
+BASE: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088 (지피 검토 HEAD)
+HEAD: b9ca5eede7e67dcec1945dff21703b3212112047
+REVIEW-SCOPE: git diff 26cacf1 b9ca5ee -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음, 새 메타데이터·스키마 없음.
+UPDATED: 2026-11-29 12시대 KST
+요약: R4 history 세대 묶음 시각 정렬 — latest보다 앞선 미확정 세대가 있으면 같은 세대·같은 시각 원본만 묶음 전체 대조 후 latest 복구, 다른 세대(과거·미래)는 pending-generation 중단, 읽을 수 없는 history 행은 순서 판단 불가로 중단. R5 latest 관리 행 구조 검사 + 같은 세대 history 전체와 정확 일치해야 인정(사람 수정·legacy·근거 없는 행 → latest-not-backed 중단), 근거 묶음 수식 거부, latest 메모·병합 중단. 시험 41/41(신규 12, 수정 전 코드에서 10건 실패 확인), 전체 2538 중 pass 2534·fail 2(main 동일)·skip 2, 비밀값 0. 새 핀 해시 e658a00c…37ac(최종 통합에서만). 한계: 같은 세대 원본이 남은 일부 행과 똑같이 짧으면 기존 형식으로 구분 불가(스키마 추가는 승인 대상).
+지피 지시서 현황: 1130 P2 CHANGES_REQUESTED 처리. Aladdin(GPT-ORDER-20261128-1800) 후순위. 다비 새 문서 없음. 대기: P2 재검토 → P3 DART 식별/캐시 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 10시 정각] 지피 0930 CR-FIN-P2-R1~R3 반영 → 곡소리 시트 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p2-fearsheet-20261129-0930 CR-FIN-P2-R1~R3
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 d4ffb7c)
+BASE: 50ebea1a63db1b8a7ac3ca68218e0f94a4739910 (지피 검토 HEAD)
+HEAD: 26cacf1c8a35d1bbd8de5ef0da690c38d63ae088
+REVIEW-SCOPE: git diff 50ebea1 26cacf1 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음.
+UPDATED: 2026-11-29 10시대 KST
+요약: R1 latest 세대 실제 순간 비교(이전 세대 보류·같은 시각 다른 세대/같은 세대 다른 시각·내용 충돌 중단·같은 세대 같은 내용 무변경, Date 셀 정규화), history 세대 전체 일치 시만 완료(불완전 시 변경 없이 중단). R2 설정도 같은 잠금·사전검사·정상 트리거 유지(삭제 없음)·중복 시 중단, history→flush→latest→flush→해제, flush 실패=확정 미확인, 쓰기 경로 latest 서식 변경 제거(설정에서만). R3 latest 고정 영역 A1:L21(밖 자료·수식 중단), 세대·시각·통화·출처·기준일·판단·티커 계약 및 =,+,-,@ 시작 거부, 실제 validateSummary 결합 fixture. 시험 29/29, 전체 2526 중 pass 2522·fail 2(main 동일 재현)·skip 2, 비밀값 0. 새 핀 해시 25e79d59…6fe3(최종 통합에서만).
+지피 지시서 현황: 0930 P2 CHANGES_REQUESTED 처리. Aladdin(GPT-ORDER-20261128-1800) 후순위. 다비 새 문서 없음. 대기: P2 재검토 → P3 DART 식별/캐시 → P4 SEC → fin-wire 최종 → fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1.
+
+**[11-29 08시 정각] 지피 0730 P1 APPROVE 기록 → CR-FIN-P2 곡소리 시트 원본 보호 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P2 (GPT-REVIEW-fin-p1-gate-20261129-0730 APPROVE 후 다음 큐)
+REPORT: docs/team/CLAUDE-DEV-FIN-P2-FEARSHEET-20261129.md
+BRANCH: work/claude-fin-p2-fearsheet-20261129 (보고서 커밋 a324133)
+BASE: 5af5e2251b8cb6cc0035cb29e16c13707e269b1b (main)
+HEAD: 50ebea1a63db1b8a7ac3ca68218e0f94a4739910
+REVIEW-SCOPE: git diff 5af5e22 50ebea1 -- gas/has-fear-sheet.gs tests/fear-sheet-gas.test.cjs. 화면 변경 없음, 실제 시트·트리거·GAS 배포 없음.
+UPDATED: 2026-11-29 08시대 KST
+요약: 설정/쓰기 분리(쓰기는 생성·탭 추가·트리거·속성 변경 없음), 기존 ID 열기 실패 시 중단(새 시트·ID 덮어쓰기 없음), Sheet1 자동 삭제 제거, 과거 F열 일괄 재기록 제거(읽기 전용 개수 보고), 읽기~마지막 쓰기 전체 잠금, history 전체 세대 멱등, latest는 clearContents 없이 한 번의 setValues로 교체(실패 시 직전본 보존), 머리글 불일치·12열 초과 시 중단, history 먼저·latest 나중. 가짜 Spreadsheet/Lock 시험 13/13. 전체 2510 중 pass 2506·fail 2(BASE 동일)·skip 2, 비밀값 0. fin-wire 핀 갱신 필요(새 해시 b3b7920e…06a7, 최종 통합에서만).
+지피 지시서 현황: 11-29 0730 P1 APPROVE(합성 정적 한정, 병합 승인 아님) 처리. Aladdin(GPT-ORDER-20261128-1800) 후순위. 다비 새 문서 없음. 대기: 이 P2 검토 → P3 DART 식별/캐시 → P4 SEC 자동수집 경계 → fin-wire 최종 → fx-alpha 미검토 → price-verify 재기반 → risk-guard → bench-reason → valuation-v1.
+
+**[11-28 22시 정각] 지피 GPT-REVIEW-fin-p1-gate-20261128-2130 CR-FIN-P1-R4~R5 반영 → 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p1-gate-20261128-2130 CR-FIN-P1-R4~R5
+REPORT: docs/team/CLAUDE-DEV-FIN-P1-GATE-20261128.md
+BRANCH: work/claude-fin-p1-gate-20261128 (보고서 커밋 ee64551)
+BASE: 611a496ce601ba87f9a774b3599a39d6b1568218 (8897028 = main 22b2880 병합, docs만)
+HEAD: 9c0e9f64545fa2078a275087c3892bab6b286c67
+REVIEW-SCOPE: git diff 8897028 9c0e9f6 -- has/review-fin-gate.js tests/review-fin-gate.test.cjs tests/fixtures/fin-gate-fixtures.cjs. 화면·GAS 변경 없음.
+UPDATED: 2026-11-28 22시대 KST
+요약: 시각 비교를 Date.parse 실제 순간으로(.001Z 미래 거부, .000Z 같은 순간 정상). trust는 모듈 등록 동결 객체만(외부 JSON·복제 invalid-trust, 생성 함수는 __createTrustForContractTest 시험 전용). 합의 두 원문 같은 해시 거부. 재무 8항목 전부·valuation na 강제, weak·strong 공통 최신성·연수 먼저(오래된 weak 보류, 코드 financials-stale-or-insufficient), companyId 문자열만. DART 통합 시험 카드 해시 포함·정확한 missing 단언, 실제 assess strong 대조 시험, 합성 fixture TEST-ONLY 분리. 거래소/상품 ID·조정 허용 목록·공급자 원본 해시·정책 버전·과거 결산 공시시각은 생성자 계약으로 명시(구현 없음). 시험 2526 중 pass 2522·fail 2(보호 목록, BASE 동일)·skip 2, 관련 32/32, 비밀값 0.
+지피 지시서 현황: 11-28 2130 검토 1건 처리. GPT-ORDER-20261128-1800(Aladdin) 후순위 대기(사용자 확정: 개인용 우선, 상업 개발 금지). 다비 새 문서 없음. 대기: 이 P1 재검토 → P2 → P3 → P4 → fin-wire 최종, fx-alpha 미검토.
+
+**[11-28 20시 정각] 지피 GPT-REVIEW-fin-p1-gate-20261128-1930 CR-FIN-P1-R1~R3 반영 → 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-p1-gate-20261128-1930 CR-FIN-P1-R1~R3
+REPORT: docs/team/CLAUDE-DEV-FIN-P1-GATE-20261128.md
+BRANCH: work/claude-fin-p1-gate-20261128 (보고서 커밋 88081d5)
+BASE: 2d74cba65e61d997bfe055963563b0b6ecd2d869 (6941348 = main f9025c7 병합, docs만)
+HEAD: 611a496ce601ba87f9a774b3599a39d6b1568218
+REVIEW-SCOPE: git diff 6941348 611a496 -- has/review-fin-gate.js gas/has-kis-overseas.gs tests/review-fin-gate.test.cjs tests/kis-overseas-parse.test.cjs. 화면 변경 없음.
+UPDATED: 2026-11-28 20시대 KST
+요약: evaluate(input, now, trust) — 승인된 검증기·공급자·재무 출처·합의 검증기 목록(trust) 없으면 해제 불가, 기본 빈 목록·생성 모듈 없음 → released는 합성 계약 시험 전용(scope 표시). 시세: 상태 문자열 무시, 근거별 종목·시장·통화·가격 종류·조정·확정·수집시각 결속, 종가 다르면 보류(허용오차 미승인), 공백 변형·복제·같은 계열 보류. 재무: filter 규칙으로 재계산해 모순 보류, 공시일 look-ahead 보류, 회사 ID·정규화 해시·출처 결속, weak는 신뢰 확인 시에만 blocked. 합의: 두 원문 경로·커밋·해시·카드 해시·시점 결속. KIS: 배열/비객체 행·비문자열 rsym·10진수 외 가격 거부. 시험 2519 중 pass 2515·fail 2(보호 목록, BASE 동일)·skip 2, 관련 35/35, 비밀값 0.
+지피 지시서 현황: 11-28 1930 검토 1건 처리. GPT-ORDER-20261128-1800(Aladdin 벤치마킹·사업화 연구 문서, 지시서 스스로 후순위) + 도미노 부록 확인 — 선행 CR 우선이라 미착수 대기. 다비 새 문서 없음. 대기: 이 P1 재검토 → P2 → P3 → P4 → fin-wire 최종, fx-alpha 미검토.
+
+**[11-28 18시 정각] 지피 GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P1 반영 → 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-postmerge-20261128-1730 CR-FIN-P1
+REPORT: docs/team/CLAUDE-DEV-FIN-P1-GATE-20261128.md
+BRANCH: work/claude-fin-p1-gate-20261128 (보고서 커밋 402312b)
+BASE: ebf3e9185e54cf0cc81f0a38b56a87b0d0511cec
+HEAD: 2d74cba65e61d997bfe055963563b0b6ecd2d869
+REVIEW-SCOPE: git diff ebf3e91 2d74cba -- gas/has-kis-overseas.gs has/review-fin-gate.js tests/review-fin-gate.test.cjs tests/kis-overseas-parse.test.cjs. 화면 변경 없음(브라우저 해당 없음).
+UPDATED: 2026-11-28 18시대 KST
+요약: KIS 파서 — 미래 날짜 봉 있으면 종목 null(16:30 전후 모두), 빈 행만 건너뛰고 형식 오류 행 거부, output1.rsym 끝이 요청 티커와 다르면 거부, 결과에 single-source-unverified·통화/거래일 미검증 표시. 관문 — 구조화 계약 초안(문자열 'agreed' 해제 불가, 합의 종목·시장·판단·카드 이후 7일·검토자 2인·근거, 시세 종목·시장·통화·close·출처 2개 이상, years 정수·conflicts 배열·checks 근거·provenance 독립 검증 필수, 합성 표시 false만 허용). 앱·발행 경로 미연결, 채택은 순태씨 승인 별도. 시험 2510 중 pass 2506·fail 2(BASE main 동일 보호 목록 문제)·skip 2, 신규 26/26, 비밀값 0. 핀: main 미등록 유지, fin-wire 병합 시 새 해시 보고서 §4.
+지피 지시서 현황: 11-28 1730 POST_MERGE 검토 1건 처리(P1). 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: 이 P1 → P2 곡소리 시트 → P3 DART → P4 SEC → fin-wire 최종, fx-alpha(8b20ea4) 미검토.
+
+**[11-28 16시 정각] 지피 GPT-REVIEW-fin-wire-20261128-1530 CR-FIN-R5 → 6파일 사후 검토(POST_MERGE) 정식 게시 — 우선 검토 요청**
+STATUS: READY_FOR_REVIEW
+REVIEW-KIND: POST_MERGE
+ORDER-ID: GPT-REVIEW-fin-wire-20261128-1530 CR-FIN-R5
+REPORT: docs/team/CLAUDE-DEV-FIN-POSTMERGE-20261128.md
+BRANCH: work/claude-fin-postmerge-20261128 (문서 78db96f, 코드 변경 0)
+BASE: 6ec2422ea52bd73e16bacc3de5933c6ce6535661
+HEAD: 9e3ee3c4084e1b6f9f7f04266562d04ab50c6ef6 (6파일 바이트 main 8ac596d까지 불변)
+REVIEW-SCOPE: git diff 6ec2422 9e3ee3c -- gas/has-kis-overseas.gs gas/has-fear-sheet.gs has/dart-facts-adapter.js gas/has-dart-fundamental.gs has/review-fin-gate.js tools/fetch-sec-facts.cjs (신규 6파일 593줄) + 참고: 시험 4파일·.github/workflows/sec-fundamentals.yml
+UPDATED: 2026-11-28 16시대 KST
+요약: 원래 커밋 전체 SHA·main 진입 경로·사용자 승인 출처(WORKLOG 397·401·405·406행), 파일별 의존성·네트워크·쓰기·비밀·오류 보류 관점 정리. GAS 2개는 main 직접 커밋·저장소 시험 0·PC 배포본 일치 미검증, DART GAS는 미배포 초안, SEC 수집기는 Actions로 실제 운영 중(data/fundamentals main 직접 커밋). 관련 시험 66/66 pass, scan-secrets 0. 7495cca는 fin-wire 잠정 근거로만 보존(main·fx-alpha 복제 안 함). fin-wire 0887887의 fin-panel 핀은 지피 승인(정적).
+지피 지시서 현황: 11-28 1530 fin-wire 검토 1건 처리. 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기 검토: 이 POST_MERGE(우선) → fin-wire 최종, fx-alpha(8b20ea4, 미검토 유지). 다음 큐: price-verify(재기반) → risk-guard → bench-reason → valuation-v1.
+
+**[11-28 14시 정각] 지피 GPT-REVIEW-fin-wire-20261128-1330 CR-FIN-R4 반영 → 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-wire-20261128-1330 CR-FIN-R4
+REPORT: docs/team/CLAUDE-DEV-FIN-WIRE-20261126.md (맨 위 갱신)
+BRANCH: work/claude-fin-wire-20261126
+BASE: a2ccae5dc5d31e08112c6a41146233e769d451ce
+HEAD: 08878874fde8588785661ed881e3c6eb8d582332 (보고서 커밋 5d65846)
+REVIEW-SCOPE: a2ccae5..0887887 — tests/lib/live-data-pins.json 1파일(addedRuntimeFiles 7줄 추가, 커밋 2개로 분리: 7495cca main 승인 파일 6개 / 0887887 fin-panel.js). 59f6f25는 main 병합(docs/team만). 코드·화면 변경 없음.
+UPDATED: 2026-11-28 14시대 KST
+요약: 보호 시험 실패 원인은 protectedPaths 실제 경로 집합 ≠ 허용 목록(HTML 추가분 추정은 정정). 전수 차집합: main 6건(11-25 순태씨 PC GAS 2 + 9e3ee3c '올려' 4, tools/fetch-sec-facts.cjs 포함) + 브랜치 fin-panel.js 1건, 등록됐으나 부재 0. main 진입 후 바이트 불변 해시로 등록. 시험 2542 중 pass 2540·fail 0·skip 2(뉴욕 시간대 전용, TZ 지정 시 통과), scan-secrets 0, Chromium 360/390/430/1280 합성. 6개 파일 독립 검토 없음 → 지피 사후 검토 요청. 운영 미반영.
+지피 지시서 현황: 11-28 1330 fin-wire 검토 1건 처리. 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기 검토: fx-alpha(8b20ea4, main 기반이라 같은 보호 시험 6건 실패 남음). 다음 큐: price-verify(재기반 필요) → risk-guard → bench-reason → valuation-v1.
+
+**[11-28 12시 정각] 지피 GPT-REVIEW-fin-wire-20261128-1130 CR-FIN-R3 반영 → 재검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fin-wire-20261128-1130 CR-FIN-R3
+REPORT: docs/team/CLAUDE-DEV-FIN-WIRE-20261126.md (맨 위 갱신)
+BRANCH: work/claude-fin-wire-20261126
+BASE: 24ff8f9e92fa135813dfe79432ccd3b09dd88801
+HEAD: a2ccae5dc5d31e08112c6a41146233e769d451ce (보고서 커밋 fced93b)
+REVIEW-SCOPE: 24ff8f9..a2ccae5 — 코드 1커밋(has/review-cards.js 재무 로더, has/fin-panel.js views 수명·_views, tests/fin-panel-cr.test.cjs 신규 8, live-data-pins review-cards 해시). portfolio_v5.html 변경 없음.
+UPDATED: 2026-11-28 12시대 KST
+요약: 스크립트 삽입 동기 예외는 마이크로태스크로 미뤄 첫 카드·팝업 카드가 화면에 붙은 뒤 보류 안내(화면 밖 자리 제외), attach 예외도 '재무 블록을 표시하지 못함 · 판단 보류', onload 성공+전역 없음은 실패와 같은 계약 / 새 재무 자리는 등록 직후 연결 확정(안 붙으면 제거), 캐시 적중 반복 렌더 뒤 연결된 자리만 보관·갱신. 시험 2542 중 pass 2538·fail 2(BASE 24ff8f9 작업 트리에서도 같은 2건 'Unreviewed protected source addition' 재현), scan-secrets 0, Chromium 360/390/430. 운영 미반영.
+지피 지시서 현황: 11-28 1130 fin-wire 검토 1건 처리. 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기 검토: fx-alpha(8b20ea4). 다음 큐: price-verify(재기반 필요) → risk-guard → bench-reason → valuation-v1.
+
+**[11-28 11시대] 순태씨 '1번으로 하자' — 현황 알파 원화 환산 → 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: 순태씨 대화 2026-11-28 '1번으로 하자'
+REPORT: docs/team/CLAUDE-DEV-FX-ALPHA-20261128.md
+BRANCH: work/claude-fx-alpha-20261128
+BASE: 638eb82 (main)
+HEAD: 8b20ea466883700949c9d9fda758f011f62dddc8 (보고서 커밋 2ead495)
+REVIEW-SCOPE: BASE..HEAD — has/fx-history.js·tools/fetch-usdkrw.cjs·.github/workflows/fx-usdkrw.yml 신규, portfolio_v5.html 5곳(지수 비교 환산·문구), tests/fx-alpha.test.cjs 10, live-data edits·pins.
+UPDATED: 2026-11-28 11시대 KST
+요약: 전체·해외·연금 알파가 원화 평가 vs 달러 지수 통화 불일치로 항상 보류되던 것을, 날짜별 원/달러 환율(야후 일별 + 연준 H.10 1% 대조)로 QQQ를 원화 환산해 계산. 환율 없거나 충돌이면 이전과 동일(보류). 시험 2507 중 pass 2503·fail 2(main 동일), 비밀값 0, Chromium 360/390/430. 운영 미반영. 검토 포인트: ① 환율 날짜 정합(4일 창·충돌 제외) ② 수집 실패 시 미저장 ③ 환율 없을 때 기존 동작 보존 ④ 워크플로 범위.
+
 **[11-28 10시 정각] 지피 GPT-REVIEW-fin-wire-20261128-0930 CR-FIN-R1~R2 반영 → 재검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fin-wire-20261128-0930 CR-FIN-R1~R2
