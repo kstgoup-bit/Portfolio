@@ -1,5 +1,5 @@
 'use strict';
-// 능동 알림(순태씨 2026-12-01, 텔레그램) — 지피 CR-ALERT-1~3 + CR-ALERT-R2-1~3 + CR-ALERT-R3-1~3. 합성 입력·가짜 GAS만, 네트워크·실제 발송·저장 없음.
+// 능동 알림(순태씨 2026-12-01, 텔레그램) — 지피 CR-ALERT-1~3 + CR-ALERT-R2-1~3 + CR-ALERT-R3-1~3 + CR-ALERT-R4-1·R4-2. 합성 입력·가짜 GAS만, 네트워크·실제 발송·저장 없음.
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
 const A=require('../has/alert-rules.js'),RC=require('../has/review-cards.js');
 const ROOT=path.join(__dirname,'..'),H=3600000,DAY=24*H;
@@ -309,3 +309,68 @@ test('가짜 GAS CR-ALERT-R3-1: 취소 저장 실패 → pending 유지·호출 
   const props=Object.assign({},g.props);delete props.HAS_ALERT_STOP;
   const g2=gas({now:NOON+2*H,reviews:all(AT2),props});
   a.equal(g2.tg.length,2,'남은 2건만');a.ok(g2.tg.every(t=>!/국내 곡소리 검토가/.test(t)),'보수적 불명 = 재발송 없음');a.equal(g2.state.notified['update|latest.json'].outcome,'unknown');a.match(g2.logs.join('\n'),/결과 미기록 1건 = 수신 불명/);});
+
+/* ---------- 지피 CR-ALERT-R4 ---------- */
+test('CR-ALERT-R4-2: 같은 id·세대 3회 차단과 pending 공존 거부(안내·장애), 직접 begin 거부, 중간 세대 pending 거부, 새 세대 D는 허용',()=>{
+  const f='latest.json',T1=Date.parse(AT1),T2=Date.parse(AT2),T3=Date.parse(AT3),T4=Date.parse(AT4);
+  // 안내: A→C 3회 확정 실패 차단
+  let s=run(EVE,E(),[ok(f,doc(AT1))]).state;
+  for(let i=1;i<=3;i++){const r=run(EVE+i*M,s,[ok(f,doc(AT3))]);s=A.fail(A.begin(r.state,r.send[0],EVE+i*M),r.send[0],EVE+i*M);}
+  a.equal(s.fails['update|'+f].n,3);
+  const upd={id:'update|'+f,ref:T3};
+  a.equal(A.checkState(Object.assign(A.emptyState(),JSON.parse(JSON.stringify(s)),{pending:{id:upd.id,at:EVE+4*M,ref:T3}}),EVE+4*M),false,'차단 + 같은 세대 pending = 손상');
+  a.throws(()=>A.begin(s,upd,EVE+4*M),/bad-input/,'차단 건 직접 begin 거부');
+  const forged=JSON.parse(JSON.stringify(s));forged.pending={id:upd.id,at:EVE+4*M,ref:T3};
+  const ev=A.evaluate({now:EVE+5*M,state:forged,files:[ok(f,doc(AT3))]});a.equal(ev.ok,false,'위조 pending으로 차단 우회(불명 확정) 불가');a.equal(ev.send.length,0);
+  // 1·2회 실패 뒤 정상 재시도는 허용
+  let t=run(EVE,E(),[ok(f,doc(AT1))]).state;
+  for(let i=1;i<=2;i++){const r=run(EVE+i*M,t,[ok(f,doc(AT3))]);t=A.fail(A.begin(r.state,r.send[0],EVE+i*M),r.send[0],EVE+i*M);}
+  const rr=run(EVE+3*M,t,[ok(f,doc(AT3))]);a.equal(rr.send.length,1);const tb=A.begin(rr.state,rr.send[0],EVE+3*M);a.ok(A.checkState(tb,EVE+3*M),'2회 실패 뒤 재시도 허용');
+  a.ok(A.checkState(A.cancel(tb,rr.send[0],EVE+3*M)));a.equal(A.commit(tb,rr.send[0],EVE+3*M,'unknown').notified[upd.id].outcome,'unknown');
+  // 중간 세대: seen=C, sent=A, pending B 거부
+  const mid={v:3,seen:{[f]:T3},sent:{[f]:T1},notified:{},fails:{},pending:{id:'update|'+f,at:EVE,ref:T2}};
+  a.equal(A.checkState(mid,EVE+M),false,'중간 세대 pending = 손상');
+  a.throws(()=>A.begin(Object.assign({},mid,{pending:null}),{id:'update|'+f,ref:T2},EVE+M),/bad-input/,'중간 세대 begin 거부');
+  a.ok(A.checkState(Object.assign({},mid,{pending:{id:'update|'+f,at:EVE,ref:T3}}),EVE+M),'최신 세대 pending 허용');
+  // 새 세대 D: C 차단이 남아 있어도 D 의도 허용 → 성공하면 차단 정리
+  const rd=run(EVE+6*M,s,[ok(f,doc(AT4))]);a.equal(rd.send.length,1);a.equal(rd.send[0].ref,T4);
+  const db=A.begin(rd.state,rd.send[0],EVE+6*M);a.ok(A.checkState(db,EVE+6*M),'D pending 허용(C 차단 공존)');a.equal(db.fails['update|'+f].ref,T3);
+  const dc=A.commit(db,rd.send[0],EVE+6*M,'ok');a.equal(dc.fails['update|'+f],undefined);a.equal(dc.sent[f],T4);
+  // 장애: 같은 ref 3회 차단 + 같은 장애 pending 거부
+  const g='holdings-latest.json';let u=run(NOON,E(),[ok(g,doc(AT1))]).state;
+  for(let i=1;i<=3;i++){const r=run(NOON+i*H,u,[{file:g,status:'invalid'}]);u=A.fail(A.begin(r.state,r.send[0],NOON+i*H),r.send[0],NOON+i*H);}
+  const fid='feed|'+g+'|invalid';a.equal(u.fails[fid].n,3);
+  a.throws(()=>A.begin(u,{id:fid,ref:T1},NOON+4*H),/bad-input/,'장애 차단 건 직접 begin 거부');
+  const uf=JSON.parse(JSON.stringify(u));uf.pending={id:fid,at:NOON+4*H,ref:T1};a.equal(A.checkState(uf),false);
+  a.equal(A.evaluate({now:NOON+5*H,state:uf,files:[{file:g,status:'invalid'}]}).ok,false,'feed 위조 pending도 중단');
+  a.ok(A.checkState(A.begin(u,{id:'feed|'+g+'|missing',ref:T1},NOON+4*H)),'다른 장애는 허용');});
+const R4seed=()=>seeded(),isPendRaw=v=>{try{return JSON.parse(v).pending!==null;}catch(e){return false;}};
+test('가짜 GAS CR-ALERT-R4-1: 조회 중 상태 삭제·빈 문자열·손상·교체·읽기 오류 → 덮어쓰기 없음·호출 0',()=>{
+  const other=(()=>{const g=gas({now:NOON-3*H,reviews:all('2026-11-30T07:50:00+09:00')});return g.props.HAS_ALERT_STATE;})();
+  const muts={삭제:p=>{delete p.HAS_ALERT_STATE;},빈문자열:p=>{p.HAS_ALERT_STATE='';},손상:p=>{p.HAS_ALERT_STATE='{broken';},교체:p=>{p.HAS_ALERT_STATE=other;}};
+  for(const [name,mu] of Object.entries(muts)){
+    let sets=0;const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onRead:(f,p)=>{if(f==='fear-us-latest.json')mu(p);},onSet:()=>{sets++;}});
+    a.equal(g.tg.length,0,name+': 호출 0');a.equal(sets,0,name+': 쓰기 0');
+    const want=name==='삭제'?undefined:name==='빈문자열'?'':name==='손상'?'{broken':other;a.equal(g.props.HAS_ALERT_STATE,want,name+': 바뀐 상태 보존');
+    a.match(g.logs.at(-1),/조회 중 알림 상태가 바뀌거나 사라짐 — 덮어쓰지 않고/,name);}
+  let n=0;const e=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},getThrow:k=>k==='HAS_ALERT_STATE'&&++n>=2});
+  a.equal(e.tg.length,0,'읽기 오류 = 호출 0');a.match(e.logs.at(-1),/바뀌거나 사라짐/);});
+test('가짜 GAS CR-ALERT-R4-1: pending 재읽기 뒤·호출 직전 변경 → 호출 0·취소로 덮지 않음, 발송 뒤 변경 → 결과 미기록·추가 호출 0, 정상 경로 유지',()=>{
+  // 호출 직전(마지막 설정 확인 중) 상태 교체
+  let armed=false,sets=0;const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onSet:(k,v)=>{sets++;if(isPendRaw(v))armed=true;},onGet:(k,p)=>{if(armed&&k==='HAS_TG_CHAT'){p.HAS_ALERT_STATE='{"manual":1}';armed=false;}}});
+  a.equal(g.tg.length,0,'호출 0');a.equal(g.props.HAS_ALERT_STATE,'{"manual":1}','바뀐 상태 보존');a.equal(sets,2,'기준 저장 + pending 저장뿐(취소·결과로 덮지 않음)');
+  a.match(g.logs.at(-1),/외부 호출 직전 알림 상태가 바뀌거나 사라짐\(호출 안 함/);
+  // pending 저장·재읽기 뒤 정지 + 상태 삭제 동시 → 호출 0, 취소 저장 안 함
+  let arm2=false;const g2=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onSet:(k,v)=>{if(isPendRaw(v))arm2=true;},onGet:(k,p)=>{if(arm2&&k==='HAS_ALERT_STOP'){p.HAS_ALERT_STOP='1';delete p.HAS_ALERT_STATE;arm2=false;}}});
+  a.equal(g2.tg.length,0);a.equal(g2.props.HAS_ALERT_STATE,undefined,'취소 저장으로 다시 만들지 않음');a.match(g2.logs.at(-1),/알림 상태가 바뀌어 취소 기록 안 함/);
+  // 첫 발송 뒤 상태 삭제·교체 → 결과 기록 안 함·추가 호출 0
+  for(const mu of [p=>{delete p.HAS_ALERT_STATE;},p=>{p.HAS_ALERT_STATE='X';}]){
+    const t=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onTg:(n,p)=>{if(n===0)mu(p);}});
+    a.equal(t.tg.length,1,'추가 호출 0');a.match(t.logs.at(-1),/발송 뒤 알림 상태가 바뀌거나 사라짐 — 결과 기록 안 함, 수신 불명/);
+    a.ok(t.props.HAS_ALERT_STATE===undefined||t.props.HAS_ALERT_STATE==='X','바뀐 상태 보존');}
+  // 두 번째 건 발송 뒤 결과 저장 시 읽기 오류 → 첫 건 기록 보존·세 번째 호출 0
+  let tgn=-1;const t3=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onTg:n=>{tgn=n;},getThrow:k=>k==='HAS_ALERT_STATE'&&tgn===1});
+  a.equal(t3.tg.length,2);a.equal(t3.state.notified['update|latest.json'].outcome,'ok');a.ok(t3.state.pending,'2번째 pending 남음 → 다음 실행 불명');
+  // 정상 경로: 3건 성공·상태 일관
+  const okRun=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()}});a.equal(okRun.tg.length,3);a.equal(okRun.state.pending,null);a.ok(A.checkState(okRun.state,NOON+H));
+  for(const x of [g,g2,t3])for(const l of x.logs)a.ok(!l.includes(TOKEN),l);});

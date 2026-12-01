@@ -75,7 +75,7 @@
   /* 형식 + 의미 계약(지피 CR-ALERT-R3-3). now가 주어지면 모든 시각·ref가 now+5분 이내여야 함(시계 후퇴·미래 ref 억제 방지).
    *  seen·sent 같은 파일 집합, sent ≤ seen.  장애 기록 ref = 그 파일 seen(없으면 0) — 장애는 관측 고수위에 결속, 새 정상 세대가 오면 해소되어 사라짐.
    *  새 검토 안내 기록 ref ≤ sent, 실패 ref ∈ (sent, seen], 장애는 같은 id에 성공·실패 공존 불가, 안내는 실패 ref > 성공 ref.
-   *  pending: 장애 = 같은 id 성공 기록 없음·ref = seen(없으면 0), 안내 = ref ∈ (sent, seen]. */
+   *  pending: 장애 = 같은 id 성공 기록 없음·ref = seen(없으면 0), 안내 = ref = seen > sent(최신 관측 세대만), 둘 다 같은 id·ref 3회 차단 기록과 공존 불가(지피 CR-ALERT-R4-2). */
   function checkState(s, now) {
     if (!plain(s) || !exact(s, ['v', 'seen', 'sent', 'notified', 'fails', 'pending']) || s.v !== 3 || !plain(s.seen) || !plain(s.sent) || !plain(s.notified) || !plain(s.fails)) return false;
     var lim = num(now) ? now + SKEW_MS : Infinity, n = 0, k;
@@ -93,7 +93,9 @@
     for (k in s.fails) { n++; var f = s.fails[k], fi = idInfo(k); if (!fi || !plain(f) || !exact(f, ['n', 'at', 'ref']) || !t(f.at) || !Number.isInteger(f.n) || f.n < 1 || f.n > MAX_FAILS || !refOk(fi, f.ref, 'fail')) return false;
       if (own(s.notified, k) && (fi.kind === 'feed' || f.ref <= s.notified[k].ref)) return false; }   // 같은 건 성공·실패 동시 = 모순
     if (s.pending !== null) { var q = s.pending, qi = plain(q) ? idInfo(q.id) : null; if (!qi || !exact(q, ['id', 'at', 'ref']) || !t(q.at) || !refOk(qi, q.ref, 'pending')) return false;
-      if (qi.kind === 'feed' && own(s.notified, q.id)) return false; }   // 이미 보낸 장애를 다시 보내는 중 = 모순
+      if (qi.kind === 'feed' && own(s.notified, q.id)) return false;   // 이미 보낸 장애를 다시 보내는 중 = 모순
+      if (qi.kind === 'update' && q.ref !== s.seen[qi.file]) return false;   // 지피 CR-ALERT-R4-2: 안내 의도는 최신 관측 세대만(중간 세대 = evaluate가 만들지 않음)
+      if (own(s.fails, q.id) && s.fails[q.id].ref === q.ref && s.fails[q.id].n >= MAX_FAILS) return false; }   // 같은 건 3회 차단 중 발송 의도 = 모순(불명 확정으로 차단 우회 방지)
     return n <= MAX_KEYS;   // 고정 id 공간(최대 3+3+18+18)이라 넘으면 손상 — 무조건 초기화 대신 안전 중단
   }
   /* 상태 읽기: null/undefined(속성 없음) = state-absent(자동 초기화 안 함, hasAlertSetup 필요), 빈 문자열·형식 오류 = state-corrupt */
@@ -163,7 +165,8 @@
   function need(state, item, now) {
     if (!checkState(state) || !plain(item) || !idInfo(item.id) || !ms(item.ref) || !ms(now)) throw new Error('bad-input');
   }
-  /* 발송 직전 의도 기록: pending이 비어 있어야 함. GAS는 이 상태를 저장·확인한 뒤에만 외부 호출. */
+  /* 발송 직전 의도 기록: pending이 비어 있어야 함. GAS는 이 상태를 저장·확인한 뒤에만 외부 호출.
+   * 차단된 건(같은 id·ref 3회 확정 실패)·최신 관측보다 오래된 안내 세대는 checkState에서 거부(지피 CR-ALERT-R4-2). */
   function begin(state, item, now) {
     need(state, item, now); if (state.pending !== null) throw new Error('pending-busy');
     var s = copy(state); s.pending = { id: item.id, at: now, ref: item.ref };
