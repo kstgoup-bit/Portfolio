@@ -1,5 +1,5 @@
 'use strict';
-// 능동 알림(순태씨 2026-12-01, 텔레그램) — 지피 CR-ALERT-1~3. 합성 입력·가짜 GAS만, 네트워크·실제 발송·저장 없음.
+// 능동 알림(순태씨 2026-12-01, 텔레그램) — 지피 CR-ALERT-1~3 + CR-ALERT-R2-1~3. 합성 입력·가짜 GAS만, 네트워크·실제 발송·저장 없음.
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
 const A=require('../has/alert-rules.js'),RC=require('../has/review-cards.js');
 const ROOT=path.join(__dirname,'..'),H=3600000,DAY=24*H;
@@ -11,7 +11,7 @@ const ok=(file,d)=>({file,status:'ok',doc:d});
 const E=()=>A.emptyState();
 const SECRET=/AAA|BBB|AAA사|매수|매도|비중 축소|추가 매수|합성 근거|합성 반론|합성 요지|분할/;
 function run(now,state,files){const r=A.evaluate({now,state,files});a.equal(r.ok,true,r.reason);return r;}
-function deliver(r,now){let s=r.state;for(const m of r.send)s=A.commit(s,m,now,'ok');return s;}
+function deliver(r,now,outcome){let s=r.state;for(const m of r.send){s=A.begin(s,m,now);s=A.commit(s,m,now,outcome||'ok');}return s;}
 
 test('CR-ALERT-1: 판단(verdict·finConnected·근거)을 알림으로 내보내지 않음 — 종목·행동 문구 없는 HAS 확인 필요만',()=>{
   for(const cards of [[card('AAA','buy-review',{finConnected:true})],[card('AAA','trim-review')],[card('BBB','sell-review')],[card('AAA','buy-review',{finConnected:true,consensus:{status:'agreed'}})]]){
@@ -44,27 +44,67 @@ test('CR-ALERT-2: 완전한 스냅샷만 — 같은 시장·종목 중복, 일�
   // 실제 공개 검토 파일 3개: 앱 검증(HASReviewCards.validate)과 같은 판정, 카드 누락 없음
   for(const f of Object.keys(A.FILES)){const d=JSON.parse(fs.readFileSync(path.join(ROOT,'reviews',f),'utf8'));a.equal(A.snapshotOk(d),true,f);const v=RC.validate(JSON.parse(JSON.stringify(d)));a.ok(v);a.equal(v.cards.length,d.cards.length,f);}
   a.equal(RC.validate(JSON.parse(JSON.stringify(bads[1]))).cards.length,1,'앱은 틀린 카드만 걸러 내지만 알림은 파일 전체를 보류');});
-test('CR-ALERT-2: 일시 장애(503·형식 오류)를 해소로 오인하지 않음 — 회복 뒤 같은 기준 시각이면 재발송 없음, 장애 알림도 24시간 안 재발송 없음',()=>{
+test('CR-ALERT-2/R2-2: 일시 장애(503·형식 오류)를 해소로 오인하지 않음 — 회복 뒤 같은 기준 시각·시간 경과·A→B→A로 재발송 없음, 새 세대 정상 관측에서만 해소',()=>{
   const f='latest.json';let s=run(NOON,E(),[ok(f,doc(AT1))]).state;
   let r=run(NOON+H,s,[ok(f,doc(AT2))]);a.equal(r.send.length,1);s=deliver(r,NOON+H);
-  r=run(NOON+2*H,s,[{file:f,status:'missing'}]);a.equal(r.send.length,1);a.match(r.send[0].text,/국내 곡소리 검토 파일: 파일을 읽지 못했어요/);s=deliver(r,NOON+2*H);
+  r=run(NOON+2*H,s,[{file:f,status:'missing'}]);a.equal(r.send.length,1);a.match(r.send[0].text,/국내 곡소리 검토 파일: 파일을 읽지 못했어요/);a.equal(r.send[0].id,'feed|latest.json|missing');s=deliver(r,NOON+2*H);
   a.equal(s.seen[f],Date.parse(AT2),'장애가 기준선을 지우지 않음');
-  r=run(NOON+3*H,s,[ok(f,doc(AT2))]);a.equal(r.send.length,0,'회복 + 같은 시각 = 알림 없음');s=r.state;
-  r=run(NOON+4*H,s,[{file:f,status:'missing'}]);a.equal(r.send.length,0,'재장애 24시간 안 = 재발송 없음');
-  r=run(NOON+2*H+DAY,s,[{file:f,status:'missing'}]);a.equal(r.send.length,1,'24시간 뒤 다시');
-  r=run(NOON+5*H,s,[{file:f,status:'invalid'}]);a.equal(r.send.length,1,'상태가 바뀌면(형식 오류) 바로');
-  r=run(NOON+5*H,s,[ok(f,doc(AT1))]);a.equal(r.send.length,1);a.match(r.send[0].text,/뒤로 갔어요/);a.equal(r.state.seen[f],Date.parse(AT2),'후퇴는 기준선 유지');
-  r=run(NOON+5*H+KEEP(),s,[ok(f,doc(AT2))]);a.deepEqual(r.state.notified,{},'7일 지난 기록 정리');});
-function KEEP(){return A.KEEP_MS+H;}
+  r=run(NOON+3*H,s,[ok(f,doc(AT2))]);a.equal(r.send.length,0,'회복 + 같은 시각 = 알림 없음');a.ok(r.state.notified['feed|latest.json|missing'],'같은 세대 일시 회복은 해소 아님');s=r.state;
+  r=run(NOON+4*H,s,[{file:f,status:'missing'}]);a.equal(r.send.length,0,'재장애 = 재발송 없음');
+  for(const later of [NOON+2*H+25*H,NOON+8*DAY,NOON+40*DAY]){a.equal(run(later,s,[{file:f,status:'missing'}]).send.length,0,'시간 경과(25시간·8일·40일)로 재발송 없음');}
+  r=run(NOON+5*H,s,[{file:f,status:'invalid'}]);a.equal(r.send.length,1,'다른 장애(형식 오류)는 한 번');s=deliver(r,NOON+5*H);
+  r=run(NOON+6*H,s,[{file:f,status:'missing'}]);a.equal(r.send.length,0,'A→B→A: 처음 missing 기록이 남아 중복 없음');
+  r=run(NOON+6*H,s,[{file:f,status:'invalid'}]);a.equal(r.send.length,0);
+  r=run(NOON+6*H,s,[ok(f,doc(AT1))]);a.equal(r.send.length,1);a.match(r.send[0].text,/뒤로 갔어요/);a.equal(r.state.seen[f],Date.parse(AT2),'후퇴는 기준선 유지');
+  const AT3='2026-12-01T13:50:00+09:00';
+  r=run(NOON+7*H,s,[ok(f,doc(AT3))]);a.equal(r.send.length,1,'새 세대 안내');a.equal(r.send[0].id,'update|latest.json');
+  a.deepEqual(Object.keys(r.state.notified).filter(k=>k.startsWith('feed|')),[],'새 세대 정상 관측 = 장애 기록 해소');s=deliver(r,NOON+7*H);
+  r=run(NOON+8*H,s,[{file:f,status:'missing'}]);a.equal(r.send.length,1,'해소 뒤 새 장애는 다시 한 번');});
+test('CR-ALERT-R2-2: 수신 불명 장애는 시간이 지나도 재시도 없음, 3회 차단은 8일 뒤에도 유지 → 새 세대에서만 해소',()=>{
+  const f='holdings-latest.json';let s=run(NOON,E(),[ok(f,doc(AT1))]).state;
+  let r=run(NOON+H,s,[{file:f,status:'missing'}]);s=deliver(r,NOON+H,'unknown');a.equal(s.notified['feed|holdings-latest.json|missing'].outcome,'unknown');
+  a.equal(run(NOON+H+25*H,s,[{file:f,status:'missing'}]).send.length,0,'25시간 뒤 같은 장애 = 불명 재시도 없음');
+  // 3회 확정 실패 → 8일 뒤에도 차단
+  let t=run(NOON,E(),[ok(f,doc(AT1))]).state;
+  for(let i=1;i<=3;i++){r=run(NOON+i*H,t,[{file:f,status:'invalid'}]);a.equal(r.send.length,1,'실패 '+i);t=A.fail(A.begin(r.state,r.send[0],NOON+i*H),r.send[0],NOON+i*H);}
+  for(const later of [NOON+4*H,NOON+8*DAY,NOON+30*DAY]){r=run(later,t,[{file:f,status:'invalid'}]);a.equal(r.send.length,0);a.equal(r.blocked.length,1,'차단 유지');}
+  r=run(NOON+5*H,t,[ok(f,doc(AT1))]);a.equal(r.blocked.length+r.send.length,0);a.ok(r.state.fails['feed|holdings-latest.json|invalid'],'같은 세대 회복은 차단 해소 아님');
+  r=run(NOON+5*H,t,[ok(f,doc(AT2))]);a.equal(r.state.fails['feed|holdings-latest.json|invalid'],undefined,'새 세대 = 해소');});
+test('CR-ALERT-R2-2: 상태 계약 — 고정 키 공간·정확한 필드·pending·시계 후퇴(기록이 미래) = 발송 중단, 초기화 없음',()=>{
+  const s0=run(NOON,E(),[ok('latest.json',doc(AT1))]).state;
+  const good=JSON.stringify(s0);a.equal(A.parseState(good).ok,true);
+  const v=x=>JSON.stringify(Object.assign({v:2,seen:{},notified:{},fails:{},pending:null},x));
+  for(const raw of [v({notified:{'feed|latest.json|gone':{at:1,outcome:'ok',ref:0}}}),v({notified:{'update|x.json':{at:1,outcome:'ok',ref:0}}}),v({notified:{'feed|latest.json|missing':{at:1,outcome:'ok'}}}),
+    v({notified:{'feed|latest.json|missing':{at:1,outcome:'ok',ref:0,extra:1}}}),v({fails:{'update|latest.json':{n:4,at:1,ref:0}}}),v({fails:{'update|latest.json':{n:1,at:1.5,ref:0}}}),
+    v({pending:{id:'feed|latest.json|x',at:1,ref:0}}),v({pending:{id:'update|latest.json',at:1}}),v({pending:'x'}),v({extra:1}),JSON.stringify({v:2,seen:{},notified:{},fails:{}}),v({seen:{'latest.json':-1}})])
+    a.equal(A.parseState(raw).ok,false,raw.slice(0,90));
+  // 시계 후퇴: 기록이 now+5분보다 미래 → state-clock(발송 없음)
+  const st=deliver(run(NOON+H,s0,[ok('latest.json',doc(AT2))]),NOON+H);
+  const back=A.evaluate({now:NOON-H,state:st,files:[{file:'latest.json',status:'missing'}]});a.equal(back.ok,false);a.equal(back.reason,'state-clock');a.equal(back.send.length,0);
+  a.equal(A.evaluate({now:NOON+H+60000,state:st,files:[ok('latest.json',doc(AT2))]}).ok,true,'5분 안 오차는 허용');
+  // 재시작(같은 상태 재평가)은 결과 동일·재발송 없음
+  const r1=A.evaluate({now:NOON+2*H,state:st,files:[ok('latest.json',doc(AT2))]}),r2=A.evaluate({now:NOON+2*H,state:st,files:[ok('latest.json',doc(AT2))]});a.deepEqual(r1,r2);a.equal(r1.send.length,0);
+  // begin/commit/fail 계약
+  const r=run(NOON+3*H,st,[{file:'latest.json',status:'missing'}]),m=r.send[0];
+  a.throws(()=>A.commit(r.state,m,NOON,'ok'),/pending-mismatch/);a.throws(()=>A.fail(r.state,m,NOON),/pending-mismatch/);
+  const b=A.begin(r.state,m,NOON+3*H);a.throws(()=>A.begin(b,m,NOON+3*H),/pending-busy/);a.throws(()=>A.begin(r.state,{id:'x|y',ref:0},NOON));
+  a.ok(A.checkState(b));a.equal(A.commit(b,m,NOON+3*H,'ok').pending,null);a.equal(A.fail(b,m,NOON+3*H).pending,null);});
+test('CR-ALERT-R2-1: 남은 pending(발송 뒤 중단·결과 저장 실패) = 다음 평가에서 수신 불명 기록, 같은 건 재시도 없음',()=>{
+  const f='fear-us-latest.json';let s=run(NOON,E(),[ok(f,doc(AT1))]).state;
+  let r=run(NOON+H,s,[ok(f,doc(AT2))]);const p=A.begin(r.state,r.send[0],NOON+H);   // 발송 직후 중단 가정
+  r=run(NOON+2*H,p,[ok(f,doc(AT2))]);a.deepEqual(r.unresolved,['update|fear-us-latest.json']);a.equal(r.send.length,0,'같은 세대 재시도 없음');
+  a.equal(r.state.notified['update|fear-us-latest.json'].outcome,'unknown');a.equal(r.state.seen[f],Date.parse(AT2));a.equal(r.state.pending,null);
+  r=run(NOON+2*H,s,[{file:f,status:'missing'}]);const q=A.begin(r.state,r.send[0],NOON+2*H);
+  r=run(NOON+40*DAY,q,[{file:f,status:'missing'}]);a.deepEqual(r.unresolved,['feed|fear-us-latest.json|missing']);a.equal(r.send.length,0,'장애 불명도 재시도 없음');});
 test('CR-ALERT-2: 입력 계약 — 시각·파일 목록·상태 손상은 ok:false(발송 없음), 상태 초기화 안 함',()=>{
   a.equal(A.evaluate({}).ok,false);a.equal(A.evaluate({now:-1,state:E(),files:[ok('latest.json',doc(AT1))]}).reason,'invalid-now');
   for(const files of [[],[ok('x.json',doc(AT1))],[ok('latest.json',doc(AT1)),ok('latest.json',doc(AT1))],[{file:'latest.json',status:'weird'}],Array(4).fill(0).map((_,i)=>ok('latest.json',doc(AT1))),'x'])
     a.equal(A.evaluate({now:NOON,state:E(),files}).reason,'invalid-files');
-  for(const raw of ['{','[]','{"v":2,"seen":{},"notified":{},"fails":{}}','{"v":1,"seen":{"x.json":1},"notified":{},"fails":{}}','{"v":1,"seen":{},"notified":{"a":{"state":"s","at":1,"outcome":"maybe"}},"fails":{}}',
-    '{"v":1,"seen":{},"notified":{},"fails":{"a":{"state":"s","at":1,"n":0}}}',JSON.stringify({v:1,seen:{},fails:{},notified:Object.fromEntries(Array(61).fill(0).map((_,i)=>['k'+i,{state:'s',at:1,outcome:'ok'}]))}),'x'.repeat(9001)]){
+  for(const raw of ['{','[]','{"v":1,"seen":{},"notified":{},"fails":{}}','{"v":2,"seen":{"x.json":1},"notified":{},"fails":{},"pending":null}','{"v":2,"seen":{},"notified":{"update|latest.json":{"at":1,"outcome":"maybe","ref":0}},"fails":{},"pending":null}',
+    '{"v":2,"seen":{},"notified":{},"fails":{"update|latest.json":{"at":1,"n":0,"ref":0}},"pending":null}',JSON.stringify({v:2,seen:{},fails:{},pending:null,notified:Object.fromEntries(Array(61).fill(0).map((_,i)=>['k'+i,{at:1,outcome:'ok',ref:0}]))}),'x'.repeat(9001)]){
     a.equal(A.parseState(raw).ok,false,raw.slice(0,60));}
   a.equal(A.parseState(null).fresh,true);a.equal(A.parseState('').fresh,true);
-  a.equal(A.evaluate({now:NOON,state:{v:1},files:[ok('latest.json',doc(AT1))]}).reason,'state-corrupt');});
+  a.equal(A.evaluate({now:NOON,state:{v:2},files:[ok('latest.json',doc(AT1))]}).reason,'state-corrupt');});
 test('조용한 시간(22~07시 KST): 자료 장애만 발송, 새 검토 안내는 보류(기록 안 함) → 아침 발송',()=>{
   let s=run(NOON,E(),[ok('latest.json',doc(AT1)),ok('holdings-latest.json',doc(AT1))]).state;
   const r=run(NIGHT,s,[ok('latest.json',doc(AT2)),{file:'holdings-latest.json',status:'missing'}]);
@@ -75,13 +115,13 @@ test('조용한 시간(22~07시 KST): 자료 장애만 발송, 새 검토 안내
 test('CR-ALERT-3: commit/fail — 확정 실패는 기록 없이 재시도·같은 상태 3회면 중단, 불명은 보낸 것으로 기록(자동 재시도 없음), 발송 상한',()=>{
   const f='latest.json';let s=run(NOON,E(),[ok(f,doc(AT1))]).state;
   let r=run(NOON+H,s,[ok(f,doc(AT2))]);const item=r.send[0];
-  for(let i=1;i<=3;i++){s=A.fail(r.state,item,NOON+i*H);r=run(NOON+(i+1)*H,s,[ok(f,doc(AT2))]);}
+  for(let i=1;i<=3;i++){s=A.fail(A.begin(r.state,item,NOON+i*H),item,NOON+i*H);r=run(NOON+(i+1)*H,s,[ok(f,doc(AT2))]);}
   a.equal(r.send.length,0);a.equal(r.blocked.length,1,'3회 확정 실패 → 자동 재시도 중단');
   r=run(NOON+5*H,s,[ok(f,doc('2026-12-01T13:50:00+09:00'))]);a.equal(r.send.length,1,'상태가 바뀌면 다시');
-  const u=A.commit(r.state,r.send[0],NOON+5*H,'unknown');a.equal(u.notified['update|'+f].outcome,'unknown');a.deepEqual(u.fails,{},'불명 = 실패 횟수 정리');
+  const u=A.commit(A.begin(r.state,r.send[0],NOON+5*H),r.send[0],NOON+5*H,'unknown');a.equal(u.notified['update|'+f].outcome,'unknown');a.deepEqual(u.fails,{},'불명 = 실패 횟수 정리');
   a.equal(run(NOON+6*H,u,[ok(f,doc('2026-12-01T13:50:00+09:00'))]).send.length,0,'불명은 재발송 안 함');
-  a.throws(()=>A.commit(s,item,NOON,'fail'));
-  a.ok(A.checkState(u));a.ok(A.checkState(A.fail(E(),item,NOON)));
+  a.throws(()=>A.commit(A.begin(E(),item,NOON),item,NOON,'fail'));
+  a.ok(A.checkState(u));a.ok(A.checkState(A.fail(A.begin(E(),item,NOON),item,NOON)));
   // 발송 상한: 3파일 × (장애) 최대 3건 ≤ MAX_SEND
   const many=run(NOON,E(),Object.keys(A.FILES).map(x=>({file:x,status:'missing'})));a.ok(many.send.length<=A.MAX_SEND);a.equal(many.send.length,3);});
 test('모듈은 네트워크·저장·주문 기능이 없음',()=>{
@@ -91,23 +131,24 @@ test('모듈은 네트워크·저장·주문 기능이 없음',()=>{
 /* ---------- 가짜 GAS(UrlFetch·Properties·Lock) 통합 시험 ---------- */
 const TOKEN='999999:FAKE-TOKEN-NOT-REAL',GAS=fs.readFileSync(path.join(ROOT,'gas','has-alert-telegram.gs'),'utf8');
 function gas(opts){
-  const props=Object.assign({HAS_TG_TOKEN:TOKEN,HAS_TG_CHAT:'1'},opts.props||{}),logs=[],tg=[],reads=[];let sets=0;
+  const props=Object.assign({HAS_TG_TOKEN:TOKEN,HAS_TG_CHAT:'1'},opts.props||{}),logs=[],tg=[],reads=[];let sets=0,snap=null;
   const reviews=opts.reviews||{};
   const UrlFetchApp={fetch(url,o){
     if(url.startsWith('https://api.telegram.org/')){const n=tg.length;tg.push(o.payload.text);const h=(opts.tg||[])[n]||'ok';
+      if(opts.snapAtTg===n)snap=JSON.parse(JSON.stringify(props));if(opts.onTg)opts.onTg(n,props);
       if(h==='throw')throw new Error('Exception: request failed for https://api.telegram.org/bot'+TOKEN+'/sendMessage');
       const [code,body]=h==='ok'?[200,JSON.stringify({ok:true,result:{message_id:100+n}})]:h==='429'?[429,'{"ok":false,"error_code":429}']:h==='403'?[403,'{"ok":false,"error_code":403}']:h==='500'?[500,'bad gateway']:h==='200junk'?[200,'<html>']:[200,'{"ok":true}'];
       return {getResponseCode:()=>code,getContentText:()=>body};}
-    const f=url.replace(/^https:\/\/kstgoup-bit\.github\.io\/Portfolio\/reviews\//,'').replace(/\?t=\d+$/,'');reads.push(f);const v=reviews[f];
+    const f=url.replace(/^https:\/\/kstgoup-bit\.github\.io\/Portfolio\/reviews\//,'').replace(/\?t=\d+$/,'');reads.push(f);if(opts.onRead)opts.onRead(f,props);const v=reviews[f];
     if(v==='throw')throw new Error('dns');if(v===undefined)return {getResponseCode:()=>404,getContentText:()=>''};
     return {getResponseCode:()=>200,getContentText:()=>typeof v==='string'?v:JSON.stringify(v)};}};
-  const PropertiesService={getScriptProperties:()=>({getProperty:k=>Object.prototype.hasOwnProperty.call(props,k)?props[k]:null,
+  const PropertiesService={getScriptProperties:()=>({getProperty:k=>{if(opts.getThrow&&opts.getThrow(k))throw new Error('prop');return Object.prototype.hasOwnProperty.call(props,k)?props[k]:null;},
     setProperty:(k,v)=>{sets++;if(opts.saveFailAt&&sets>=opts.saveFailAt)throw new Error('quota');props[k]=v;}})};
-  let released=0;const LockService={getScriptLock:()=>({tryLock:()=>{if(opts.lock==='throw')throw new Error('x');return opts.lock!==false;},releaseLock:()=>{released++;}})};
+  let released=0;const LockService={getScriptLock:()=>({tryLock:()=>{if(opts.onLock)opts.onLock(props);if(opts.lock==='throw')throw new Error('x');return opts.lock!==false;},releaseLock:()=>{released++;}})};
   class FakeDate extends Date{static now(){return opts.now;}}
   const ctx={UrlFetchApp,PropertiesService,LockService,console:{log:m=>logs.push(String(m))},HASAlertRules:A,JSON,Date:FakeDate};
   vm.createContext(ctx);vm.runInContext(GAS,ctx);ctx.hasAlertRun();
-  return {props,logs,tg,reads,released,state:(()=>{try{return props.HAS_ALERT_STATE?JSON.parse(props.HAS_ALERT_STATE):null;}catch(e){return 'unparsable';}})()};}
+  return {props,logs,tg,reads,released,snap,state:(()=>{try{return props.HAS_ALERT_STATE?JSON.parse(props.HAS_ALERT_STATE):null;}catch(e){return 'unparsable';}})()};}
 const all=at=>({'latest.json':doc(at),'fear-us-latest.json':doc(at),'holdings-latest.json':doc(at)});
 const seeded=()=>{const g=gas({now:NOON,reviews:all(AT1)});return g.props.HAS_ALERT_STATE;};
 test('가짜 GAS: 첫 실행 기준선만 저장·발송 0, 새 검토 3건 확정 성공 시 건마다 저장, 다음 실행 재발송 없음',()=>{
@@ -128,17 +169,45 @@ test('가짜 GAS: 429·403(ok:false) = 확정 실패(기록 없이 실패 횟수
   for(const h of ['500','200junk','200nomsg']){const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},tg:[h]});a.equal(g.tg.length,1);a.equal(g.state.notified['update|latest.json'].outcome,'unknown',h);}
   // 확정 실패 3회 → 4번째 실행은 그 건 시도 안 함
   let st=seeded();for(let i=1;i<=3;i++){st=gas({now:NOON+i*H,reviews:{'latest.json':doc(AT2),'fear-us-latest.json':doc(AT1),'holdings-latest.json':doc(AT1)},props:{HAS_ALERT_STATE:st},tg:['429']}).props.HAS_ALERT_STATE;}
-  const g4=gas({now:NOON+4*H,reviews:{'latest.json':doc(AT2),'fear-us-latest.json':doc(AT1),'holdings-latest.json':doc(AT1)},props:{HAS_ALERT_STATE:st}});a.equal(g4.tg.length,0);a.match(g4.logs.at(-1),/중단 1/);});
+  const g4=gas({now:NOON+4*H,reviews:{'latest.json':doc(AT2),'fear-us-latest.json':doc(AT1),'holdings-latest.json':doc(AT1)},props:{HAS_ALERT_STATE:st}});a.equal(g4.tg.length,0);a.match(g4.logs.at(-1),/차단 1/);});
 test('가짜 GAS: 상태 손상·잠금 실패·토큰 없음·긴급 정지 = 발송 0·상태 그대로, 저장 실패 = 남은 발송 중단',()=>{
   for(const props of [{HAS_ALERT_STATE:'{broken'},{HAS_ALERT_STATE:'{"v":1}'}]){const g=gas({now:NOON,reviews:all(AT2),props});a.equal(g.tg.length,0);a.equal(g.props.HAS_ALERT_STATE,props.HAS_ALERT_STATE,'초기화 안 함');a.match(g.logs.join(),/손상/);}
   for(const lock of [false,'throw']){const g=gas({now:NOON,reviews:all(AT2),lock});a.equal(g.tg.length,0);a.equal(g.state,null);a.match(g.logs.join(),/잠금 실패/);}
   a.match(gas({now:NOON,reviews:all(AT2),props:{HAS_TG_TOKEN:null}}).logs.join(),/토큰·채팅 ID 없음/);
   const st=gas({now:NOON,reviews:all(AT2),props:{HAS_ALERT_STOP:'1',HAS_ALERT_STATE:seeded()}});a.equal(st.tg.length,0);a.equal(st.reads.length,0);
-  const g0=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},saveFailAt:1});a.equal(g0.tg.length,0,'발송 전 저장 실패 = 발송 없음');
-  const g1=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},saveFailAt:2});a.equal(g1.tg.length,1,'1건 뒤 저장 실패 = 중단');a.match(g1.logs.at(-1),/저장 실패/);});
+  const g0=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},saveFailAt:1});a.equal(g0.tg.length,0,'평가 뒤 저장 실패 = 발송 없음');
+  const g1=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},saveFailAt:3});a.equal(g1.tg.length,1,'1건 뒤 결과 저장 실패 = 중단');a.match(g1.logs.at(-1),/결과 저장 실패/);});
 test('가짜 GAS: 검토 파일 404·예외·깨진 JSON·과대 응답 → 장애 안내(조용한 시간에도), 계좌·백업 접근·트리거·시험 발송 함수 없음',()=>{
   const big='{"v":1,"x":"'+'a'.repeat(1000001)+'"}';
   const g=gas({now:NIGHT,reviews:{'latest.json':'throw','fear-us-latest.json':'{oops','holdings-latest.json':big},props:{HAS_ALERT_STATE:seeded()}});
   a.equal(g.tg.length,3);a.match(g.tg.join('\n'),/파일을 읽지 못했어요[\s\S]*형식이 맞지 않아요[\s\S]*형식이 맞지 않아요/);
-  a.match(GAS,/getProperty\('HAS_TG_TOKEN'\)/);a.doesNotMatch(GAS,/bot\d{6,}:/);a.doesNotMatch(GAS,/ScriptApp|newTrigger|hasAlertTest|holdings-\d|accounts|snapshots|backup|localStorage|SpreadsheetApp|DriveApp/);
+  a.match(GAS,/hasAlertProp_\(props, 'HAS_TG_TOKEN'\)/);a.doesNotMatch(GAS,/bot\d{6,}:/);a.doesNotMatch(GAS,/ScriptApp|newTrigger|hasAlertTest|holdings-\d|accounts|snapshots|backup|localStorage|SpreadsheetApp|DriveApp/);
   a.doesNotMatch(GAS,/console\.log\([^)]*(e\.message|token|getContentText)/,'예외·토큰·응답 원문 로그 없음');});
+test('가짜 GAS CR-ALERT-R2-1: 발송 직후 강제 중단 → 다음 실행은 그 건을 수신 불명으로 기록하고 재발송 없음, 남은 건만 이어감',()=>{
+  const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},snapAtTg:1});a.equal(g.tg.length,3);
+  const dead=JSON.parse(g.snap.HAS_ALERT_STATE);a.equal(dead.pending.id,'update|fear-us-latest.json','호출 전에 pending 내구 저장');a.equal(dead.notified['update|latest.json'].outcome,'ok');
+  const g2=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:g.snap.HAS_ALERT_STATE}});   // 중단 시점 상태에서 재실행
+  a.equal(g2.tg.length,1,'중단된 건 재발송 없음, 남은 1건만');a.match(g2.tg[0],/보유 종목 검토/);
+  a.equal(g2.state.notified['update|fear-us-latest.json'].outcome,'unknown');a.equal(g2.state.pending,null);a.match(g2.logs.join('\n'),/결과 미기록 1건 = 수신 불명/);
+  a.equal(gas({now:NOON+3*H,reviews:all(AT2),props:{HAS_ALERT_STATE:g2.props.HAS_ALERT_STATE}}).tg.length,0);});
+test('가짜 GAS CR-ALERT-R2-1: 결과 저장 실패 → pending 보존 → 다음 실행 불명 처리(재발송 0), 발송 전 기록 실패 → 호출 0',()=>{
+  const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},saveFailAt:3});a.equal(g.tg.length,1);
+  a.equal(g.state.pending.id,'update|latest.json','앞서 저장한 pending 그대로');
+  const g2=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:g.props.HAS_ALERT_STATE}});
+  a.equal(g2.tg.length,2);a.ok(g2.tg.every(t=>!/국내 곡소리 검토가/.test(t)),'불명 건 재발송 없음');a.equal(g2.state.notified['update|latest.json'].outcome,'unknown');
+  const b=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},saveFailAt:2});a.equal(b.tg.length,0,'pending 저장 실패 = 호출 0');a.match(b.logs.at(-1),/발송 전 기록 실패/);
+  a.equal(b.state.pending,null);
+  // 부분 성공(1 ok, 2 확정 실패) 뒤 재실행: 성공 건은 다시 안 보내고 실패 건만 재시도
+  const p=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},tg:['ok','429']});a.equal(p.tg.length,2);
+  const p2=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:p.props.HAS_ALERT_STATE}});a.equal(p2.tg.length,2);a.match(p2.tg[0],/미국 곡소리 검토/);a.match(p2.tg[1],/보유 종목 검토/);});
+test('가짜 GAS CR-ALERT-R2-3: 잠금 대기 중·검토 조회 중·첫 발송 뒤 정지, 수신 설정 변경, 속성 읽기 오류 = 그 뒤 발송 없음 · 로그에 설정 값 없음',()=>{
+  const stop=p=>{p.HAS_ALERT_STOP='1';};
+  const L=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},onLock:stop});a.equal(L.tg.length,0);a.equal(L.reads.length,0,'잠금 뒤 정지 확인 → 조회 안 함');a.match(L.logs.join(),/긴급 정지 — 중단\(잠금 뒤 확인\)/);a.equal(L.released,1);
+  const R=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},onRead:(f,p)=>{if(f==='fear-us-latest.json')stop(p);}});a.equal(R.tg.length,0,'조회 중 정지 = 발송 0');a.match(R.logs.at(-1),/멈춤: 긴급 정지/);
+  const T=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},onTg:(n,p)=>{if(n===0)stop(p);}});a.equal(T.tg.length,1,'첫 발송 뒤 정지 = 나머지 중단');a.equal(T.state.notified['update|latest.json'].outcome,'ok');a.equal(T.state.pending,null);
+  for(const change of [p=>{p.HAS_TG_CHAT='2';},p=>{p.HAS_TG_TOKEN='888888:OTHER-FAKE';},p=>{delete p.HAS_TG_CHAT;}]){
+    const C=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},onTg:(n,p)=>{if(n===0)change(p);}});a.equal(C.tg.length,1);a.match(C.logs.at(-1),/수신 설정 변경|설정 읽기 오류/);}
+  let reads=0;const E1=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},getThrow:k=>k==='HAS_ALERT_STOP'&&++reads>=4});a.equal(E1.tg.length,1,'두 번째 발송 직전 STOP 읽기 오류 = 중단');a.match(E1.logs.at(-1),/설정 읽기 오류/);
+  const E0=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},getThrow:k=>k==='HAS_ALERT_STOP'});a.equal(E0.tg.length,0);a.equal(E0.reads.length,0);
+  const E2=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:seeded()},getThrow:k=>k==='HAS_TG_CHAT'});a.equal(E2.tg.length,0);
+  for(const g of [L,R,T,E1,E0,E2])for(const l of g.logs)a.ok(!l.includes(TOKEN)&&!l.includes('888888')&&!/HAS_TG_CHAT|chat_id/.test(l),l);});
