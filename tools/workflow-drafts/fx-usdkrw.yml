@@ -1,0 +1,39 @@
+# [비활성 초안 — 지피 CR-FX-4, 12-01] 원/달러 일별 환율 수집 워크플로. .github/workflows/ 밖에 두어 GitHub가 실행하지 않는다.
+# 활성화(= .github/workflows/ 로 옮김)는 순태씨의 별도 명시 승인 대상. 승인 전 확인할 것:
+#   1) Actions 사용량·비용(저장소 공개 여부에 따라 다름) 2) Yahoo Finance 자료 이용·재배포 권리(비공식, 미확인)
+#   3) FRED/H.10 이용 조건 4) 첫 실행은 수동(workflow_dispatch)으로 결과 파일 확인 뒤 일정(schedule) 추가.
+# 동작: data/fx/usdkrw.json 한 파일만 stage. 그 밖의 변경·임시 파일이 생기면 커밋하지 않고 실패. 수집 실패면 커밋 없음(재시도·우회 없음).
+# 비밀값·API 키 없음.
+name: fx-usdkrw
+on:
+  workflow_dispatch: {}
+  # 일정 실행은 수동 실행 결과 확인·승인 뒤에만 추가:
+  # schedule:
+  #   - cron: '23 22 * * 1-5'   # UTC 22:23 월~금 = 한국 07:23 화~토
+permissions:
+  contents: write
+concurrency:
+  group: fx-usdkrw
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: fetch USD/KRW
+        run: node tools/fetch-usdkrw.cjs
+      - name: commit exactly data/fx/usdkrw.json
+        run: |
+          set -euo pipefail
+          changed="$(git status --porcelain --untracked-files=all)"
+          if [ -z "$changed" ]; then echo "no changes"; exit 0; fi
+          if [ "$(printf '%s\n' "$changed" | sed -E 's/^.. //' | sort -u)" != "data/fx/usdkrw.json" ]; then echo "unexpected changes:"; printf '%s\n' "$changed"; exit 1; fi
+          git config user.name "has-fx-bot"
+          git config user.email "has-fx-bot@users.noreply.github.com"
+          git add -- data/fx/usdkrw.json
+          git commit -m "data(fx): 원/달러 환율 수집 $(date -u +%Y-%m-%d)"
+          git push

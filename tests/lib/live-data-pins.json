@@ -14,7 +14,7 @@
     "backup/core.js": "ff1a15979d0dbca717538e2ec5197f641756440ac837da524a57218e56878b82"
   },
   "currentSha256": {
-    "portfolio_v5.html": "5d3b238da84ebe3a2b3f57aa1d275dad6447496b156bc1ed66b043f1675c4bdc",
+    "portfolio_v5.html": "f7d10281faee6ffcd2d408def032324e0ecea159590f81818b2914cdbfef6429",
     "radar/ui.js": "f6e54aee07dd7c68cab790d07f2de0a9a7f8b0c8c675bf99fbc9d22c7de4b122",
     "has/advisor-panel.js": "a4458f646ce6712a47eae3a619c429d7d09ec50f6610e5d5e988d66120e8ca2b",
     "service-worker.js": "bd7c5a33f7070bf8e4791fedb5cbfc4572741076023efb1090e838d8041c7b72",
@@ -64,8 +64,9 @@
     "has/review-cards.js": "303cff9adf7a87c500a842e4d6313ec9f4b49215895a5f7150218cd5ce4e2415",
     "has/scorecard.js": "1cba22c2447ad2462c2585fa14ae59cc90d01ec1ee4cc454a18c114e9792fcb4",
     "has/chart-gate.js": "475cec475ce42cd0d58f9aed11adeb8fa734a7ae8261c6044ebfc8a81cf0fefc",
-    "has/fx-history.js": "ab431670c13331a9b61fba2dc767d46a69cdb1d736e3b508de926c82049ee78d",
-    "tools/fetch-usdkrw.cjs": "bded982b920684ef69efbd78d5a757ab57e78295180c4bd675746e555bf280ba",
+    "has/fx-history.js": "6358a534e0f4a340fcde7c054b76172df4ff0b0f45aaa2b5ef6028c7c2e74cd6",
+    "tools/fetch-usdkrw.cjs": "1b23ec73c1af3aafd7f74d02f5f66e4a71c5ef79b5771f0d6fecdbef3afc53ab",
+    "tools/workflow-drafts/fx-usdkrw.yml": "f18bc3d650e0073fb005f04c665b805ff4b485536aa6e09c1586ae8024f0b24b",
     "gas/has-kis-overseas.gs": "65c08550be09448a8790c3237966604ccfb70b79994175816309fb570527bec5",
     "gas/has-fear-sheet.gs": "6a5ba9f1e804129598caa1a145a31ecf79c25e01676c7ab07ba6ce378f7cc40f",
     "has/dart-facts-adapter.js": "2fc21f276c7d00d46a85ce43ee9db59f1c27385d1545c9f4e9470141b2d164d8",
