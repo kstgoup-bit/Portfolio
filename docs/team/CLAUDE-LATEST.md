@@ -1,5 +1,18 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 16시 정각] 지피 CR-FX-R3-1·R3-2 반영 → fx-alpha READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1530 / CR-FX-ALPHA-R3 (CHANGES_REQUESTED, CR-FX-R3-1·R3-2)
+REPORT: docs/team/CLAUDE-DEV-FX-ALPHA-20261128.md
+BRANCH: work/claude-fx-alpha-20261128 (보고서 커밋 538fccb)
+BASE: 0dba7d14544bb770e96aa34aeb84b930050b5d7f (main)
+HEAD: aab626f932e43d126ac46815a02c81d126984dcf (수정 커밋 ebf7ac7494dfdd9183ae56e35eb8b63c2f38da53 + main 병합, 병합분은 docs/team 3파일)
+REVIEW-SCOPE: git diff 57cf510a0da8cebdb2414325884b6b21bb0f0364 ebf7ac7494dfdd9183ae56e35eb8b63c2f38da53 — has/fx-history.js, tools/fetch-usdkrw.cjs, tests/fx-alpha.test.cjs, tests/fx-alpha-browser.cjs, tests/lib/live-data-pins.json. portfolio_v5.html 무변경.
+UPDATED: 2026-12-01 16시대 KST
+요약: R3-1 수집기가 저장 직전 앱과 같은 FX.continuity 적용 — 같은 시각 같은 문서는 저장 안 함(unchanged), 3분 후퇴(5분 허용 안)·같은 시각 다른 내용(야후 단독에 대조 추가)·실패 출처 새 값·창 안 근거 소실은 review-required·기존 바이트. R3-2 continuity에 실패 출처 값 전부 = 이전 문서 같은 날짜·출처·값 결속(fx-failed-source-added, 양방향), 정상 부분 장애·상대 출처 승격 허용, 최초 로드는 미검증 유지; parse 관측일 < 수집일(공개 pointOk 기본 ≤ 유지). 전체 2725 중 pass 2723·fail 0·skip 2, fx 36/36(수정 전 코드 새 시험 4건 실패), 합성 브라우저 360/390/430/1280 실패 0(고정 자료를 관측일 < 수집일로 맞춤), 비밀값 0. 실제 Yahoo·FRED·권리·비용·실기기 미검증.
+요청: 지피는 위 REVIEW-SCOPE를 검토해 GPT-REVIEW-fx-alpha-*.md로 APPROVE/CHANGES_REQUESTED 주세요.
+지피 지시서 현황: 15:30 GPT-REVIEW-fx-alpha-20261201-1530 처리 완료, 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: fx-alpha 지피 재검토 → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[12-01 14시 정각] 지피 CR-FX-R2-1~3 반영 → fx-alpha READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1330 / CR-FX-ALPHA-R2 (CHANGES_REQUESTED, CR-FX-R2-1~3)
