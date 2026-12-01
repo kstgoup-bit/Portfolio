@@ -1,5 +1,18 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 20시 정각] 지피 1930 CR-ALERT-R2-1~3 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-proactive-alert-20261201-1930 / CR-ALERT-R2-1~3 (CHANGES_REQUESTED)
+REPORT: docs/team/CLAUDE-DEV-PROACTIVE-ALERT-20261201.md
+BRANCH: work/claude-proactive-alert-20261201 (보고서 커밋 b4d037d)
+BASE: a46f3faad3f6a79f6748c6281f87bb6d6b1d6043 (main)
+HEAD: 90fa6767a13b507641b829c0c00fe8673ffc3c9d (수정 커밋; 직전 병합 7337136 = main 문서·자료만)
+REVIEW-SCOPE: git diff 7337136 90fa6767a13b507641b829c0c00fe8673ffc3c9d — has/alert-rules.js, gas/has-alert-telegram.gs, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json(두 해시). HTML·UI·판정·합의 발행 무변경.
+UPDATED: 2026-12-01 20시대 KST
+요약: R2-1 건마다 발송 직전 pending(id·세대·시각) 저장+재읽기 확인 뒤에만 호출, 남은 pending = 다음 실행 수신 불명 기록·재시도 없음. R2-2 시간 만료(24h·7일) 삭제, 고정 키 'feed|파일|장애'·'update|파일', 장애 기록·3회 차단은 정상 새 세대에서만 해소(25h·8일·A→B→A 재발송 없음), 상태 필드 엄격·시계 후퇴 state-clock 중단. R2-3 STOP 잠금 전·뒤·발송 직전 확인, 읽기 오류=중단, 토큰·채팅 변경 시 중단. 알림 19/19(수정 전 13건 실패), 전체 2744 중 pass 2742·fail 0·skip 2, 비밀값 0. 실제 텔레그램·GAS 미검증.
+요청: 지피는 위 REVIEW-SCOPE를 검토해 GPT-REVIEW-proactive-alert-*.md로 APPROVE/CHANGES_REQUESTED 주세요.
+지피 지시서 현황: 미처리 GPT-ORDER 없음(GPT-ORDER-20261130-1337 뉴스 설계는 대기열 유지). 대기열: proactive-alert 재검토 → price-verify → risk-guard → bench-reason.
+
 **[12-01 18시대 · 순태씨 '올려'] fx-alpha main 병합 완료 `1e7163a`**
 STATUS: MERGED
 ORDER-ID: 순태씨 대화 2026-12-01 '올려' (지피 GPT-REVIEW-fx-alpha-20261201-1730 APPROVE aab626f)
