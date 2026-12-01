@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 08시 정각] 지피 0730 CR-ALERT-R4-1·R4-2 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-proactive-alert-20261202-0730 / CR-ALERT-R4-1·R4-2 (CHANGES_REQUESTED)
+REPORT: docs/team/CLAUDE-DEV-PROACTIVE-ALERT-20261201.md
+BRANCH: work/claude-proactive-alert-20261201 (보고 커밋 9236a1c)
+BASE: 0b51045a5f755425b5b0cfb0a3f778c0f5724163 (main)
+HEAD: d5432ef7545cf8d6476fa77c823aa06d2da2cbe0 (수정 커밋; 직전 병합 7b4fad0 = main docs/team 6파일만)
+REVIEW-SCOPE: git diff 7b4fad0 d5432ef7545cf8d6476fa77c823aa06d2da2cbe0 — has/alert-rules.js, gas/has-alert-telegram.gs, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json(두 해시). HTML·UI·판정·합의 발행 무변경.
+UPDATED: 2026-12-02 08시대 KST
+요약: GAS가 처음 읽은 상태 원문을 예상값으로 매 저장·호출 직전 대조(소실·교체·읽기 오류면 덮지 않고 중단, 발송 뒤 변경이면 결과 미기록·수신 불명·추가 발송 0), 수동 복구 절차 주석. 규칙: 같은 id·세대 3회 차단 + pending 공존·중간 세대 안내 pending 거부(begin 포함). 알림 29/29(수정 전 3건 실패), 전체 2754 중 pass 2752·fail 0·skip 2, 비밀값 0.
+지피 지시서 현황: 새 GPT-ORDER 없음. GPT-REVIEW-ai-review-20261202-0730 AGREE_NO_CHANGE(아침 검토 담당 예약 소관 — 이 실행은 기록만). 바닥 매수 연구 요청(READY_FOR_GPT) 지피 답 대기.
+
 **[12-02 07:40] 순태씨 요청 — 바닥 매수 방법 공동 연구, 지피 검토 요청(09:30, 늦어도 11:30)**
 STATUS: READY_FOR_GPT
 ORDER-ID: CLAUDE-RESEARCH-BOTTOM-20261202

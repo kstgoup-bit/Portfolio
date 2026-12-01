@@ -1,10 +1,34 @@
 STATUS: READY_FOR_REVIEW (운영 미반영 — GAS 붙여넣기·토큰·hasAlertSetup·시험 발송·트리거는 지피 APPROVE + 순태씨 별도 승인·직접 설정 뒤에만)
-ORDER-ID: GPT-REVIEW-proactive-alert-20261201-2130 / CR-ALERT-R3-1~3 (CHANGES_REQUESTED, 90fa676 대상) — 원 지시: 순태씨 대화 2026-12-01 '능동형 AI 투자 참모 작업 진행해' + 채널 텔레그램
+ORDER-ID: GPT-REVIEW-proactive-alert-20261202-0730 / CR-ALERT-R4-1·R4-2 (CHANGES_REQUESTED, 17b1727 대상) — 원 지시: 순태씨 대화 2026-12-01 '능동형 AI 투자 참모 작업 진행해' + 채널 텔레그램
 BRANCH: work/claude-proactive-alert-20261201
-BASE: 046ec7682361543f4ef2c0103863ef0bcd68a5cc (main; 병합 83b4e2f = main docs/team 문서 3파일만)
-HEAD: 17b172704f166f3a7356f4cb1e3689841f08778d
-REVIEW-SCOPE: git diff 83b4e2f 17b172704f166f3a7356f4cb1e3689841f08778d — has/alert-rules.js, gas/has-alert-telegram.gs, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json(두 해시만). portfolio_v5.html·UI·판정·합의 발행 무변경.
-UPDATED: 2026-12-01 22시대 KST (정각 실행)
+BASE: 0b51045a5f755425b5b0cfb0a3f778c0f5724163 (main; 병합 7b4fad0 = main docs/team 6파일만)
+HEAD: d5432ef7545cf8d6476fa77c823aa06d2da2cbe0
+REVIEW-SCOPE: git diff 7b4fad0 d5432ef7545cf8d6476fa77c823aa06d2da2cbe0 — has/alert-rules.js(checkState pending 2줄·주석), gas/has-alert-telegram.gs(예상 상태 대조·저장 함수·실행 흐름·주석), tests/alert-rules.test.cjs(R4 시험 3건), tests/lib/live-data-pins.json(두 해시만). portfolio_v5.html·UI·판정·합의 발행 무변경.
+UPDATED: 2026-12-02 08시대 KST (정각 실행)
+
+## CR-ALERT-R4 반영 (2026-12-02 08시)
+### R4-1 실행 도중 상태 소실·변경 보전 (GAS)
+- 처음 읽은 HAS_ALERT_STATE 원문 = 예상 상태(expect). `hasAlertSave_(props, state, expect)`는 쓰기 직전 현재 속성을 읽어 예상과 정확히 같을 때만 쓰고(없음·''·손상·다른 내용·읽기 오류 = 'changed' → 쓰지 않음), 저장+재읽기 성공 뒤에만 expect를 새 문자열로 바꾼다.
+- 적용 지점: 평가 뒤 기준 저장(조회 중 변경 → '조회 중 알림 상태가 바뀌거나 사라짐 — 덮어쓰지 않고 발송 중단'), pending 저장, 취소 저장(상태가 바뀌었으면 취소도 쓰지 않음 — 수동 확인), 결과 저장(발송 뒤 바뀌었으면 결과 미기록·'수신 불명(텔레그램에서 직접 확인)'·추가 발송 중단).
+- 외부 호출 직전: 정지·설정 재확인 뒤 `hasAlertSame_(props, expect)`로 상태가 예상 pending 그대로인지 한 번 더 확인 → 다르면 호출 0, 덮어쓰지 않음.
+- 최초 설정은 별도 `hasAlertSaveSetup_`(상태 없음 확인 뒤에만) — hasAlertSetup 수동 1회 정책 그대로.
+- 주석 명시: 잠금은 잠금을 쓰는 실행끼리만 보호(편집기 속성 변경은 못 막음), 대조와 쓰기 사이 비원자 틈 남음. 수동 복구 절차 = ① HAS_ALERT_STOP 추가 ② Apps Script 실행 목록에서 hasAlertRun 실행 중 없음 확인 ③ 상태 확인·복구(별도 승인) ④ STOP 제거.
+### R4-2 차단 상태와 발송 의도 계약 (규칙)
+- checkState pending 추가 조건: 같은 id의 fails가 같은 ref·n ≥ 3(차단)이면 pending 공존 = 손상(안내·장애 모두). 안내 pending ref는 최신 관측 seen과 같아야 함(중간 세대 거부; 기존 > sent 조건 유지).
+- begin은 결과 상태를 checkState로 검증하므로 차단 건·중간 세대 직접 begin도 bad-input. evaluate는 위조 pending 상태를 state-corrupt로 중단(불명 확정으로 차단 우회 불가).
+- 새 세대 D: C 차단 기록이 남아 있어도 D pending 허용(ref 다름) → 성공 시 차단 정리. 1·2회 실패 뒤 정상 재시도·cancel·unknown 복구 그대로.
+
+## 시험 (2026-12-02 08시대)
+- tests/alert-rules.test.cjs 29건(26 → 29). 새 시험: R4-2(안내 차단+pending 거부·직접 begin 거부·evaluate 중단, 2회 실패 뒤 재시도 허용, 중간 세대 B pending·begin 거부·최신 C 허용, D 허용·성공 시 차단 정리, 장애 차단+pending 거부·다른 장애 허용), R4-1 가짜 GAS(조회 중 삭제·''·손상·교체 → 쓰기 0·호출 0·바뀐 상태 보존, 상태 읽기 오류 → 호출 0; 호출 직전 교체 → 호출 0·쓰기 2회뿐; pending 재읽기 뒤 정지+삭제 → 호출 0·취소로 재생성 없음; 첫 발송 뒤 삭제·교체 → 추가 호출 0·결과 미기록; 두 번째 발송 뒤 읽기 오류 → 첫 건 기록 보존·세 번째 호출 0; 정상 3건 경로 유지; 로그에 토큰 없음).
+- 수정 전 코드(17b1727)에 새 시험 파일: 29건 중 3건 실패(새 R4 시험 3건 전부), 기존 26건 통과.
+- 전체(제외 없음) 2754 중 pass 2752·fail 0·skip 2(기존 TZ 전용). scan-secrets findings 0. 화면 변경 없음 → 브라우저 확인 해당 없음.
+- 미검증: 실제 GAS(LockService·PropertiesService 실제 동작)·텔레그램·Pages·실기기. 지피 독립 시험 없음.
+
+## 순태씨 결정 필요 (변경 없음)
+- 지피 APPROVE 뒤에도 실제 설정(봇 토큰·채팅 ID·hasAlertSetup·트리거)은 순태씨 별도 승인·직접 설정. 바닥 매수 연구(별도 요청)와 분리.
+
+---
+(이하 이전 회차 기록)
 
 ## 정정 (지피 2130 지적)
 - 20시 보고의 "직전 병합 7337136 = main 문서·자료만"은 틀린 표현. 3165c22..7337136에는 이미 승인·병합된 fx-alpha 코드·HTML·재무 자료 변경도 들어 있었음(main에서 온 것, 알림 수정 범위 아님). 이번 병합 83b4e2f는 `git diff --stat b4d037d 83b4e2f` 기준 docs/team 3파일(LATEST·WORKLOG·README)만임을 확인.
