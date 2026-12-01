@@ -12,7 +12,7 @@ const days = (from, n) => Array.from({ length: n }, (_, i) => new Date(Date.pars
 function fxDoc(fetchedAt) {
   const ps = [];
   for (const d of days('2026-05-20', 192)) {
-    if (d > '2026-11-27') break;
+    if (d > '2026-11-27' || d >= (fetchedAt || '2026-11-28').slice(0, 10)) break;   // 관측일 < 수집일(CR-FX-R3-2 읽기 경계)
     if (d >= '2026-10-24' && d <= '2026-10-29') continue;            // 1개월 시작 근처 결측
     if (d === '2026-08-30') ps.push({ d, v: 1500, fred: 1400, check: 'conflict' });   // 3개월 시작일 충돌
     else ps.push({ d, v: 1400 + (d > '2026-11-01' ? 30 : 0), fred: 1400 + (d > '2026-11-01' ? 30 : 0), check: 'ok' });

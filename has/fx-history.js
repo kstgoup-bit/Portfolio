@@ -46,10 +46,11 @@
   function isCheck(c) { return typeof c === 'string' && CHECKS.indexOf(c) >= 0; }
   /* 수집 도구와 같은 식: |야후 − 연준| / 연준 ≤ 1% 이면 ok */
   function withinTol(v, f) { return Math.abs(v - f) / f <= TOL; }
-  function pointOk(x, limit) {
+  /* strict(문서 읽기 경계, 지피 CR-FX-R3-2): 관측일 < 수집일(수집 도구가 미완성 당일 봉을 버리는 것과 같은 조건). 공개 pointOk 기본은 기존대로 ≤. */
+  function pointOk(x, limit, strict) {
     if (!plain(x)) return false;
     var keys = Object.keys(x); for (var i = 0; i < keys.length; i++) if (POINT_KEYS.indexOf(keys[i]) < 0) return false;
-    if (!day(x.d) || x.d > limit || !okV(x.v) || !isCheck(x.check)) return false;
+    if (!day(x.d) || (strict ? x.d >= limit : x.d > limit) || !okV(x.v) || !isCheck(x.check)) return false;
     var hasF = own(x, 'fred');
     if (x.check === 'unchecked') return !hasF;   // 야후 단독: 연준 값 없음
     if (!hasF || !okV(x.fred)) return false;
@@ -81,7 +82,7 @@
       var out = [], prev = '', limit = doc.fetchedAt.slice(0, 10), lastChecked = null, cut = cutOf(doc.fetchedAt);
       for (var i = 0; i < p.length; i++) {
         var x = p[i];
-        if (!pointOk(x, limit) || x.d <= prev || x.d < cut) return { ok: false, reason: 'fx-invalid' };
+        if (!pointOk(x, limit, true) || x.d <= prev || x.d < cut) return { ok: false, reason: 'fx-invalid' };
         prev = x.d; var y = { d: x.d, v: x.v, check: x.check }; if (own(x, 'fred')) y.fred = x.fred; out.push(y);
         if (x.check === 'ok') lastChecked = x.d;
       }
@@ -94,13 +95,26 @@
   /* 갱신 연속성(지피 CR-FX-R2-3): 이전에 받아 쓰던 문서(oldP) 대비 새 문서(newP)가 후퇴·은폐하지 않았는지.
    * 수집 시각 후퇴·최근 관측일 후퇴 → 'fx-stale', 같은 수집 시각인데 내용 다름 → 'fx-same-generation-changed',
    * 새 보존 창 안의 이전 날짜가 빠지거나 값이 바뀌거나 충돌이 사라짐 → 'fx-evidence-regressed'.
-   * 허용: 정상 롤링(창 밖으로 밀린 날짜), unchecked → ok/conflict(연준 값 추가, 야후 값 그대로), fred → ok/conflict(야후 값 추가, 연준 값 그대로). */
+   * 허용: 정상 롤링(창 밖으로 밀린 날짜), unchecked → ok/conflict(연준 값 추가, 야후 값 그대로), fred → ok/conflict(야후 값 추가, 연준 값 그대로).
+   * 실패 출처 보전 결속(지피 CR-FX-R3-2): 새 문서에서 실패로 표시된 출처의 값은 전부 이전 문서에 같은 날짜·같은 출처·같은 값으로 있어야 한다
+   *   (실패한 출처가 새 관측을 '이어 쓴 값'으로 들여와 대조를 승격시키는 것 거부 → 'fx-failed-source-added'). 새 관측·대조는 성공 출처만.
+   *   이전 문서가 없는 최초 로드는 과거 이력을 따로 입증할 수 없다(미검증 — 신뢰 인증 아님). 수집 도구도 저장 직전 같은 함수를 쓴다(CR-FX-R3-1). */
+  function srcVal(p, k) { return k === 'yahoo' ? (p.check === 'fred' ? undefined : p.v) : (p.check === 'unchecked' ? undefined : p.fred); }
   function continuity(oldP, newP, same) {
     if (!oldP || !oldP.ok) return { ok: true };
     if (!newP || !newP.ok) return { ok: false, reason: 'fx-invalid' };
     var to = Date.parse(oldP.fetchedAt), tn = Date.parse(newP.fetchedAt);
     if (tn < to || newP.latest < oldP.latest) return { ok: false, reason: 'fx-stale' };
     if (tn === to) return same ? { ok: true } : { ok: false, reason: 'fx-same-generation-changed' };
+    var ob = Object.create(null);
+    for (var q = 0; q < oldP.points.length; q++) ob[oldP.points[q].d] = oldP.points[q];
+    for (var s = 0; s < SOURCE_KEYS.length; s++) {
+      var k = SOURCE_KEYS[s]; if (!newP.sources || newP.sources[k] === 'ok') continue;
+      for (var m = 0; m < newP.points.length; m++) {
+        var nv = srcVal(newP.points[m], k); if (nv === undefined) continue;
+        var op = ob[newP.points[m].d]; if (!op || srcVal(op, k) !== nv) return { ok: false, reason: 'fx-failed-source-added', d: newP.points[m].d, source: k };
+      }
+    }
     var cut = cutOf(newP.fetchedAt), by = Object.create(null);
     for (var i = 0; i < newP.points.length; i++) by[newP.points[i].d] = newP.points[i];
     for (var j = 0; j < oldP.points.length; j++) {

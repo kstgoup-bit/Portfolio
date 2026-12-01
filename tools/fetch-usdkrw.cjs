@@ -19,6 +19,8 @@
  * 충돌 관문(지피 CR-FX-R2-1): 이번 응답끼리만이 아니라 기존 보전 값과 합친 최종 후보 전체로 본다.
  *   ① 최종 후보의 대조 날짜(ok+conflict) 중 충돌 5% 초과 ② 이번에 새로 대조된 날짜(이전 파일과 다른 ok/conflict)가 20개 이상이면 그중 충돌 5% 초과
  *   — 둘 중 하나면 저장하지 않고 기존 바이트 유지(부분 장애 때 한 출처가 기존 단독 날짜를 대량으로 채우며 생기는 충돌 포함). 기존 충돌 보전은 ①에만 들어간다.
+ * 저장 직전 연속성(지피 CR-FX-R3-1·R3-2): 새 후보에 앱과 같은 FX.continuity를 적용한다. 같은 수집 시각·같은 내용이면 저장하지 않음(no-op),
+ *   수집 시각·관측일 후퇴·같은 수집 시각 다른 내용·실패 출처가 새 값을 들여옴·창 안 근거 소실이면 'review-required'로 중단(기존 바이트 유지).
  * 비밀값·API 키 없음. 앱·GAS·사용자 자료 변경 없음. 투자 자문 아님. */
 const fs = require('fs'), path = require('path'), FX = require('../has/fx-history.js');
 const YAHOO_URL = FX.SOURCES.yahoo.url, FRED_URL = FX.SOURCES.fred.url;
@@ -150,10 +152,12 @@ function conflictGate(prev, points) {
   const total = pairs > 0 && conflicts / pairs > CONFLICT_MAX, fresh = newPairs >= NEW_PAIR_MIN && newConflicts / newPairs > CONFLICT_MAX;
   return { ok: !total && !fresh, pairs, conflicts, newPairs, newConflicts };
 }
+/* 키 순서와 무관한 정규화 문자열(같은 세대 같은 문서 판정용) */
+function canon(v) { if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']'; if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}'; return JSON.stringify(v); }
 function readExisting(outFile, now) {
   let text;
   try { text = fs.readFileSync(outFile, 'utf8'); } catch (e) { return e && e.code === 'ENOENT' ? { none: true } : { fail: 'existing-unreadable' }; }
-  try { const p = FX.parse(JSON.parse(text), now); return p.ok ? { parsed: p } : { fail: 'existing-invalid' }; } catch (e) { return { fail: 'existing-invalid' }; }
+  try { const raw = JSON.parse(text), p = FX.parse(raw, now); return p.ok ? { parsed: p, raw } : { fail: 'existing-invalid' }; } catch (e) { return { fail: 'existing-invalid' }; }
 }
 async function run(opts) {
   const { fetchFn, outFile, now, log, timeoutMs } = opts, say = log || (() => {}), stamp = (now || new Date()).toISOString(), today = stamp.slice(0, 10);
@@ -183,7 +187,14 @@ async function run(opts) {
     },
     tolerance: TOL, verification: 'unverified', points
   };
-  if (!FX.parse(doc, Date.parse(stamp)).ok) { say('fx-self-check-failed'); return { ok: false, reason: 'self-check-failed' }; }
+  const np = FX.parse(doc, Date.parse(stamp));
+  if (!np.ok) { say('fx-self-check-failed'); return { ok: false, reason: 'self-check-failed' }; }
+  if (ex.parsed) {
+    const same = canon(ex.raw) === canon(doc);
+    if (same && ex.parsed.fetchedAt === stamp) { say('fx-unchanged same generation'); return { ok: true, unchanged: true, doc: ex.raw, retained: 0 }; }
+    const cont = FX.continuity(ex.parsed, np, same);
+    if (!cont.ok) { const why = cont.reason + (cont.d ? ' ' + cont.d : ''); say('fx-review-required ' + why); return { ok: false, reason: 'review-required', review: [why] }; }
+  }
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   const tmp = outFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(doc)); fs.renameSync(tmp, outFile);
   say('fx-done points=' + points.length + ' checked=' + checked + ' conflicts=' + conflicts + ' retained=' + c.retained + ' yahoo=' + doc.sources.yahoo.status + ' fred=' + doc.sources.fred.status);

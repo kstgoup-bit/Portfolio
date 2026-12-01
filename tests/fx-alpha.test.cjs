@@ -349,3 +349,49 @@ test('앱(CR-FX-R2-3): 오래된 응답·같은 세대 다른 내용·충돌 제
     const grown=later(doc([{d:'2026-11-02',v:1300,fred:1300,check:'ok'},{d:'2026-11-10',v:1600,fred:1523.81,check:'conflict'},{d:'2026-11-20',v:1430,fred:1428,check:'ok'},{d:'2026-11-21',v:1432,check:'unchecked'}]),'2026-11-28T00:40:00.000Z');
     a.equal(await again(grown),'2026-11-28T00:40:00.000Z|','정상 신규 대조·새 날짜 반영');a.doesNotMatch(w.fxStatusText(),/갱신 실패/);
   }finally{h.close();}});
+
+// ── 지피 CR-FX-R3-1: 수집 도구 저장 직전에도 앱과 같은 연속성(세대 후퇴·같은 시각 변경 거부, 같은 문서 no-op)
+test('수집(CR-FX-R3-1): 저장 직전 연속성 — 5분 허용 안 수집 시각 후퇴·같은 시각 다른 내용은 review-required(기존 바이트), 같은 시각 같은 문서는 저장 없음, 정상 신규 세대는 저장',async()=>{
+  const ok={y:yahooBody(D,D.map(()=>1400)),f:fredBody(FD,FD.map(d=>d==='2026-11-02'?1500:1395))},S3=new Date(NOW+3*60000);
+  const out=tmpFile();a.equal((await T.run({fetchFn:fake(ok).fetchFn,outFile:out,now:S3})).ok,true);const before=fs.readFileSync(out,'utf8');
+  const back=await T.run({fetchFn:fake(ok).fetchFn,outFile:out,now:new Date(NOW)});
+  a.equal(back.reason,'review-required','3분 후퇴한 세대로 덮지 않음');a.match(back.review[0],/^fx-stale/);a.equal(fs.readFileSync(out,'utf8'),before,'기존 바이트');
+  const same=await T.run({fetchFn:fake(ok).fetchFn,outFile:out,now:S3});a.equal(same.ok,true);a.equal(same.unchanged,true,'같은 세대 같은 문서 = 저장 불필요');a.equal(fs.readFileSync(out,'utf8'),before);
+  const out2=tmpFile();a.equal((await T.run({fetchFn:fake({y:ok.y,f:503}).fetchFn,outFile:out2,now:new Date(NOW)})).ok,true);const b2=fs.readFileSync(out2,'utf8');
+  const sg=await T.run({fetchFn:fake(ok).fetchFn,outFile:out2,now:new Date(NOW)});
+  a.equal(sg.reason,'review-required','같은 수집 시각에 기존 야후 단독 날짜에 대조 추가 = 같은 세대 다른 내용');a.match(sg.review[0],/^fx-same-generation-changed/);a.equal(fs.readFileSync(out2,'utf8'),b2);
+  const next=await T.run({fetchFn:fake(ok).fetchFn,outFile:out2,now:new Date(NOW+60000)});a.equal(next.ok,true,next.reason);a.equal(next.unchanged,undefined);
+  const j=read(out2);a.equal(j.fetchedAt,new Date(NOW+60000).toISOString());a.equal(byD(j)['2026-11-20'].check,'ok','정상 신규 세대의 대조 승격');});
+// ── 지피 CR-FX-R3-2: 실패 출처 보전 값은 실제 이전 관측이어야 함, 문서 읽기 경계는 수집일 당일 관측 거부
+const R3S1='2026-11-21T01:00:00.000Z',R3S2='2026-11-22T01:00:00.000Z',R3T2=Date.parse(R3S2);
+const mkAt=(points,over,at)=>Object.assign(doc(points),{fetchedAt:at,sources:srcFor(points,over)});
+test('연속성(CR-FX-R3-2): 실패 출처가 이전에 없던 관측을 이어 쓴 값으로 들여와 대조를 승격하면 거부(양방향), 정상 부분 장애·상대 출처 승격 허용',()=>{
+  const oldU=X.parse(mkAt([{d:'2026-11-19',v:1339,fred:1339,check:'ok'},{d:'2026-11-20',v:1340,check:'unchecked'}],{},R3S1),R3T2);a.ok(oldU.ok);
+  const fakeF=mkAt([{d:'2026-11-19',v:1339,fred:1339,check:'ok'},{d:'2026-11-20',v:1340,fred:1340,check:'ok'}],{fred:{status:'timeout',retained:2}},R3S2);
+  const pf=X.parse(fakeF,R3T2);a.ok(pf.ok,'문서 단독 검증(개수 일치)은 통과 — 연속성에서 막아야 함');
+  const c1=X.continuity(oldU,pf);a.equal(c1.reason,'fx-failed-source-added');a.equal(c1.d,'2026-11-20');a.equal(c1.source,'fred');
+  const oldF=X.parse(mkAt([{d:'2026-11-19',v:1339,fred:1339,check:'ok'},{d:'2026-11-20',v:1340,fred:1340,check:'fred'}],{},R3S1),R3T2);a.ok(oldF.ok);
+  const fakeY=X.parse(mkAt([{d:'2026-11-19',v:1339,fred:1339,check:'ok'},{d:'2026-11-20',v:1340,fred:1340,check:'ok'}],{yahoo:{status:'http-429',retained:2}},R3S2),R3T2);a.ok(fakeY.ok);
+  const c2=X.continuity(oldF,fakeY);a.equal(c2.reason,'fx-failed-source-added');a.equal(c2.source,'yahoo');
+  const changed=X.parse(mkAt([{d:'2026-11-19',v:1339,fred:1339,check:'ok'},{d:'2026-11-20',v:1341,check:'unchecked'}],{yahoo:{status:'timeout',retained:2}},R3S2),R3T2);
+  a.ok(changed.ok);a.equal(X.continuity(oldU,changed).reason,'fx-failed-source-added','실패 야후의 보전 값이 이전과 다름');
+  const partial=X.parse(mkAt([{d:'2026-11-19',v:1339,fred:1339,check:'ok'},{d:'2026-11-20',v:1340,check:'unchecked'},{d:'2026-11-21',v:1341,check:'unchecked'}],{fred:{status:'timeout',retained:1}},R3S2),R3T2);
+  a.ok(partial.ok);a.equal(X.continuity(oldU,partial).ok,true,'정상 부분 장애(연준 보전 + 야후 새 날짜)');
+  const promote=X.parse(mkAt([{d:'2026-11-19',v:1339,fred:1339,check:'ok'},{d:'2026-11-20',v:1340,fred:1338,check:'ok'}],{yahoo:{status:'timeout',retained:2}},R3S2),R3T2);
+  a.ok(promote.ok);a.equal(X.continuity(oldU,promote).ok,true,'야후 보전 + 성공한 연준이 대조 승격');
+  a.equal(X.continuity(null,pf).ok,true,'최초 로드는 과거 이력 독립 입증 불가(미검증 유지)');});
+test('환율 검증(CR-FX-R3-2): 문서 읽기 경계는 관측일 < 수집일(수집 당일 미완성 봉 거부), 공개 pointOk 기본은 ≤ 그대로',()=>{
+  const base=[{d:'2026-11-19',v:1339,fred:1339,check:'ok'},{d:'2026-11-20',v:1340,check:'unchecked'}];
+  a.equal(X.parse(mkAt(base,{},R3S1),R3T2).ok,true);
+  a.equal(X.parse(mkAt(base.concat([{d:'2026-11-21',v:1341,check:'unchecked'}]),{},R3S1),R3T2).ok,false,'수집 당일 관측');
+  a.equal(X.pointOk({d:'2026-11-21',v:1341,check:'unchecked'},'2026-11-21'),true,'공개 함수 기본 동작 유지');});
+test('앱(CR-FX-R3-2): 실패 출처가 새 관측을 들여온 응답은 쓰지 않고 이전 자료 유지 + 경고, 정상 부분 장애 응답은 반영',async()=>{
+  const h=app(FXA);const w=h.w;try{w.fxHistoryParsed();await tick();
+    const again=async(d)=>{h.state.doc=d;w.eval('_fxState.at=0;');w.fxHistoryParsed();await tick();return w.eval('_fxState.doc.fetchedAt+"|"+_fxState.fail');};
+    const bad=[{d:'2026-11-02',v:1300,fred:1300,check:'ok'},{d:'2026-11-10',v:1600,fred:1523.81,check:'conflict'},{d:'2026-11-20',v:1430,fred:1430,check:'ok'}];
+    a.equal(await again(mkAt(bad,{fred:{status:'timeout',retained:3}},'2026-11-28T00:50:00.000Z')),'2026-11-28T00:00:00.000Z|stale','실패 연준이 11-20 대조 승격');
+    a.ok(w.benchmarkAssessmentForInterval('ov',FROM,TO).warnings.includes('fx-refresh-failed'));
+    const fv=X.parse(FXA,NOW).points.find(p=>p.d==='2026-11-10').fred;
+    const good=[{d:'2026-11-02',v:1300,fred:1300,check:'ok'},{d:'2026-11-10',v:1600,fred:fv,check:'conflict'},{d:'2026-11-20',v:1430,check:'unchecked'},{d:'2026-11-21',v:1431,check:'unchecked'}];
+    a.equal(await again(mkAt(good,{fred:{status:'timeout',retained:2}},'2026-11-28T00:55:00.000Z')),'2026-11-28T00:55:00.000Z|','정상 부분 장애 반영');
+  }finally{h.close();}});
