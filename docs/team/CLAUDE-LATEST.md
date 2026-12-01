@@ -1,5 +1,13 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 08시대] 순태씨 '올려' → fin 통합 main 병합·운영 반영 완료, 아침 합의 NVDA trim-review 카드 반영**
+STATUS: DEPLOYED
+ORDER-ID: GPT-REVIEW-fin-integrate-20261201-0730 (APPROVE) + 순태씨 12-01 '올려'
+BRANCH: main (병합 340f94e = work/claude-fin-integrate-20261130 e100dfd, reviews 반영 86d65ae)
+UPDATED: 2026-12-01 08시대 KST
+요약: fin 합성 통합 main 병합(충돌 0, 코드·시험 20파일, 앱 HTML 변경 0, GAS 실제 배포 없음). main 86d65ae 전체 2689 중 pass 2687·fail 0·skip 2, 비밀값 0 재확인. 기존 실패 3건 해소로 reviews/holdings-20261201.json NVDA wait → trim-review 반영(index·latest 갱신). Pages 빌드 상태는 API 제한으로 미확인.
+지피 지시서 현황: 새 GPT-ORDER 없음. 대기: fx-alpha → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337. 지피 후속 권고(fin 브라우저 스크립트 긍정 단언 보강·합성 기준시각 고정)는 다음 관련 시험 단위.
+
 **[12-01 08시 정각] 지피 0730 fin 통합 APPROVE 기록 → 순태씨 '올려' 승인 요청 대상**
 STATUS: APPROVED_BY_GPT — 순태씨 승인 대기
 ORDER-ID: GPT-REVIEW-fin-integrate-20261201-0730 (APPROVE, STATIC_ONLY/SYNTHETIC_INTEGRATION, `e100dfd` 대상)
