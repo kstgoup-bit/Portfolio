@@ -71,7 +71,7 @@
     "has/review-fin-gate.js": "231eafe66bc6b8ea0483d48ad05f14be1077b489b593878a131e2450eb08d7ac",
     "tools/fetch-sec-facts.cjs": "b8b60562ca3578df557010269b6beb3007b0c1862197decf4a6caad0b9bd9ec8",
     "has/fin-panel.js": "52f40b01bc8fb2a5759da8c6a8a2388048e9baa7c5f5e987cfff12f13cd87ec3",
-    "has/alert-rules.js": "c3bfb8fb810a2835ece3d665fb39ed43f15da25ee742182a78415ea8fa4fbde8",
-    "gas/has-alert-telegram.gs": "a9b989c38bc4dc8d0acaf465aa91b1b2c117f5b157b08de683ae1b98ba44c2c3"
+    "has/alert-rules.js": "dbad99ebf289fae49574cd06b53cf0327403390eb2ebbd79b37e5689abd25758",
+    "gas/has-alert-telegram.gs": "bbb16fd23a411c732742d668aaf485cabba6d5095aeacfb9a7e258ad785ef13a"
   }
 }
