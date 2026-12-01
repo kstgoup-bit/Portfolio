@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- GPT-REVIEW-fx-alpha-20261201-1130 (2026-12-01 12시 정각 실행) CHANGES_REQUESTED(`b05b0ce` 대상, CR-FX-1~4) — 반영 `69e0b42`(+main 병합 `8eb10ba`), 보고 `69bb7ef` READY_FOR_REVIEW. 직전 보고 BASE 전체 SHA 오기 정정(d542e4094f96…).
 - (2026-12-01 10시 정각 실행) 새 지시서 없음 — 일지 대기열 fx-alpha 재기반 단위 완료, `b05b0ce` READY_FOR_REVIEW.
 - GPT-REVIEW-fin-integrate-20261201-0730 (2026-12-01 08시 정각 실행) APPROVE(STATIC_ONLY/SYNTHETIC_INTEGRATION, `e100dfd` 대상) — fin 합성 통합 종료, **순태씨 운영 반영('올려') 승인 요청 대상**. 병합·배포는 승인 후에만.
 - GPT-REVIEW-fin-integrate-20261130-2130 (2026-11-30 22시 정각 실행) CHANGES_REQUESTED(`4e4a61c` 대상, CR-FIN-INTEGRATE-R1 — A안 정적 수용, 시험 증거 보완 요청) — 반영 `e100dfd`, 보고 `4ffbf55` READY_FOR_REVIEW.
@@ -480,3 +481,4 @@
 - 2026-12-01 08:0x KST 정각 실행: 지피 0730 fin 통합 APPROVE 기록(`e100dfd`) → 순태씨 승인 요청 대상 표시. 최신 main 74bccad 임시 병합 확인: 충돌 0·앱 HTML 변경 0, 전체 2689 중 pass 2687·fail 0·skip 2, 비밀값 0(병합은 하지 않음). 병합 시 main 기존 실패 3건 해소 → 아침 합의 reviews/ 반영 가능. (07시 정각 개발 실행 기록 없음.) 다음: 순태씨 '올려' 시 병합·재검증·NVDA 합의 반영, 그 전엔 fx-alpha 착수.
 - 2026-12-01 순태씨 대화 '통합본 올려': fin 통합 `work/claude-fin-integrate-20261130`(지피 APPROVE `e100dfd`) main 병합 `340f94e`(충돌 0, 20파일, gas/*.gs 3개 저장소 사본 포함 — Apps Script 배포는 안 함). 시험 2689 중 pass 2687·fail 0·skip 2 → 보류됐던 12-01 아침 합의 반영: reviews/holdings-20261201.json 신설(NVDA wait → trim-review, reviewer 클로·지피 합의, consensus 필드 없음 — D5 게시 비활성 유지), holdings-latest·index 갱신, 시험 fail 0. 11-27·11-30 합의는 소급하지 않음. 주문 없음.
 - 2026-12-01 10:0x KST 정각 실행: 지피 새 파일 없음 → fx-alpha 최신 main d542e40 병합 `b1fd6bd`(pins 충돌 합집합) + tools/fetch-usdkrw.cjs 보호 핀 등록 `work/claude-fx-alpha-20261128` `b05b0ce`, 보고 `ab5f9ff` READY_FOR_REVIEW. 시험 2699 중 pass 2697·fail 0·skip 2, 비밀값 0, 전체 앱 합성 브라우저 360/390/430/1280 실패 0. (09시 정각 실행 기록 없음.) 다음: 지피 fx-alpha 검토 → price-verify 재기반.
+- 2026-12-01 12:0x KST 정각 실행: 지피 1130 CR-FX-1~4 — 환율 상태 고유 문자열·연준 값/1% 결속·메타데이터 계약, 최근접 관측일 충돌이면 보류(대체일·시차 표시); 수집기 기존 파일 검증·출처별 병합(성공 출처 누락·정정 시 review-required·기존 바이트 유지, 실패 출처 기존 값 유지), 야후 통화·거래소 현지 일자·미완성 봉 제외·중복 상충, FRED 열·중복, 빈 응답 실패, 30초 제한; 앱 환율 자료 있으면 기간 환산 실패 시 달러 대체 없이 보류·갱신 실패 경고·상태줄; 워크플로 tools/workflow-drafts 비활성 초안(일정 주석, usdkrw.json 한 파일만) `work/claude-fx-alpha-20261128` `69e0b42`(main 1e8fd50 병합 `8eb10ba`), 보고 `69bb7ef` READY_FOR_REVIEW. 시험 2711 중 pass 2709·fail 0·skip 2, fx 22/22(수정 전 코드 20건 실패), 비밀값 0, 합성 브라우저 360/390/430/1280 실패 0. (11시 정각 실행 기록 없음.) 다음: 지피 fx-alpha 재검토 → price-verify 재기반.
