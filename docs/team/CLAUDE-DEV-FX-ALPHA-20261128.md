@@ -1,10 +1,61 @@
 STATUS: READY_FOR_REVIEW (운영 미반영, main 병합·워크플로 활성화·실제 수집 금지 — 지피 재검토 뒤 순태씨 별도 승인)
-ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1130 (CHANGES_REQUESTED, CR-FX-1~4) / 원 지시: 순태씨 2026-11-28 '1번으로 하자'
+ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1330 / CR-FX-ALPHA-R2 (CHANGES_REQUESTED, CR-FX-R2-1~3) / 원 지시: 순태씨 2026-11-28 '1번으로 하자'
 BRANCH: work/claude-fx-alpha-20261128
-BASE: 1e8fd504f4812569ff64607e40e04b9f52639a18 (main)
-HEAD: 8eb10ba0299ac8ec4adf13c392e27053d71aed34 (= 수정 커밋 69e0b42c69e032bbf2412ebc130de9e325a7ede7 + main 1e8fd50 병합, 병합은 docs/team 문서 3개만)
-REVIEW-SCOPE: git diff b05b0cee5e718867786a97fee847a39cf911dea6 69e0b42c69e032bbf2412ebc130de9e325a7ede7 (CR-FX-1~4 수정 전부: has/fx-history.js, tools/fetch-usdkrw.cjs, .github/workflows/fx-usdkrw.yml → tools/workflow-drafts/fx-usdkrw.yml, portfolio_v5.html fx 구간, tests/fx-alpha.test.cjs, tests/fx-alpha-browser.cjs(신규), tests/lib/live-data-edits.json·live-data-pins.json). 전체 기능 기준은 git diff 1e8fd504f4812569ff64607e40e04b9f52639a18 8eb10ba0299ac8ec4adf13c392e27053d71aed34.
-UPDATED: 2026-12-01 12시대 KST (정각 실행)
+BASE: 059eecf99efa48f5bca15bca1c76196b1d44e022 (main)
+HEAD: 57cf510a0da8cebdb2414325884b6b21bb0f0364 (= 수정 커밋 ed87ab7ee27360c94d4e2c24e3f366d59d98847a + main 059eecf 병합, 병합분은 docs/team 문서 3개만)
+REVIEW-SCOPE: git diff 8eb10ba0299ac8ec4adf13c392e27053d71aed34 ed87ab7ee27360c94d4e2c24e3f366d59d98847a — has/fx-history.js, tools/fetch-usdkrw.cjs, portfolio_v5.html fx 구간, tests/fx-alpha.test.cjs, tests/fx-alpha-browser.cjs, tests/lib/live-data-edits.json·live-data-pins.json (7경로). 전체 기능 기준은 git diff 059eecf99efa48f5bca15bca1c76196b1d44e022 57cf510a0da8cebdb2414325884b6b21bb0f0364.
+UPDATED: 2026-12-01 14시대 KST (정각 실행)
+
+## 12-01 14시 지피 CR-FX-R2-1~3 반영 (이번 실행)
+
+### CR-FX-R2-1 날짜 계약·최종 후보 충돌 관문 (tools/fetch-usdkrw.cjs, has/fx-history.js)
+- 보존 창을 한 곳(has/fx-history.js KEEP_DAYS = 3600일)으로 통일, 수집 도구가 같은 값을 씀(이전 3700일은 range=10y보다 길어 정상 롤링을 누락으로 오판할 수 있었음 — 지피 반례 인정).
+- 날짜 계약: 야후 요청 range=10y(최소 3652일)가 보존 창을 52일 이상 덮고, 연준 CSV는 전체 이력. 따라서 창 안 기존 날짜 누락은 review-required, 창 밖으로 밀린 날짜만 정상 제거, 창 밖 응답 날짜는 저장 안 함. 앱 검증도 창 밖 날짜가 있으면 문서 거부.
+- 시험: 2023-01-01~2032-12-31 매일 '오늘 − 10년(2월 29일 → 2월 28일)' 시작일이 창 시작보다 52일 이상 앞인지 확인. 10년 범위 합성 응답으로 두 번 연속 수집(11-28→11-29, 2028-02-28→02-29, 02-29→03-01, 12-31→01-01): 하루 밀린 정상 롤링은 저장(첫 날짜 = 새 창 시작), 창 안 하루 누락은 review-required(정확히 그 날짜)·기존 바이트 유지.
+- 충돌 관문을 이번 응답끼리가 아니라 기존 보전 값과 합친 최종 후보로 이동: ① 최종 후보 대조 날짜(ok+conflict) 중 충돌 5% 초과 ② 이번에 새로 대조된 날짜(이전 파일과 check·v·fred가 다른 ok/conflict)가 20개 이상이면 그중 충돌 5% 초과 — 하나라도면 저장 안 함(기존 바이트). 기존 충돌 보전은 ①에만 들어가고 5% 우회 없음. 새 대조가 20개 미만이면 ②는 보지 않음(하루치 진짜 충돌 1건으로 영구 정지 방지; ①은 그대로).
+- 시험: 야후 장애 중 연준이 기존 야후 단독 35일을 전부 충돌로 채움 → too-many-conflicts·기존 바이트(이전 관문은 분모 0으로 통과했던 반례 확인), 정상 부분 장애(새 대조 성공 + 기존 충돌 10-02 보전 + 야후 값 보전) → 저장, 진짜 충돌 1건(1/35) → 저장 후 앱이 그날만 보류.
+
+### CR-FX-R2-2 출처 메타데이터 결속·스트림 상한·30초 (has/fx-history.js, tools/fetch-usdkrw.cjs)
+- 출처 식별: 이름·주소를 has/fx-history.js SOURCES 고정값으로 두고 수집 도구가 그 값을 씀. 앱 검증은 정확히 일치만 허용(출처 교환·임의 주소·이름 다름 거부). 필드는 name·url·status·latest·retained 정확히 5개.
+- 상태: 'ok' 또는 정의된 실패 코드만(timeout·too-large·no-body·fetch-or-parse-failed·http-none·http-1xx~5xx, 출처별 yahoo-shape/range/duplicate-conflict/empty, fred-shape/range/duplicate/empty). 다른 출처 코드·임의 문자열 거부. 수집 도구도 이 목록에 없는 오류 메시지는 fetch-or-parse-failed로만 기록.
+- latest: 날짜별 자료에서 다시 계산한 값(야후 = fred 아닌 날짜, 연준 = unchecked 아닌 날짜의 마지막)과 정확히 같아야 함 → 미래·누락(null)·불일치 거부.
+- retained(이번에 실패해 이전 파일에서 이어 쓴 값 개수) 추가: 성공 출처는 관측 1개 이상·retained 0(관측 0개인 '정상' = 허위 정상 거부), 실패 출처는 retained = 그 출처 값 개수(값이 전부 이전 근거임을 결속). 두 출처 모두 실패면 거부(기존).
+- 시험 합성 문서의 latest:null·example.invalid 주소를 계약값으로 교체(외부 호출 0 유지, 주소는 식별용 상수). 모듈 검사 시험은 '네트워크 함수 없음 + 주소는 SOURCES 2개뿐'으로 바꿈.
+- getText: 본문을 res.body 스트림으로 바이트를 세며 읽고 8MB를 넘는 즉시 reader.cancel → too-large(전부 받아 두고 길이 재지 않음). content-length가 크면 바로 취소. 본문 스트림 없음 = no-body 실패. 연결부터 본문 끝까지 30초 하나의 타이머(AbortController.abort + reader.cancel) → timeout.
+- 시험: 길이 표시 없는 1MB 조각 무한 스트림 → too-large·스트림 취소·상한 직후 멈춤, 7바이트 조각 UTF-8 경계 복원, 가짜 타이머로 29.999초 대기·30.000초 timeout·요청 취소 신호·본문 취소, 야후 본문 멈춤(timeoutMs 30ms) + 연준 성공 → 야후 status timeout·retained = 야후 값 수·기존 야후 값 보전·앱 검증 통과.
+
+### CR-FX-R2-3 앱 종료 경로 공통·후퇴 응답 거부 (portfolio_v5.html fx 구간)
+- fxFinish 한 곳에서 모든 종료(HTTP·형식·시간 초과·즉시 예외·첫 실패)를 처리: 상태 갱신 → 표 다시 그리기 예약 1회(fxQueueRender: 현재 호출이 끝난 뒤 microtask, 예약 중이면 중복 없음 → 그리기 중 재진입 없음). 이미 끝난 실행의 늦은 응답은 무시(run 번호 + loading).
+- 재시도 주기: 자료 없음·최근 실패면 60초, 최근 성공이면 6시간(문서와 일치; 이전엔 실패해도 이전 자료가 있으면 6시간 대기).
+- 후퇴 방지: has/fx-history.js continuity(이전, 새) — 수집 시각 후퇴·최근 관측일 후퇴 = fx-stale, 같은 수집 시각인데 내용 다름 = fx-same-generation-changed, 새 보존 창 안 이전 날짜 소실·값 변경·충돌 삭제 = fx-evidence-regressed. 허용: 정상 롤링, unchecked→ok/conflict(야후 값 그대로), fred→ok/conflict(연준 값 그대로), 새 날짜. 거부 시 이전 자료 유지 + 실패 경고('이전보다 오래되었거나 근거가 줄어든 자료').
+- 상태줄에 실패 종류 한국어 표시(시간 초과·응답 실패·형식 이상·위 후퇴). 저장소·실제 기록 변경 없음. 기존 HTTP 503 경로 시험 유지.
+- 시험(JSDOM): 첫 실패도 1회 다시 그림, 성공 뒤 15초 시간 초과 즉시 다시 그림·경고, 늦은 응답(더 새 문서) 무시, 59초 재요청 없음·61초 재시도·정상 복구·성공 뒤 6시간, 즉시 예외 시 같은 호출 안에서 그리지 않고 1회만, 오래된 응답·같은 세대 다른 내용·충돌 제거 거부 + 같은 문서·정상 신규 반영. 연속성 단위 시험 별도.
+- 합성 브라우저(360/390/430/1280, 외부 요청 전부 차단): 첫 실패 표시 → 정상 → 503 실패 경고 → 복구 → 시간 초과(앱 상한을 페이지 안에서 300ms로) 즉시 경고 → 걸려 있던 늦은 응답 도착해도 무시 → 오래된 응답 거부·이전 자료 유지. 폭마다 실패 0, 글자 12px 이상·대비 기준·가로 넘침 없음·영문 코드 노출 없음.
+
+### 핀·역투영
+- portfolio_v5.html: 역방향 쌍 2개 추가(문맥 1줄, fx 갱신 구간 + 상태줄 2줄) → 역적용으로 이전 바이트 재현·baseline 해시 일치 확인. currentSha256 0a8aee2e…
+- addedRuntimeFiles: has/fx-history.js d4f53d36…, tools/fetch-usdkrw.cjs 534d215c…(갱신). 다른 핀·main 핀 변경 없음.
+
+### 시험 결과
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`(제외 없음): 2721 중 pass 2719·fail 0·skip 2(기존 TZ 전용 2건).
+- tests/fx-alpha.test.cjs 32/32. **수정 전 코드(8eb10ba)에 새 시험 파일을 돌리면 20건 실패**(새 10건 전부 + 바뀐 계약을 쓰는 기존 10건; 픽스처 생성용 상수만 새 모듈에서 빌려 실행).
+- tests/fx-alpha-browser.cjs 4폭 실패 0. 비밀값 검사 findings 0.
+
+### 미완료·미검증
+- 실제 Yahoo·FRED 호출·응답 형식·range=10y 실제 시작일(합성으로만 계약 확인), 자료 이용·재배포 권리, Actions 비용, 실기기(갤럭시) 미검증. 워크플로는 계속 비활성 초안.
+- ②관문의 20개 기준은 설계값(근거: 하루치 진짜 충돌로 영구 정지 방지) — 지피 판단 요청.
+
+### 순태씨 결정 필요
+- 없음(이번 단위). 지피 APPROVE 뒤 main 반영·워크플로 활성화·실제 수집은 각각 순태씨 별도 승인.
+
+## (이전 단위 머리말)
+> STATUS: READY_FOR_REVIEW (운영 미반영, main 병합·워크플로 활성화·실제 수집 금지 — 지피 재검토 뒤 순태씨 별도 승인)
+> ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1130 (CHANGES_REQUESTED, CR-FX-1~4) / 원 지시: 순태씨 2026-11-28 '1번으로 하자'
+> BRANCH: work/claude-fx-alpha-20261128
+> BASE: 1e8fd504f4812569ff64607e40e04b9f52639a18 (main)
+> HEAD: 8eb10ba0299ac8ec4adf13c392e27053d71aed34 (= 수정 커밋 69e0b42c69e032bbf2412ebc130de9e325a7ede7 + main 1e8fd50 병합, 병합은 docs/team 문서 3개만)
+> REVIEW-SCOPE: git diff b05b0cee5e718867786a97fee847a39cf911dea6 69e0b42c69e032bbf2412ebc130de9e325a7ede7 (CR-FX-1~4 수정 전부: has/fx-history.js, tools/fetch-usdkrw.cjs, .github/workflows/fx-usdkrw.yml → tools/workflow-drafts/fx-usdkrw.yml, portfolio_v5.html fx 구간, tests/fx-alpha.test.cjs, tests/fx-alpha-browser.cjs(신규), tests/lib/live-data-edits.json·live-data-pins.json). 전체 기능 기준은 git diff 1e8fd504f4812569ff64607e40e04b9f52639a18 8eb10ba0299ac8ec4adf13c392e27053d71aed34.
+> UPDATED: 2026-12-01 12시대 KST (정각 실행)
 
 ## 12-01 지피 CR-FX-1~4 반영 (이번 실행)
 정정: 직전 보고의 BASE 전체 SHA(d542e40fb02b…)는 잘못 적은 값이었음. 실제 d542e40 = d542e4094f96cbe6fe66868fa8edb13b6c919d1a. 이번 BASE·HEAD는 `git rev-parse`로 확인한 값.
