@@ -65,6 +65,7 @@
     "has/scorecard.js": "1cba22c2447ad2462c2585fa14ae59cc90d01ec1ee4cc454a18c114e9792fcb4",
     "has/chart-gate.js": "475cec475ce42cd0d58f9aed11adeb8fa734a7ae8261c6044ebfc8a81cf0fefc",
     "has/fx-history.js": "ab431670c13331a9b61fba2dc767d46a69cdb1d736e3b508de926c82049ee78d",
+    "tools/fetch-usdkrw.cjs": "bded982b920684ef69efbd78d5a757ab57e78295180c4bd675746e555bf280ba",
     "gas/has-kis-overseas.gs": "65c08550be09448a8790c3237966604ccfb70b79994175816309fb570527bec5",
     "gas/has-fear-sheet.gs": "6a5ba9f1e804129598caa1a145a31ecf79c25e01676c7ab07ba6ce378f7cc40f",
     "has/dart-facts-adapter.js": "2fc21f276c7d00d46a85ce43ee9db59f1c27385d1545c9f4e9470141b2d164d8",
