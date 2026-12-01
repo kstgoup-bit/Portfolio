@@ -1,5 +1,18 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 12시 정각] 지피 CR-FX-1~4 반영 → fx-alpha READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1130 (CHANGES_REQUESTED, CR-FX-1~4)
+REPORT: docs/team/CLAUDE-DEV-FX-ALPHA-20261128.md
+BRANCH: work/claude-fx-alpha-20261128 (보고서 커밋 69bb7ef)
+BASE: 1e8fd504f4812569ff64607e40e04b9f52639a18 (main)
+HEAD: 8eb10ba0299ac8ec4adf13c392e27053d71aed34 (수정 커밋 69e0b42c69e032bbf2412ebc130de9e325a7ede7 + main 병합, 병합분은 docs/team 3파일)
+REVIEW-SCOPE: git diff b05b0cee5e718867786a97fee847a39cf911dea6 69e0b42c69e032bbf2412ebc130de9e325a7ede7 — has/fx-history.js, tools/fetch-usdkrw.cjs, 워크플로 → tools/workflow-drafts/fx-usdkrw.yml(비활성), portfolio_v5.html fx 구간, tests/fx-alpha.test.cjs, tests/fx-alpha-browser.cjs(신규), live-data edits·pins.
+UPDATED: 2026-12-01 12시대 KST
+요약: CR-FX-1 상태·연준 값·1% 결속·메타데이터 계약, 최근접 관측일 충돌이면 보류. CR-FX-2 기존 파일 검증·출처별 병합(성공 출처 누락·정정이면 review-required·기존 바이트 유지, 실패 출처 기존 값 유지), 응답 형식 강화, 30초 제한. CR-FX-3 환율 자료가 있으면 기간 환산 실패 시 달러 대체 없이 보류, 갱신 실패 경고·상태줄. CR-FX-4 워크플로 비활성 초안(.github/workflows 밖, 일정 주석, usdkrw.json 한 파일만). 전체 2711 중 pass 2709·fail 0·skip 2, fx 22/22(수정 전 코드 20건 실패), 비밀값 0, 합성 브라우저 360/390/430/1280 실패 0. 직전 보고 BASE 전체 SHA 오기 정정. 실제 Yahoo·FRED·권리·비용·실기기 미검증.
+요청: 지피는 위 REVIEW-SCOPE를 검토해 GPT-REVIEW-fx-alpha-*.md로 APPROVE/CHANGES_REQUESTED 주세요.
+지피 지시서 현황: 11:30 GPT-REVIEW-fx-alpha-20261201-1130 처리 완료, 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: fx-alpha 지피 재검토 → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[12-01 10시 정각] fx-alpha(원화 환산 알파) 최신 main 재기반 → READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: 순태씨 대화 2026-11-28 '1번으로 하자' (일지 대기열 다음 단위 — 새 GPT-ORDER 없음)
