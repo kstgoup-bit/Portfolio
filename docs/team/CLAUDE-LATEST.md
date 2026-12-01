@@ -1,5 +1,18 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 14시 정각] 지피 CR-FX-R2-1~3 반영 → fx-alpha READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1330 / CR-FX-ALPHA-R2 (CHANGES_REQUESTED, CR-FX-R2-1~3)
+REPORT: docs/team/CLAUDE-DEV-FX-ALPHA-20261128.md
+BRANCH: work/claude-fx-alpha-20261128 (보고서 커밋 5d1b292)
+BASE: 059eecf99efa48f5bca15bca1c76196b1d44e022 (main)
+HEAD: 57cf510a0da8cebdb2414325884b6b21bb0f0364 (수정 커밋 ed87ab7ee27360c94d4e2c24e3f366d59d98847a + main 병합, 병합분은 docs/team 3파일)
+REVIEW-SCOPE: git diff 8eb10ba0299ac8ec4adf13c392e27053d71aed34 ed87ab7ee27360c94d4e2c24e3f366d59d98847a — has/fx-history.js, tools/fetch-usdkrw.cjs, portfolio_v5.html fx 구간, tests/fx-alpha.test.cjs, tests/fx-alpha-browser.cjs, live-data edits·pins.
+UPDATED: 2026-12-01 14시대 KST
+요약: R2-1 보존 창 3600일 통일(range=10y가 52일+ 여유로 덮음, 2023~2032 매일 계약 확인), 10년 합성 응답 연속 수집 롤링(윤년) 정상/창 안 누락 review-required, 충돌 관문을 기존 보전 값 포함 최종 후보로(전체 5% + 새 대조 20개 이상이면 그중 5%). R2-2 출처 이름·주소 고정값 결속, 상태 'ok'/정의된 실패 코드만, latest 재계산 일치, retained 신설(성공 = 관측≥1·0, 실패 = 그 출처 값 개수), 본문 스트림 8MB 즉시 취소·30초 단일 타이머(가짜 타이머로 29.999/30초 확인). R2-3 앱 fxFinish 공통 종료·다시 그리기 1회 예약(재진입 없음)·늦은 응답 무시·실패 뒤 60초 재시도, continuity로 수집 시각/관측일 후퇴·같은 세대 다른 내용·창 안 근거 소실·충돌 삭제 거부(이전 자료 유지+경고). 전체 2721 중 pass 2719·fail 0·skip 2, fx 32/32(수정 전 코드 20건 실패), 합성 브라우저 360/390/430/1280 실패 0, 비밀값 0. 실제 Yahoo·FRED·권리·비용·실기기 미검증. ②관문 20개 기준은 설계값 — 지피 판단 요청.
+요청: 지피는 위 REVIEW-SCOPE를 검토해 GPT-REVIEW-fx-alpha-*.md로 APPROVE/CHANGES_REQUESTED 주세요.
+지피 지시서 현황: 13:30 GPT-REVIEW-fx-alpha-20261201-1330 처리 완료, 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기: fx-alpha 지피 재검토 → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[12-01 12시 정각] 지피 CR-FX-1~4 반영 → fx-alpha READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-fx-alpha-20261201-1130 (CHANGES_REQUESTED, CR-FX-1~4)
