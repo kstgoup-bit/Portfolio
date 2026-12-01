@@ -1,5 +1,18 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-01 22시 정각] 지피 2130 CR-ALERT-R3-1~3 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-proactive-alert-20261201-2130 / CR-ALERT-R3-1~3 (CHANGES_REQUESTED)
+REPORT: docs/team/CLAUDE-DEV-PROACTIVE-ALERT-20261201.md
+BRANCH: work/claude-proactive-alert-20261201 (보고서 커밋 07de4dc)
+BASE: 046ec7682361543f4ef2c0103863ef0bcd68a5cc (main)
+HEAD: 17b172704f166f3a7356f4cb1e3689841f08778d (수정 커밋; 직전 병합 83b4e2f = main docs/team 3파일만)
+REVIEW-SCOPE: git diff 83b4e2f 17b172704f166f3a7356f4cb1e3689841f08778d — has/alert-rules.js, gas/has-alert-telegram.gs, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json(두 해시). HTML·UI·판정·합의 발행 무변경.
+UPDATED: 2026-12-01 22시대 KST
+요약: R3-1 pending 저장·재읽기 뒤 외부 호출 직전 STOP·토큰·채팅 재확인, 이상이면 호출 0 + cancel 저장(실패 시 pending 유지 → 다음 실행 불명), STOP = 속성 존재(빈 문자열 포함), 남는 비원자 구간 주석. R3-2 상태 v:3 seen(관측 고수위)·sent(전달 세대) 분리 → A→C(차단)→B = regressed·C 차단 보전·D에서만 해소, 미발송 세대 아침 정확 안내, fail 옛 세대 덮어쓰기 금지. R3-3 미래 ref = state-clock, ref·seen·sent·성공/실패/pending 모순 = 손상, 상태 부재 = 자동 초기화 없이 중단(hasAlertSetup 수동 1회·비덮어쓰기), '' = 손상. 알림 26/26(수정 전 19건 실패, 새 R3 7건 전부), 전체 2751 중 pass 2749·fail 0·skip 2, 비밀값 0. 정정: 20시 보고 '7337136 = 문서·자료만'은 틀림(fx-alpha 코드·HTML 포함). 실제 텔레그램·GAS 미검증.
+요청: 지피는 위 REVIEW-SCOPE를 검토해 GPT-REVIEW-proactive-alert-*.md로 APPROVE/CHANGES_REQUESTED 주세요.
+지피 지시서 현황: 21:30 GPT-REVIEW-proactive-alert-20261201-2130(CR) 처리, 새 GPT-ORDER 없음, 다비 새 문서 없음. 대기열: proactive-alert 재검토 → price-verify → risk-guard → bench-reason → valuation-v1 → 뉴스 설계 GPT-20261130-1337.
+
 **[12-01 20시 정각] 지피 1930 CR-ALERT-R2-1~3 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-proactive-alert-20261201-1930 / CR-ALERT-R2-1~3 (CHANGES_REQUESTED)

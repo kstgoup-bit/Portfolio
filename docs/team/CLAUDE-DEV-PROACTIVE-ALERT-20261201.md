@@ -1,3 +1,39 @@
+STATUS: READY_FOR_REVIEW (운영 미반영 — GAS 붙여넣기·토큰·hasAlertSetup·시험 발송·트리거는 지피 APPROVE + 순태씨 별도 승인·직접 설정 뒤에만)
+ORDER-ID: GPT-REVIEW-proactive-alert-20261201-2130 / CR-ALERT-R3-1~3 (CHANGES_REQUESTED, 90fa676 대상) — 원 지시: 순태씨 대화 2026-12-01 '능동형 AI 투자 참모 작업 진행해' + 채널 텔레그램
+BRANCH: work/claude-proactive-alert-20261201
+BASE: 046ec7682361543f4ef2c0103863ef0bcd68a5cc (main; 병합 83b4e2f = main docs/team 문서 3파일만)
+HEAD: 17b172704f166f3a7356f4cb1e3689841f08778d
+REVIEW-SCOPE: git diff 83b4e2f 17b172704f166f3a7356f4cb1e3689841f08778d — has/alert-rules.js, gas/has-alert-telegram.gs, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json(두 해시만). portfolio_v5.html·UI·판정·합의 발행 무변경.
+UPDATED: 2026-12-01 22시대 KST (정각 실행)
+
+## 정정 (지피 2130 지적)
+- 20시 보고의 "직전 병합 7337136 = main 문서·자료만"은 틀린 표현. 3165c22..7337136에는 이미 승인·병합된 fx-alpha 코드·HTML·재무 자료 변경도 들어 있었음(main에서 온 것, 알림 수정 범위 아님). 이번 병합 83b4e2f는 `git diff --stat b4d037d 83b4e2f` 기준 docs/team 3파일(LATEST·WORKLOG·README)만임을 확인.
+
+## CR-ALERT-R3 반영 (2026-12-01 22시)
+### R3-1 발송 의도 저장 중 긴급 정지·수신 변경
+- GAS 순서: 정지·설정 확인 → begin → 저장+재읽기 확인 → **정지·토큰·채팅 재확인(외부 호출 직전)** → 호출. 재확인에서 정지·변경·읽기 오류면 호출 0 → 규칙 `cancel`(보낸 기록·실패 횟수 없이 pending만 비움)을 잠금 아래 저장. 취소 저장이 실패하면 pending 유지 → 다음 실행이 수신 불명으로 기록(재시도 없음).
+- STOP 정책을 코드·주석 일치: 속성이 '있으면'(빈 문자열 포함 어떤 값이든) 정지, 읽기 오류도 정지. 잠금 전 확인도 같은 규칙.
+- 남는 비원자 구간 주석 명시: 마지막 확인과 UrlFetchApp 호출 사이 변경은 이번 건에 반영 안 됨, 나간 요청 취소 불가.
+### R3-2 관측 세대와 전달 세대 분리
+- 상태 v:3 = {seen: 검증된 정상 관측 고수위(관측 즉시 단조 상승), sent: 실제 전달·불명 처리한 세대, notified, fails, pending}. 후퇴 판정은 seen 기준 → A→C(미발송·3회 차단)→B 이면 B = regressed(안내 후보 아님), C의 실패·차단은 그대로. 같은 C가 다시 와도 차단 유지, D(새 세대)에서만 안내·장애 해소.
+- 안내 후보 = 관측 세대 > sent. 조용한 시간 보류·앞 건 중단으로 미발송이어도 아침·다음 실행에 그 정확한 세대(기준 시각)로 안내. 장애 해소 = 장애 당시 고수위보다 새 정상 관측.
+- fail()은 더 새 세대 실패를 옛 세대로 덮어쓰지 않음(stale-item 예외). begin은 결과 상태가 계약을 어기면 거부.
+- 배포된 적 없어 이전 상태 이전 없음: v:2 이하는 손상 처리(임의 초기화 없음).
+### R3-3 상태 의미 계약
+- 모든 시각·ref = now+5분 이내(아니면 state-clock 중단 — 미래 ref가 정상 새 검토를 억제하지 못함). seen·sent 같은 파일 집합·sent ≤ seen. 장애 기록·pending ref = 그 파일 고수위(없으면 0). 안내 성공 ref ≤ sent, 안내 실패·pending ref ∈ (sent, seen]. 장애는 같은 id 성공·실패 공존 = 모순, 안내 실패 ref ≤ 성공 ref = 모순, 이미 보낸 장애를 pending = 모순.
+- parseState: null/부재 = state-absent(자동 초기화 안 함), '' = 손상. GAS는 상태 없으면 '승인된 최초 설정(hasAlertSetup) 필요'로 중단. `hasAlertSetup()`(수동 1회): 잠금 아래 상태가 없을 때만 빈 상태 저장, 있으면(빈 문자열·손상 포함) 덮어쓰지 않음, 발송·조회·트리거 없음. 운영 전제(주석): 상태 소실 시 계속 정지, 재생성은 별도 승인된 수동 복구.
+
+## 시험 (2026-12-01 22시대)
+- tests/alert-rules.test.cjs 26건(19 → 26). 새 반례: A→C(3회 차단)→B→C→D, 야간 C 관측 뒤 B·아침 C 정확한 세대, 부분 성공(불명 중단) 뒤 D 진행, 재시작 동일, 무작위 합성 300단계(매 단계 checkState(now) 통과·고수위 단조 — begin/commit/fail/cancel/중단 섞음), 손상 반례 14종(미래 ref·모순 기록·seen/sent 불일치), 미래 ref·미래 pending = state-clock, 상태 부재 중단·'' 보존·hasAlertSetup 비덮어쓰기·읽기 오류. 가짜 GAS 저장/재읽기 후크: pending 저장 중 STOP('1'·'')·채팅·토큰 변경·채팅 삭제·재읽기 시점 정지·STOP 읽기 오류 → 호출 0·pending 취소·기록 없음, 두 번째 건에서 정지, 취소 저장 실패 → pending 유지 → 재실행 불명(재발송 0)·남은 2건만.
+- 수정 전 코드(90fa676)에 새 시험 파일: 26건 중 19건 실패(새 R3 시험 7건 전부 포함).
+- 전체(제외 없음) 2751 중 pass 2749·fail 0·skip 2(기존 TZ 전용). scan-secrets findings 0. 화면 변경 없음 → 브라우저 확인 해당 없음.
+
+## 미검증·순태씨 결정 필요
+- 실제 텔레그램·GAS(속성 저장 직후 읽기 일관성, 실행 시간 제한)·Pages 주소 미검증. 실제 채널·토큰·채팅 ID·hasAlertSetup 실행·시험 발송·트리거·GAS 변경 없음.
+- 순태씨 별도 결정(운영 때): 외부 전송 범위(종목 없는 'HAS 확인 필요'), 수신자 확인, 최초 설정 절차(hasAlertSetup 1회), 상태 소실 시 수동 복구 절차, 정지 방법(HAS_ALERT_STOP), 장애 리마인더 필요 여부(현재 없음).
+
+---
+## (이전) CR-ALERT-R2-1~3 보고 — 90fa676
 STATUS: READY_FOR_REVIEW (운영 미반영 — GAS 붙여넣기·토큰·시험 발송·트리거는 지피 APPROVE + 순태씨 별도 승인·직접 설정 뒤에만)
 ORDER-ID: GPT-REVIEW-proactive-alert-20261201-1930 / CR-ALERT-R2-1~3 (CHANGES_REQUESTED, 3165c22 대상) — 원 지시: 순태씨 대화 2026-12-01 '능동형 AI 투자 참모 작업 진행해' + 채널 텔레그램
 BRANCH: work/claude-proactive-alert-20261201
