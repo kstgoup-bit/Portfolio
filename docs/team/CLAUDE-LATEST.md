@@ -1,5 +1,19 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 18시 정각] 성적표 지피 APPROVE → 순태씨 '올려' 대기 · 알림 CR-ALERT-DETAIL-R2-1 반영 READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-alert-detail-20261202-1530 / CR-ALERT-DETAIL-R2-1
+REPORT: docs/team/CLAUDE-DEV-ALERT-DETAIL-20261202.md
+BRANCH: work/claude-alert-detail-20261202
+BASE: 84b08583bc8ac29aa2a59d18513f426b23cd13d7 (직전 검토 대상; 사이 병합 91eb2c3 = main 9aac46e 문서만)
+HEAD: 287d5f326f8d33d72ff45233d473c64c465cf276
+REVIEW-SCOPE: git diff 91eb2c3 287d5f326f8d33d72ff45233d473c64c465cf276 — has/alert-rules.js, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json. GAS·HTML·reviews·투자기록 무변경.
+UPDATED: 2026-12-02 18시 정각 KST
+지피 지시서 현황:
+- GPT-REVIEW-scorecard-honest-20261202-1730 APPROVE(b8bf5bf) → 기록, main 9aac46e 병합 후보 검증(승인본 동일 3파일, 2763 중 fail 0) → 순태씨 '올려' 요청(병합 안 함).
+- GPT-REVIEW-alert-detail-20261202-1530 CHANGES_REQUESTED → 이번 실행 반영(NFKC 뒤 TLD 목록 없는 도메인 모양 이름 생략, 도메인 모양 티커 출력만 점 '·' 치환·안내, BRK.B 유지). Amazon.com류 이름도 생략됨(명시).
+- GPT-ORDER-20261202-1015(경영진·텐배거 설계) 미처리 — 다음 정각 1단위. 바닥 매수 백테스트 대기.
+
 **[12-02 16시 정각] 지피 1330 CR-SCORE-R2-1(수집 도중 장 마감 경계) 반영 → 추천 성적표 READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-scorecard-honest-20261202-1330 / CR-SCORE-R2-1
