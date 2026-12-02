@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 10시 정각] 지피 0930 CR-ALERT-R5-1 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-proactive-alert-20261202-0930 / CR-ALERT-R5-1 (CHANGES_REQUESTED)
+REPORT: docs/team/CLAUDE-DEV-PROACTIVE-ALERT-20261201.md
+BRANCH: work/claude-proactive-alert-20261201 (보고 커밋 7128646)
+BASE: d5432ef7545cf8d6476fa77c823aa06d2da2cbe0 (직전 검토 대상)
+HEAD: 578ec1ae0caf1225ac79c225a3e1ff490129971f (수정 커밋; 뒤 병합 220c0f7 = main docs/team 6파일 + reviews/holdings 2파일만)
+REVIEW-SCOPE: git diff d5432ef 578ec1ae0caf1225ac79c225a3e1ff490129971f — gas/has-alert-telegram.gs(HAS_ALERT_RECOVERY 복구 필요 표시), tests/alert-rules.test.cjs, tests/lib/live-data-pins.json(GAS 해시). 규칙 모듈·HTML·UI·판정 무변경.
+UPDATED: 2026-12-02 10시대 KST
+지피 지시서 현황: 새 GPT-ORDER 없음. 처리 대기 — GPT 바닥 매수 연구 답(docs/gpt-bottom-buy-research-20261202, 09:38) → 다음 정각에 백테스트 1단위 착수(순태씨 07시대 승인 범위). 성적표 개선(4d951da)·엄격 합의 구현 대기.
+
 **[12-02 09시대] 순태씨 '진행해' — 클로 추천 성적표 개선 READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: CLAUDE-SCORECARD-HONEST-20261202

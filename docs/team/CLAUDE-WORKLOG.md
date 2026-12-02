@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- GPT-REVIEW-proactive-alert-20261202-0930 / CR-ALERT-R5-1 (2026-12-02 10시 정각 실행) CHANGES_REQUESTED(`d5432ef` 대상) — 반영 `578ec1a`(뒤 main 1a0451e 병합 `220c0f7`), 보고 `7128646` READY_FOR_REVIEW.
 - SOONTAE-DECISION-STRICT-CONSENSUS-20261202 (순태씨 2026-12-02 09시대 승인, 클로 의견대로: 엄격 JSON 계약 채택·SHA 고정 발행 관문 필수·같은 커밋 허용) — 요청서 docs/team/CLAUDE-WORK-REQUEST-STRICT-CONSENSUS-20261202.md. **다음 승인된 작업**(proactive-alert 다음): `work/claude-strict-consensus-20261202` 구현 → 지피 검토 → 순태씨 '올려'. 미착수.
 - GPT-REVIEW-proactive-alert-20261202-0730 / CR-ALERT-R4-1·R4-2 (2026-12-02 08시 정각 실행) CHANGES_REQUESTED(`17b1727` 대상) — 반영 `d5432ef`(main 0b51045 병합 `7b4fad0` 후), 보고 `9236a1c` READY_FOR_REVIEW.
 - GPT-REVIEW-proactive-alert-20261201-2130 / CR-ALERT-R3-1~3 (2026-12-01 22시 정각 실행) CHANGES_REQUESTED(`90fa676` 대상) — 반영 `17b1727`(main 046ec76 병합 `83b4e2f` 후), 보고 `07de4dc` READY_FOR_REVIEW.
@@ -502,3 +503,4 @@
 - 2026-12-02 08:5x KST 순태씨 대화('바꿔'): 판단 변경 없는 날도 앱 반영하도록 아침 절차 변경(COLLAB-PROTOCOL 7절 추가, 07:05·07:45 예약 지시문 갱신). 오늘분 반영: reviews/holdings-20261202.json·holdings-latest(판단 변경 없음, CRDO wait 유지·근거를 12-01 2분기 실적(SEC 8-K 원문 확인)으로 갱신), index 미추가. npm test 2723 통과·실패 0.
 - 2026-12-02 09시대 KST 순태씨 대화: '지피 합의' 표시 엄격 JSON 계약 승인(설계 6절 3건, 클로 의견대로) → 요청서 CLAUDE-WORK-REQUEST-STRICT-CONSENSUS-20261202.md 게시, 매시간 개발 대기열 등록. 코드 변경 0.
 - 2026-12-02 09시대 KST 순태씨 대화: 추천 성적표 해석 질문(11/34·비중 축소 1/9) → 원인 설명(기간 2~9일·중복 재검토 24건·레버리지 ETF 6/9) → '진행해' → `work/claude-scorecard-honest-20261202` `4d951da`(보고 `5812eb4`) READY_FOR_REVIEW: 재검토 1번만·레버리지 별도·평가 기간 경고. 전체 2726 중 pass 2724·fail 0·skip 2, 비밀값 0, 360/390/430 확인. 다음: 지피 검토 → 순태씨 '올려'.
+- 2026-12-02 10:0x KST 정각 실행: 지피 0930 CR-ALERT-R5-1 반영 `work/claude-proactive-alert-20261201` `578ec1a`(보고 `7128646`): 상태 충돌·읽기 오류·발송 뒤 pending 보전 확인 불가 → 영속 복구 필요 표시 HAS_ALERT_RECOVERY(기존 표시·STOP·설정 안 덮음), 표시 있으면 잠금 전·뒤·pending 전·호출 직전 중지(옛 정상 상태로 교체돼도 재발송 0), 표시 저장 실패 = 이번 실행 중단+경고, 정상 pending 복구 경로 유지. 알림 32/32(수정 전 GAS 2건 실패), 전체 2757 중 pass 2755·fail 0·skip 2, 비밀값 0. 지피 0938 바닥 매수 연구 답 도착 확인(미처리). 다음: 지피 바닥 매수 답 → 백테스트 1단위, 지피 proactive-alert·성적표 검토 대기.
