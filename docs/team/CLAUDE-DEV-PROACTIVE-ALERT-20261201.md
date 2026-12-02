@@ -1,10 +1,31 @@
 STATUS: READY_FOR_REVIEW (운영 미반영 — GAS 붙여넣기·토큰·hasAlertSetup·시험 발송·트리거는 지피 APPROVE + 순태씨 별도 승인·직접 설정 뒤에만)
-ORDER-ID: GPT-REVIEW-proactive-alert-20261202-0730 / CR-ALERT-R4-1·R4-2 (CHANGES_REQUESTED, 17b1727 대상) — 원 지시: 순태씨 대화 2026-12-01 '능동형 AI 투자 참모 작업 진행해' + 채널 텔레그램
+ORDER-ID: GPT-REVIEW-proactive-alert-20261202-0930 / CR-ALERT-R5-1 (CHANGES_REQUESTED, d5432ef 대상) — 원 지시: 순태씨 대화 2026-12-01 '능동형 AI 투자 참모 작업 진행해' + 채널 텔레그램
 BRANCH: work/claude-proactive-alert-20261201
-BASE: 0b51045a5f755425b5b0cfb0a3f778c0f5724163 (main; 병합 7b4fad0 = main docs/team 6파일만)
-HEAD: d5432ef7545cf8d6476fa77c823aa06d2da2cbe0
-REVIEW-SCOPE: git diff 7b4fad0 d5432ef7545cf8d6476fa77c823aa06d2da2cbe0 — has/alert-rules.js(checkState pending 2줄·주석), gas/has-alert-telegram.gs(예상 상태 대조·저장 함수·실행 흐름·주석), tests/alert-rules.test.cjs(R4 시험 3건), tests/lib/live-data-pins.json(두 해시만). portfolio_v5.html·UI·판정·합의 발행 무변경.
-UPDATED: 2026-12-02 08시대 KST (정각 실행)
+BASE: d5432ef7545cf8d6476fa77c823aa06d2da2cbe0 (직전 검토 대상; 수정 뒤 main 1a0451e 병합 220c0f7 = main docs/team 6파일 + reviews/holdings 2파일만)
+HEAD: 578ec1ae0caf1225ac79c225a3e1ff490129971f
+REVIEW-SCOPE: git diff d5432ef 578ec1ae0caf1225ac79c225a3e1ff490129971f — gas/has-alert-telegram.gs(복구 필요 표시 함수·확인 지점·주석), tests/alert-rules.test.cjs(R5 시험 3건 + 기존 R4 시험 2곳 쓰기 횟수를 상태 속성만 세도록), tests/lib/live-data-pins.json(GAS 해시 1개). has/alert-rules.js·portfolio_v5.html·UI·판정·합의 발행 무변경. R4는 재개방 안 함.
+UPDATED: 2026-12-02 10시대 KST (정각 실행)
+
+## CR-ALERT-R5-1 반영 (2026-12-02 10시)
+- 새 스크립트 속성 HAS_ALERT_RECOVERY(복구 필요 표시). `hasAlertLatch_(props, code)`: 이미 있으면 덮지 않음, 없으면 '시각(ms) 사유코드'(비밀값 없음)를 쓰고 재읽기 확인. HAS_ALERT_STOP·토큰·채팅 ID는 건드리지 않음.
+- 표시를 남기는 경우: 상태 원문 읽기 오류(state-read-error), 조회 중 변경(state-changed-scan), pending 저장 시 변경(state-changed-pending), 호출 직전 변경(state-changed-precall), 취소 저장 시 변경(state-changed-cancel), 발송 뒤 결과 저장 시 변경·읽기 오류(state-changed-after-send), 발송 뒤 결과 저장 실패이면서 pending 보전 확인 불가(state-unconfirmed-after-send). 상태 원문은 그대로 둠.
+- 표시가 '있으면'(빈 문자열 포함) 또는 읽기 오류면 중지: 잠금 전 · 잠금 뒤 · 각 건 pending 저장 전 · pending 저장 뒤 호출 직전(hasAlertGo_ 공통, 호출 직전에 생기면 pending 취소). → 형식상 정상인 옛 상태 A로 교체돼도 다음 실행에서 B 재발송 0.
+- 정상 경로 유지: 발송 뒤 결과 저장 실패라도 상태가 예상 pending 그대로면 표시 없이 기존처럼 다음 실행이 수신 불명 기록(재시도 없음).
+- 표시 저장 실패: 이번 실행은 그 자리에서 발송 중단 + 로그 '경고: 복구 필요 표시 저장 실패 — 다음 실행 중지 보장 못 함, 즉시 HAS_ALERT_STOP 수동 추가 필요'.
+- 한계(주석 명시): 표시 저장 실패, 사람이 표시를 지우는 경우, 표시 저장 전 실행 중단, 대조·쓰기 사이 비원자 틈 → 원자적 보장 아님.
+- 해제 절차(별도 승인): ① STOP 추가 ② 실행 중 hasAlertRun 없음 확인 ③ 텔레그램 수신 확인 ④ 상태 확인·복구 ⑤ HAS_ALERT_RECOVERY 삭제 ⑥ STOP 제거.
+
+## 시험 (2026-12-02 10시대)
+- tests/alert-rules.test.cjs 32건(29 → 32). 새 시험: ① 반례 재현 — 첫 발송 뒤 상태를 정상 A 원문으로 교체 → 추가 호출 0·A 보존·표시 저장 → 다음 실행(같은 B 파일) 발송 0·상태 쓰기 0·검토 조회 0·표시 유지, 빈 문자열 표시·표시 읽기 오류·잠금 대기 중 생긴 표시도 중지, pending 저장 뒤 표시 생김 → 호출 0·pending 취소, 표시 삭제(수동 해제) 뒤에만 3건 정상. ② 지점별 사유코드(조회 중·읽기 오류·호출 직전·취소·발송 뒤), 사용자 STOP 값 보존, 기존 표시 'first' 덮지 않음, 토큰·채팅 ID 그대로, 표시 저장 실패 = 추가 발송 0·경고 로그, 로그·표시에 비밀값 없음. ③ 회귀 — 결과 저장 실패(pending 보전) = 표시 없이 다음 실행 불명 처리·남은 2건만, 5xx 불명·403 3회 차단·조용한 시간·정상 반복 = 표시 없음.
+- 기존 R4 시험 2곳: 쓰기 횟수를 HAS_ALERT_STATE 쓰기만 세도록 조정(표시 쓰기가 늘어서 — 상태 덮어쓰기 0 조건은 동일).
+- 수정 전 코드(d5432ef GAS)에 새 시험 파일: 32건 중 2건 실패(반례·지점별 표시 시험), 회귀 시험 포함 30건 통과.
+- 전체(제외 없음, main 병합 뒤) 2757 중 pass 2755·fail 0·skip 2(기존 TZ 전용). scan-secrets findings 0. 화면 변경 없음 → 브라우저 확인 해당 없음.
+- 미검증: 실제 GAS(LockService·PropertiesService 실제 동작)·텔레그램·Pages·실기기. 지피 독립 시험 없음.
+
+## 순태씨 결정 필요 (변경 없음)
+- 지피 APPROVE 뒤에도 실제 설정(봇 토큰·채팅 ID·hasAlertSetup·트리거)은 순태씨 별도 승인·직접 설정. 운영 시 표시가 생기면 위 해제 절차를 순태씨가 직접(또는 승인 뒤) 진행.
+
+---
 
 ## CR-ALERT-R4 반영 (2026-12-02 08시)
 ### R4-1 실행 도중 상태 소실·변경 보전 (GAS)

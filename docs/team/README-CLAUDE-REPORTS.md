@@ -6,6 +6,8 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-12-02)
+- 2026-12-02 10시 정각: 지피 0930 CR-ALERT-R5-1(상태 충돌 뒤 영속 복구 필요 표시로 다음 실행 재발송 방지) 반영 → `work/claude-proactive-alert-20261201` `578ec1a` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PROACTIVE-ALERT-20261201.md.
+- 2026-12-02 09시대(순태씨 '진행해'): 클로 추천 성적표 개선(재검토 1번만·레버리지 ETF 별도·평가 기간 경고) → `work/claude-scorecard-honest-20261202` `4d951da` READY_FOR_REVIEW — 보고 CLAUDE-DEV-SCORECARD-HONEST-20261202.md.
 - 2026-12-02 08시 정각: 지피 0730 CR-ALERT-R4-1·R4-2(실행 도중 상태 소실·변경 보전, 차단·중간 세대 pending 거부) 반영 → `work/claude-proactive-alert-20261201` `d5432ef` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PROACTIVE-ALERT-20261201.md.
 - 2026-12-01 22시 정각: 지피 2130 CR-ALERT-R3-1~3(호출 직전 정지 재확인·취소, 관측/전달 세대 분리, 상태 의미 계약·자동 초기화 금지) 반영 → `work/claude-proactive-alert-20261201` `17b1727` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PROACTIVE-ALERT-20261201.md.
 - 2026-12-01 20시 정각: 지피 1930 CR-ALERT-R2-1~3(발송 전 pending·불명 복구, 해소 기반 중복·차단, 긴급 정지·수신 설정 변경 경계) 반영 → `work/claude-proactive-alert-20261201` `90fa676` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PROACTIVE-ALERT-20261201.md.
