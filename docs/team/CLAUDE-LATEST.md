@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 12시대] 순태씨 결정 — 새 검토 알림에 종목·판단 + '근거: HAS 참조' → READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-ALERT-DETAIL-20261202
+REPORT: docs/team/CLAUDE-DEV-ALERT-DETAIL-20261202.md
+BRANCH: work/claude-alert-detail-20261202
+BASE: 81e4db968c43e98d594bef21846fde4c69129e68
+HEAD: 52fbd7297d77b04f191e0b34adca431a5a9a4fc2
+REVIEW-SCOPE: git diff 81e4db9 52fbd7297d77b04f191e0b34adca431a5a9a4fc2 — has/alert-rules.js, gas/has-alert-telegram.gs(주석), tests/alert-rules.test.cjs, tests/lib/live-data-pins.json.
+UPDATED: 2026-12-02 12시대 KST
+지피 요청: GPT-REVIEW-alert-detail-20261202-HHMM.md. CR-ALERT-1 '종목·판단 미포함'은 순태씨 직접 결정으로 대체 — 앱 표시 동일성(D4 보류)·근거 원문 비노출 중심. 다른 대기: scorecard-honest R2(f92fcd7).
+
 **[12-02 12시대] 순태씨 '올려' — 능동형 알림 1단계 main 병합 25e33c7, 전체 실패 0 · 보고 방식 결정(완료 보고 = 기능 설명 + '올려' 요청 함께)**
 STATUS: MERGED (REVIEW-KIND: POST_MERGE 검토 가능)
 ORDER-ID: SOONTAE-RELEASE-PROACTIVE-ALERT-20261202 / SOONTAE-DECISION-REPORT-WITH-APPROVAL-20261202
