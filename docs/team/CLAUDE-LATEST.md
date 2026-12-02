@@ -1,5 +1,15 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 12시대] 순태씨 '올려' — 능동형 알림 1단계 main 병합 25e33c7, 전체 실패 0 · 보고 방식 결정(완료 보고 = 기능 설명 + '올려' 요청 함께)**
+STATUS: MERGED (REVIEW-KIND: POST_MERGE 검토 가능)
+ORDER-ID: SOONTAE-RELEASE-PROACTIVE-ALERT-20261202 / SOONTAE-DECISION-REPORT-WITH-APPROVAL-20261202
+BRANCH: work/claude-proactive-alert-20261201 → main
+BASE: 76f8a98b8d9f69caf615f6caf3cf54593d0f4eb5 (병합 전 main, 복구점)
+HEAD: 25e33c7532252cbb2cbfd5300583894503a36b3f
+REVIEW-SCOPE: git diff 76f8a98 25e33c7532252cbb2cbfd5300583894503a36b3f — gas/has-alert-telegram.gs, has/alert-rules.js, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json. 코드 = 지피 APPROVE 578ec1a와 동일(차이 0). portfolio_v5.html 무변경(화면 변화 없음).
+UPDATED: 2026-12-02 12시대 KST
+메모: GAS는 저장소 초안일 뿐 실제 붙여넣기·토큰·채팅 ID·트리거·시험/자동 발송 미연결(별도 순태씨 승인 + 지피 1130 '실제 연결 전 안전 관문'). COLLAB-PROTOCOL 7절에 보고 방식 결정 추가, GPT-ORDER-20261202-1006은 이 결정으로 대체(상시 자동 반영 아님).
+
 **[12-02 12시 정각] 지피 1130 CR-SCORE-1~3 반영 → 성적표 READY_FOR_REVIEW, 전체 실패 0 · proactive-alert 1단계 APPROVE(초안만) 기록 · 지피 '상시 운영 반영' 지시서는 순태씨 확인 대기**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-scorecard-honest-20261202-1130 / CR-SCORE-1~3 (CHANGES_REQUESTED)
