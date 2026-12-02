@@ -1,5 +1,5 @@
 'use strict';
-// 능동 알림(순태씨 2026-12-01, 텔레그램) — 지피 CR-ALERT-1~3 + CR-ALERT-R2-1~3 + CR-ALERT-R3-1~3 + CR-ALERT-R4-1·R4-2 + CR-ALERT-R5-1. 합성 입력·가짜 GAS만, 네트워크·실제 발송·저장 없음.
+// 능동 알림(순태씨 2026-12-01, 텔레그램) — 지피 CR-ALERT-1~3 + CR-ALERT-R2-1~3 + CR-ALERT-R3-1~3 + CR-ALERT-R4-1·R4-2 + CR-ALERT-R5-1 + CR-ALERT-DETAIL-R2-1. 합성 입력·가짜 GAS만, 네트워크·실제 발송·저장 없음.
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
 const A=require('../has/alert-rules.js'),RC=require('../has/review-cards.js');
 const ROOT=path.join(__dirname,'..'),H=3600000,DAY=24*H;
@@ -13,23 +13,100 @@ const SECRET=/AAA|BBB|AAA사|매수|매도|비중 축소|추가 매수|합성 �
 function run(now,state,files){const r=A.evaluate({now,state,files});a.equal(r.ok,true,r.reason);return r;}
 function deliver(r,now,outcome){let s=r.state;for(const m of r.send){s=A.begin(s,m,now);s=A.commit(s,m,now,outcome||'ok');}return s;}
 
-test('CR-ALERT-1: 판단(verdict·finConnected·근거)을 알림으로 내보내지 않음 — 종목·행동 문구 없는 HAS 확인 필요만',()=>{
-  for(const cards of [[card('AAA','buy-review',{finConnected:true})],[card('AAA','trim-review')],[card('BBB','sell-review')],[card('AAA','buy-review',{finConnected:true,consensus:{status:'agreed'}})]]){
+// 지피 CR-ALERT-DETAIL-1: 끝 자르기 없이 머리·꼬리·생략 수 보전, 완전한 행만
+test('CR-ALERT-DETAIL-1: 최장 이름·티커·긴 판단·합의 상태 10행/40장에서도 1500자 안, 머리·근거: HAS 참조·자문 아님 꼬리·정확한 생략 수 보전, 서로게이트 안 쪼갬',()=>{
+  const now=Date.parse('2026-12-03T03:00:00Z'),at='2026-12-02T07:45:00+09:00',rv='GPT-REVIEW-ai-review-20261202-0730.md';
+  const T=i=>('Z'+String(i).padStart(2,'0')+'ABCDEFGHIJKL').slice(0,15);   // 15자 티커
+  for(const nm of [n=>'가'.repeat(60),n=>'😀'.repeat(60),n=>'Ω'.repeat(59)+'😀']) for(const N of [1,9,10,11,40]){
+    const cards=Array.from({length:N},(_,i)=>card(T(i),'add-review',{name:nm(i),consensus:{status:'agreed',review:rv,date:'2026-12-02',ticker:T(i),market:'US',verdict:'wait'}}));   // mismatch = 가장 긴 합의 문구
+    const d=doc(at,cards),t=A.updateText('latest.json',Date.parse(at),d,now);
+    a.ok(t.length<=A.MAX_TEXT,N+' '+t.length);a.match(t,/^HAS 새 검토 — 국내 곡소리 검토\(기준 2026-12-02 07:45 KST\)\n/);a.match(t,/\n근거: HAS 참조\nAI 참고 안내이며 투자 자문 아님 · 최종 결정은 순태씨$/);
+    a.doesNotMatch(t,/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/,'짝 잃은 서로게이트 없음');
+    const rows=t.split('\n').filter(x=>x.startsWith('• '));a.ok(rows.length<=A.MAX_LINES);
+    for(const r of rows)a.match(r,/ · 🧑 클로 단독 \(합의 기록이 이 판단과 맞지 않음\)$/,'행은 판단·합의까지 완전');
+    const m=/… 외 (\d+)종목/.exec(t);a.equal(rows.length+(m?+m[1]:0),N,'포함 + 생략 = 전체');if(N<=10)a.equal(rows.length,N);}
+  // 예산이 작으면 넣을 수 있는 완전한 행만, 생략 수 정확
+  const d=doc(at,Array.from({length:5},(_,i)=>card('A'+i,'wait'))),one=A.cardLine(d.cards[0],d,now);
+  a.equal(A.cardLines(d,now,one.length+1+'… 외 4종목'.length),one+'\n… 외 4종목');a.equal(A.cardLines(d,now,5),'… 외 5종목');});
+test('CR-ALERT-DETAIL-2: 이름에 줄바꿈·가짜 판단·링크·제어/방향 제어 문자 → 이름 생략, 검증된 시장·종목코드만 · 정상 이름 보존',()=>{
+  const now=Date.parse('2026-12-03T03:00:00Z'),at='2026-12-02T07:45:00+09:00';
+  const bads=['에이\n🟢 매수 검토','에이\r\n근거: 좋음','에이\u2028둘','https://evil.example/x','t.me/evil','@evil_bot','에이\u202e검토','에이\u200b사','에이\u0007','에이 🟢','가짜 매수 검토','근거: HAS 참조','• 둘째 줄','에이\tB'];
+  for(const name of bads){const c=card('AAA','wait',{name}),d=doc(at,[c]);a.equal(A.snapshotOk(d),true,'스냅샷 자체는 유효(앱과 같은 계약)');
+    const l=A.cardLines(d,now);a.equal(l,'• [US AAA] (종목명 형식 이상 — 이름 생략) 🟡 관망·보류 · 🧑 클로 단독 의견',JSON.stringify(name));
+    const t=A.updateText('holdings-latest.json',Date.parse(at),d,now);a.equal(t.split('\n').length,4,'줄 수 고정(머리·행·근거·자문 아님)');a.doesNotMatch(t,/evil|http|🟢|\u202e|\u200b/);}
+  for(const [name,want] of [['마이크로소프트','마이크로소프트'],['TIME미국나스닥100액티브','TIME미국나스닥100액티브'],['Berkshire Hathaway B','Berkshire Hathaway B'],['S&P 500 ETF (3x)','S&P 500 ETF (3x)'],['  삼성  전자 ','삼성 전자']]){
+    a.equal(A.cardLines(doc(at,[card('AAA','wait',{name})]),now),'• [US AAA] '+want+' 🟡 관망·보류 · 🧑 클로 단독 의견');}
+  a.match(A.cardLines(doc(at,[{...card('005930','wait',{name:'삼성전자'}),market:'KR'}]),now),/^• \[KR 005930\] 삼성전자 /,'시장 명시');
+  // 실제 공개 검토 파일 이름은 하나도 생략되지 않음(정상 이름 보존)
+  for(const f of fs.readdirSync(path.join(ROOT,'reviews')).filter(x=>x.endsWith('.json'))){let j;try{j=JSON.parse(fs.readFileSync(path.join(ROOT,'reviews',f),'utf8'));}catch(e){continue;}
+    for(const c of (Array.isArray(j.cards)?j.cards:[]))if(c&&c.ticker&&typeof c.name==='string')a.doesNotMatch(A.cardLine(c,j,now),/이름 생략/,f+' '+c.name);}});
+// 지피 CR-ALERT-DETAIL-R2-1: TLD 목록 없이 도메인 모양 이름 생략(NFKC 뒤), 도메인 모양 티커는 알림 출력에서만 점 치환
+test('CR-ALERT-DETAIL-R2-1: evil.dev·evil.ai·전각 도메인·이상한 TLD 이름 생략, 도메인 모양 티커는 표시만 점 치환·안내, BRK.B·정상 이름·상태 키 불변',()=>{
+  const now=Date.parse('2026-12-03T03:00:00Z'),at='2026-12-02T07:45:00+09:00';
+  const W='• [US AAA] (종목명 형식 이상 — 이름 생략) 🟡 관망·보류 · 🧑 클로 단독 의견';
+  // 순태씨 2026-12-02 '2번': 도메인 모양 이름은 생략 대신 점만 '·'로 바꿔 표시 + '(이름 점 표시 변경)'. 링크 표시(://·www.·@)나 경로(/ \\)가 있으면 계속 생략.
+  for(const name of ['ｈｔｔｐｓ：//x','ｗｗｗ．x','t.me/evil','evil.com/x','evil.dev\\x','ｅｖｉｌ．ｃｏｍ／ｘ'])
+    a.equal(A.cardLines(doc(at,[card('AAA','wait',{name})]),now),W,JSON.stringify(name));
+  const D=' (이름 점 표시 변경) 🟡 관망·보류 · 🧑 클로 단독 의견';
+  for(const [name,want] of [['evil.dev','evil·dev'],['evil.ai','evil·ai'],['공식 evil.ai 채널','공식 evil·ai 채널'],['ｅｖｉｌ．ｃｏｍ','evil·com'],['ｅｖｉｌ．ｄｅｖ','evil·dev'],['evil。dev','evil·dev'],['Ｅｖｉｌ．ＡＩ 공식','Evil·AI 공식'],['evil.xn--p1ai','evil·xn--p1ai'],['evil.рф','evil·рф'],['evil.co.kr','evil·co·kr'],['Amazon.com','Amazon·com'],['Amazon.com, Inc.','Amazon·com, Inc·'],['evil.c0m','evil·c0m'],['evil．xyz','evil·xyz'],['evil｡dev','evil·dev'],['evil\u2024dev','evil·dev'],['evil\ufe52dev','evil·dev']]){
+    const l=A.cardLines(doc(at,[card('AAA','wait',{name})]),now);a.equal(l,'• [US AAA] '+want+D,JSON.stringify(name));
+    a.doesNotMatch(l,/[\p{L}\p{N}][.\u3002\uff0e\uff61]\p{L}/u,'점 남지 않음 '+JSON.stringify(name));}
+  // 국내 종목: 코드(숫자)만으로는 알 수 없으므로 이름이 보여야 함 — 점이 들어간 이름도 읽을 수 있게
+  a.equal(A.cardLines(doc(at,[{...card('123450','wait',{name:'에이비.씨디'}),market:'KR'}]),now),'• [KR 123450] 에이비·씨디'+D);
+  for(const [name,want] of [['Alphabet Inc. Class A','Alphabet Inc. Class A'],['S.p.A 홀딩스','S.p.A 홀딩스'],['3.5배 레버리지','3.5배 레버리지'],['2.0 성장 펀드','2.0 성장 펀드'],['ＳＫ하이닉스','SK하이닉스'],['㈜한화','(주)한화'],['마이크로소프트','마이크로소프트']])
+    a.equal(A.cardLines(doc(at,[card('AAA','wait',{name})]),now),'• [US AAA] '+want+' 🟡 관망·보류 · 🧑 클로 단독 의견',JSON.stringify(name));
+  // 티커: 계약(snapshotOk)·식별자 그대로, 출력만 바뀜
+  for(const [tk,want,chg] of [['EVIL.COM','EVIL·COM',true],['EVIL.AI','EVIL·AI',true],['A.B.CD','A·B·CD',true],['BRK.B','BRK.B',false],['BF-B','BF-B',false],['005930','005930',false]]){
+    const c=card(tk,'wait',{name:'정상사'}),d=doc(at,[c]);a.equal(A.snapshotOk(d),true,tk);
+    a.equal(A.cardLine(c,d,now),'• [US '+want+']'+(chg?' (코드 점 표시 변경)':'')+' 정상사 🟡 관망·보류 · 🧑 클로 단독 의견',tk);
+    a.equal(c.ticker,tk,'원본 식별자 불변');
+    const t=A.updateText('holdings-latest.json',Date.parse(at),d,now);a.ok(t.length<=A.MAX_TEXT);if(chg)a.doesNotMatch(t,/[A-Z]\.[A-Z]{2}/,'도메인 모양 없음');}
+  // 이름·티커 둘 다 이상해도 행 1개·고정 머리/꼬리·합의 표시 유지
+  const rv='GPT-REVIEW-ai-review-20261202-0730.md',c=card('EVIL.COM','wait',{name:'evil.dev',consensus:{status:'agreed',review:rv,date:'2026-12-02',ticker:'EVIL.COM',market:'US',verdict:'wait'}}),d=doc(at,[c]);
+  const t=A.updateText('holdings-latest.json',Date.parse(at),d,now);a.equal(t.split('\n').length,4);a.doesNotMatch(t,/evil\.dev|EVIL\.COM/i);
+  a.match(t,/\n• \[US EVIL·COM\] \(코드 점 표시 변경\) evil·dev \(이름 점 표시 변경\) 🟡 관망·보류 · 🤝 지피 합의 기록\(미검증\) · 클로 의견\n근거: HAS 참조\n/);
+  // 최장 티커 도메인 모양 40장에서도 길이·생략 수 보전
+  const T=i=>('Z'+String(i).padStart(2,'0')+'.ABCDEFGHIJK').slice(0,15),cs=Array.from({length:40},(_,i)=>card(T(i),'trim-review',{name:'가'.repeat(60)}));
+  const t2=A.updateText('holdings-latest.json',Date.parse(at),doc(at,cs),now),rows=t2.split('\n').filter(x=>x.startsWith('• ')),m=/… 외 (\d+)종목/.exec(t2);
+  a.ok(t2.length<=A.MAX_TEXT);a.ok(rows.length<=A.MAX_LINES);a.equal(rows.length+(m?+m[1]:0),40);a.match(t2,/\n근거: HAS 참조\nAI 참고 안내이며 투자 자문 아님 · 최종 결정은 순태씨$/);});
+const REASONS=/합성 근거|합성 반론|합성 요지|합성 출처|example\.com|분할/;   // 근거 원문은 알림에 없음(순태씨 12-02: 근거는 HAS 참조)
+test('순태씨 12-02: 새 검토 안내 = 종목·판단(앱 카드와 같은 문구) + 근거 HAS 참조, 근거 원문 없음 · 매수 쪽은 판단 보류',()=>{
+  const cases=[[[card('AAA','buy-review',{finConnected:true})],/\[US AAA\] AAA사 🧠 매수 후보 · 판단 보류\(재무·시세 검증 전\) · 🧑 클로 단독 의견/],
+    [[card('AAA','trim-review')],/\[US AAA\] AAA사 🟠 비중 축소 검토 · 🧑 클로 단독 의견/],[[card('BBB','sell-review')],/\[US BBB\] BBB사 🔴 매도 검토/],
+    [[card('AAA','buy-review',{finConnected:true,consensus:{status:'agreed'}})],/🧠 매수 후보 · 판단 보류\(재무·시세 검증 전\) · 🧑 클로 단독 \(합의 기록이 이 판단과 맞지 않음\)/]];
+  for(const [cards,re] of cases){
     const base=run(NOON,E(),[ok('holdings-latest.json',doc(AT1,cards))]);a.equal(base.send.length,0,'첫 실행은 기준선만');
     const r=run(NOON+3*H,base.state,[ok('holdings-latest.json',doc(AT2,cards))]);
     a.equal(r.send.length,1);const t=r.send[0].text;
-    a.match(t,/^HAS 확인 필요 — 보유 종목 검토가 새로 올라왔어요\(기준 2026-12-01 10:50 KST\)/);a.match(t,/HAS 앱에서만 확인/);a.match(t,/최종 결정은 순태씨/);
-    a.doesNotMatch(t,SECRET);a.ok(t.length<=A.MAX_TEXT);}
-  // 같은 기준 시각이면 verdict가 달라도 결과 동일(판단 해석 없음)
+    a.match(t,/^HAS 새 검토 — 보유 종목 검토\(기준 2026-12-01 10:50 KST\)\n/);a.match(t,re);a.match(t,/\n근거: HAS 참조\n/);a.match(t,/최종 결정은 순태씨$/);
+    a.doesNotMatch(t,REASONS);a.doesNotMatch(t,/🟢 매수 검토|🟢 추가 매수 검토/,'매수 쪽 행동 문구 없음(D4)');a.ok(t.length<=A.MAX_TEXT);}
+  // 같은 기준 시각이면 verdict가 달라도 알림 없음(발송 여부는 판단과 무관)
   const s0=run(NOON,E(),[ok('latest.json',doc(AT1,[card('AAA','wait')]))]).state;
   const x=run(NOON+H,s0,[ok('latest.json',doc(AT1,[card('AAA','buy-review',{finConnected:true})]))]);a.equal(x.send.length,0,'판단만 바뀐 같은 시각 파일은 알림 없음');
   a.deepEqual(x.state,s0);});
+test('순태씨 12-02: 알림 판단 문구 = 앱 HASReviewCards 표시와 동일(판단 6종 × 합의 상태), 정렬·10줄 제한',()=>{
+  const now=Date.parse('2026-12-03T03:00:00Z'),at='2026-12-02T07:45:00+09:00',rv='GPT-REVIEW-ai-review-20261202-0730.md';
+  const strip=x=>x,AG='🤝 지피 합의 기록(미검증) · 클로 의견',app=(cd,d,n)=>{const k=RC.consensusOf(cd,d,n);return k==='agreed'?AG:RC.CONS[k][0];};   // 지피 CR-ALERT-DETAIL-3: 알림은 agreed만 '미검증 기록'으로 낮춤
+  for(const v of ['buy-review','add-review','hold-long','wait','trim-review','sell-review']){
+    const cons=[undefined,{status:'agreed',review:rv,date:'2026-12-02',ticker:'AAA',market:'US',verdict:v},{status:'disagree',review:rv,date:'2026-12-02',ticker:'AAA',market:'US',verdict:v},
+      {status:'no-response',review:rv,date:'2026-12-02',ticker:'AAA',market:'US',verdict:v},{status:'agreed',review:rv,date:'2026-12-02',ticker:'AAA',market:'US',verdict:'wait'},{status:'x'}];
+    for(const c of cons){const cd=card('AAA',v,c?{consensus:c}:{}),d=doc(at,[cd]);
+      a.equal(A.cardLabel(cd,d,now),strip(RC.shown(v)[0])+' · '+app(cd,d,now),v+' '+JSON.stringify(c));
+      if(RC.consensusOf(cd,d,now)!=='agreed')a.equal(A.cardLabel(cd,d,now),RC.shown(v)[0]+' · '+RC.CONS[RC.consensusOf(cd,d,now)][0],'합의 외 상태는 앱과 같은 문구');
+      else{a.doesNotMatch(A.cardLabel(cd,d,now),/🤝 지피 합의 ·|🤝 지피 합의$/,'확정 합의처럼 보이지 않음');a.match(A.cardLabel(cd,d,now),/미검증/);}}
+    const cd=card('AAA',v,{consensus:cons[1]}),d=doc(at,[cd]);a.equal(A.cardLabel(cd,d,Date.parse('2026-12-20T03:00:00Z')),RC.shown(v)[0]+' · '+RC.CONS[RC.consensusOf(cd,d,Date.parse('2026-12-20T03:00:00Z'))][0],'만료');}
+  const many=['wait','hold-long','buy-review','sell-review','trim-review','wait','wait','wait','wait','wait','wait','wait'].map((v,i)=>card('T'+i,v));
+  const lines=A.cardLines(doc(at,many),now).split('\n');a.equal(lines.length,11);a.match(lines[0],/\[US T3\] T3사 🔴 매도/);a.match(lines[1],/T4사.*비중 축소/);a.match(lines[2],/T2사.*매수 후보/);a.match(lines[3],/T1사.*장기보유/);a.equal(lines[10],'… 외 2종목');
+  a.equal(A.cardLines(doc(at,[{...card('SOXL','trim-review'),name:'SOXL'}]),now),'• [US SOXL] 🟠 비중 축소 검토 · 🧑 클로 단독 의견','이름 = 종목코드면 한 번만');a.match(A.cardLines(doc(at,[{...card('SOXL','trim-review'),name:'SOXL (반도체 3배 레버리지)'}]),now),/^• \[US SOXL\] \(반도체 3배 레버리지\) 🟠/,'이름이 종목코드로 시작하면 코드 한 번만');
+  // 40장·긴 이름에서도 길이 제한 안
+  const big=doc(at,Array.from({length:40},(_,i)=>card('X'+i,'sell-review',{name:'가'.repeat(60)})));
+  const b0=run(NOON,E(),[ok('latest.json',doc(AT1,[card('AAA','wait')]))]).state,rb=run(NOON+3*H,b0,[ok('latest.json',{...big,reviewedAt:AT2})]);a.ok(rb.send[0].text.length<=A.MAX_TEXT);a.match(rb.send[0].text,/외 30종목/);});
 test('CR-ALERT-1: 비중·현금 입력(2단계)은 받지 않음, 근거 없음·오래됨·미래·가격 단독 카드도 행동 알림 없음',()=>{
   const r=A.evaluate({now:NOON,state:E(),files:[ok('holdings-latest.json',doc(AT1))],weights:{asOf:NOON,cashPct:1,items:[{ticker:'X',weightPct:90}]},feeds:[{name:'x',maxAgeHours:1}]});
   a.equal(r.ok,true);a.equal(r.send.length,0);
   const s=r.state;
   const noReason=run(NOON+H,s,[ok('holdings-latest.json',doc(AT2,[card('AAA','trim-review',{reasons:[]})]))]);   // 근거 없는 trim → 판단 없는 '새 검토' 안내뿐
-  a.equal(noReason.send.length,1);a.match(noReason.send[0].text,/^HAS 확인 필요 — 보유 종목 검토가 새로 올라왔어요/);a.doesNotMatch(noReason.send[0].text,SECRET);a.doesNotMatch(noReason.send[0].text,/근거 없음|환호성|곡소리 ·/);
+  a.equal(noReason.send.length,1);a.match(noReason.send[0].text,/^HAS 새 검토 — 보유 종목 검토/);a.doesNotMatch(noReason.send[0].text,REASONS);a.doesNotMatch(noReason.send[0].text,/근거 없음|환호성|곡소리 ·/);
   const old=run(NOON+9*DAY,s,[ok('holdings-latest.json',doc(AT1,[card('AAA','trim-review')]))]);   // 9일 전 trim
   a.equal(old.send.length,1);a.match(old.send[0].text,/8일 넘게 갱신되지 않았어요/);a.doesNotMatch(old.send[0].text,SECRET);
   const fut=run(NOON,s,[ok('holdings-latest.json',doc('2026-12-02T07:50:00+09:00',[card('AAA','trim-review')]))]);
@@ -157,7 +234,7 @@ test('가짜 GAS: 첫 실행 기준선만 저장·발송 0, 새 검토 3건 확�
   const g0=gas({now:NOON,reviews:all(AT1)});a.equal(g0.tg.length,0);a.deepEqual(Object.keys(g0.state.seen).sort(),Object.keys(A.FILES).sort());a.equal(g0.released,1);
   a.deepEqual(g0.reads,Object.keys(A.FILES),'공개 검토 파일 3개만 읽음');
   const g1=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:g0.props.HAS_ALERT_STATE}});a.equal(g1.tg.length,3);
-  for(const t of g1.tg)a.doesNotMatch(t,SECRET);
+  for(const t of g1.tg){a.doesNotMatch(t,REASONS);a.match(t,/\[US AAA\] AAA사 🟡 관망·보류/);a.match(t,/근거: HAS 참조/);}
   a.equal(Object.keys(g1.state.notified).length,3);a.match(g1.logs.at(-1),/발송 3\/3/);
   const g2=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:g1.props.HAS_ALERT_STATE}});a.equal(g2.tg.length,0);});
 test('가짜 GAS: 부분 성공 뒤 예외 → 앞선 성공은 보전, 불명 건은 보낸 것으로 기록, 남은 건 중단 · 토큰은 로그에 없음',()=>{
