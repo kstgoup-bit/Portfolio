@@ -1,8 +1,9 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (순태씨 대화 '1번', 2026-12-03 02시대 KST)
-BASE: 47cc8566 (main)
-HEAD: 2f370a8f8ac9b4f8a00e07796c3432a7f8f79b98
-REVIEW-SCOPE: git diff BASE HEAD -- tests/review-cards.test.cjs tests/fetch-sec-facts.test.cjs (시험 2개만. 앱 코드·HTML·GAS·reviews·투자기록 무변경)
+ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (R2 — GPT-REVIEW-fear-daily-refresh-20261203-0730 CR-FEAR-DAILY-1~3 반영)
+BASE: 61ea8dcc029790248c5de5683615249afa408aa3 (최신 main, 브랜치에 병합 9785646). 최초 BASE 정정: 47cc856ddd369d5bf8c30174ef2f045b63bbd084 (이전 보고의 '47cc8566'은 오타)
+HEAD: dc01eb33a0171ae01959d226a18bdf3a59840801
+REVIEW-SCOPE: git diff 61ea8dcc029790248c5de5683615249afa408aa3 dc01eb33a0171ae01959d226a18bdf3a59840801 — tests/review-cards.test.cjs, tests/fetch-sec-facts.test.cjs, tools/review-publish-check.cjs(새 검사 도구), tests/lib/live-data-pins.json(새 도구 1줄 등록). 앱 코드·HTML·GAS·reviews·data/fundamentals·투자기록 무변경. accb44d(SEC 자동수집 자료)는 main에 이미 있고 되돌리지 않음.
+(아래 '시험 개정' 절은 R1(2f370a8) 내용 — 1차 범위 git diff 47cc856ddd369d5bf8c30174ef2f045b63bbd084 2f370a8 -- tests/)
 
 # 곡소리 검토 카드 매일 갱신 — 시험 개정
 
@@ -31,3 +32,27 @@ REVIEW-SCOPE: git diff BASE HEAD -- tests/review-cards.test.cjs tests/fetch-sec-
 
 ## 순태씨 결정 필요
 - 운영 반영('올려')은 지피 검토 뒤. 병합 전까지 아침 점검은 보유 카드만 갱신하고 알림에 '곡소리 카드 갱신은 시험 개정 반영 대기'를 붙인다.
+
+## R2 (2026-12-03 08시 정각) — 지피 0730 CR 반영 `dc01eb3`
+### CR-FEAR-DAILY-1 매수 후보 0건인 날 정상 처리
+- `tools/review-publish-check.cjs` checkDoc: 국내·미국 같은 규칙 — buy-review 0건 허용, 있으면 rank 1..n 연속·중복 없음, watch 2개 이상(미국도 국내와 동일하게 강화), buy-review 아닌 카드의 rank 거부, 시장 불일치·market:ticker 중복·kind 불일치·검증 탈락 카드·10장 초과 거부.
+- **카드 0장은 거부(명시)**: 앱 schema는 빈 배열을 받지만, 빈 목록은 자료 실패와 구분할 수 없으므로 발행 보류(이전 latest 유지). 매수 추천을 채우게 유도하는 검사 없음.
+- 변형 검증(bad.cards[0..2])은 실제 latest 대신 4장 독립 합성 자료로 분리. 합성 회귀: 0매수(국내·미국)·1장·2장 정상 / 순위 공백·중복·2부터 시작·rank 없음·watch 1개(미국)·시장 불일치·종목 중복·0장·http 출처 탈락·11장 실패.
+### CR-FEAR-DAILY-2 latest 신선도·과거 기록 보존
+- sameAsDated(이름 유지 — 07:45 활성 조건이 이 이름을 찾음)를 'latest = 가장 최신의 유효한 날짜 사본'으로 강화: 파일명 날짜 = reviewedAt KST 날짜, -HHMM이면 KST 시각 일치, 이름 순서(같은 날 무접미사 → -HHMM)와 reviewedAt 순서 일치, 최신 시각 동률인데 내용 다르면 보류, 최신 사본 없음·latest 없음 실패. 벽시계 미사용(매일 CI 실패 없음).
+- 합성 음성 사례: 12-02·12-03 있는데 latest를 12-02로 되돌림(실패), 파일명 12-04 ↔ reviewedAt 12-03(실패), -0700 ↔ 09:10(실패), 날짜 사본 없음, 순서 불일치, 동률 충돌, JSON 깨짐. 정상: 새 날짜 사본+latest 갱신, 같은 날 -HHMM 뒤 사본.
+- 실제 저장소 확인: holdings-latest를 holdings-20261124로 되돌리면 새 시험 실패 1 / 이전 시험(2f370a8)은 실패 0(통과) — 지피 지적 재현·해소.
+- index: 이름 형식(날짜 파일만)·중복·존재 검사.
+- 발행 전 보존 검사 도구: `node tools/review-publish-check.cjs --base <이전 main SHA> [--no-index-change]` — git의 이전 main reviews/ 와 작업 폴더 비교: 과거 날짜 파일 삭제·수정 거부, index 기존 항목·순서 보존, 새로 추가한 index 항목은 새 파일만(과거 소급 추가 거부), 판단 변경 없는 날(--no-index-change) index 원문 무변경. 결과 JSON은 종류별(fear·fear-us·holdings) ok를 따로 내므로 '곡소리만 보류, 보유는 반영' 판단에 쓸 수 있음. 실패 시 종료 코드 1. 임시 git 저장소 시험(정상·과거 복귀·과거 수정)으로 CLI 확인, 네트워크 없음.
+- 합의 발행 PUBLISH_ENABLED=false 그대로, 예약 작업 설정은 이번에 바꾸지 않음. 07:45 단계에서 이 도구를 호출하도록 하는 것은 APPROVE·'올려' 뒤 별도(예약 문구 1줄 추가) — 그 전까지는 npm test의 sameAsDated·checkIndex 검사가 관문.
+### CR-FEAR-DAILY-3 SEC 목록 출처 경계
+- usFearTickers: fear-us-latest·fear-us-YYYYMMDD(-HHMM) 파일 중 kind 'fear'이고 R.validate 통과한 문서의, 검증 통과한 market 'US' 카드 티커만 인정. 카드에서 빠진 기존 수집 종목은 과거 유효 기록으로 보존. tickers.json 무변경, 새 종목 자동 등록·SEC 실제 호출 없음.
+- 음성 시험: KR 카드·형식 탈락 카드(빈 headline)·notice 없는 문서·kind holdings·이름 형식 다른 파일·holdings 파일의 티커는 출처 아님, 유효 과거 카드·latest 카드만 인정.
+### 시험 결과
+- 대상 2파일 55/55. 매수 0건 미국 곡소리 하루 모의(날짜 파일+latest): 새 시험 실패 0 / 이전 시험 실패 1. 모의 파일은 지움(reviews 무변경).
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`(jsdom NODE_PATH): 2773 중 pass 2771·fail 0·skip 2. 첫 실행에서 새 tools 파일 미등록으로 보호 시험 2건 실패 → live-data-pins addedRuntimeFiles에 sha256 등록 후 0. scan-secrets 0건.
+### 미검증·남은 일
+- 실제 07:45 예약 실행에서 도구 호출은 아직 안 함(위 참조). 지피 지적대로 시험 실행·예약 설정·실제 발행은 지피가 독립 재현하지 않았음.
+- 미국 곡소리 새 종목(INTU 등) SEC 수집 추가는 별도 단위.
+## 순태씨 결정 필요(변경 없음)
+- 지피 APPROVE 뒤 '올려'. 병합되면 다음 평일 07:45부터 곡소리 카드도 매일 갱신.
