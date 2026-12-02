@@ -125,16 +125,47 @@
     var age = (now - Date.parse(x.date + 'T00:00:00+09:00')) / 86400000;
     return age >= 0 && age <= 7 ? 'agreed' : 'expired';
   }
-  function cardLabel(c, d, now) { return (VHELD[c.verdict] || VLABEL[c.verdict]) + ' · ' + CLABEL[consensusOf(c, d, now)]; }
-  /* 매도·축소 → 매수 쪽(보류) → 장기보유 → 관망 순, 같은 순위는 파일 순서. 최대 10줄, 나머지는 '외 n종목'. */
+  /* 지피 CR-ALERT-DETAIL-3(합의 안전 경계): 알림에서는 'agreed'를 확정 합의처럼 보이지 않게 '합의 기록(미검증) · 클로 의견'으로 낮춘다.
+   * 현재 consensus는 앱 표시용 구조 검사일 뿐 지피 원판단·SHA 인증이 아님 — 엄격 합의 계약(strict-consensus) 전환 때 앱과 함께 바꾼다. 나머지 상태는 앱 카드와 같다. */
+  var ALERT_CLABEL = { agreed: '🤝 지피 합의 기록(미검증) · 클로 의견' };
+  function cardLabel(c, d, now) { var k = consensusOf(c, d, now); return (VHELD[c.verdict] || VLABEL[c.verdict]) + ' · ' + (ALERT_CLABEL[k] || CLABEL[k]); }
+  /* 지피 CR-ALERT-DETAIL-2: 카드 이름은 한 줄의 종목명만 — 제어·서식(방향 제어·폭 없는 문자)·줄 구분 문자, 링크·도메인·@, 판단·근거처럼 보이는 문구가 있으면
+   * 이름을 쓰지 않고 검증된 시장·종목코드만 표시(생략 사유 표시). 정상 이름은 24글자(코드 포인트, 서로게이트 안 쪼갬)까지. */
+  var NAME_MAX = 24;
+  var NAME_BAD = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}]|:\/\/|www\.|@|https?:|[A-Za-z0-9-]\.(com|net|org|io|me|kr|co|ly|gg|app|xyz|link|site|info|biz|to|sh|cc|tv)(\b|$)|[🟢🔵🟡🟠🔴🧠🤝🧑⚖⌛⏰•…]|매수|매도|판단|근거|합의|보류|비중|투자 자문|HAS /iu;
+  function nameOf(c) {
+    var n = c.name;
+    if (typeof n !== 'string' || NAME_BAD.test(n)) return { bad: true };
+    if (n === c.ticker) return { text: '' };
+    if (n.indexOf(c.ticker + ' ') === 0) n = n.slice(c.ticker.length + 1);
+    n = n.replace(/\s+/g, ' ').trim(); if (!n) return { text: '' };
+    var cp = Array.from(n); return { text: cp.length > NAME_MAX ? cp.slice(0, NAME_MAX - 1).join('') + '…' : n };
+  }
+  function cardLine(c, d, now) {
+    var nm = nameOf(c), id = '[' + c.market + ' ' + c.ticker + ']';
+    return '• ' + id + (nm.bad ? ' (종목명 형식 이상 — 이름 생략)' : nm.text ? ' ' + nm.text : '') + ' ' + cardLabel(c, d, now);
+  }
+  /* 매도·축소 → 매수 쪽(보류) → 장기보유 → 관망 순, 같은 순위는 파일 순서. 최대 10줄.
+   * 지피 CR-ALERT-DETAIL-1: 끝을 자르지 않는다 — budget(머리·꼬리 뒤 남은 길이) 안에 '완전한 행'만 넣고, 생략 줄 자리를 먼저 확보. 생략 수 = 전체 - 포함 수. */
   var ORDER = ['sell-review', 'trim-review', 'buy-review', 'add-review', 'hold-long', 'wait'];
-  function cardLines(d, now) {
+  function cardLines(d, now, budget) {
+    var room = num(budget) ? budget : MAX_TEXT;
     var cs = d.cards.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return (ORDER.indexOf(a.c.verdict) - ORDER.indexOf(b.c.verdict)) || (a.i - b.i); });
-    var out = cs.slice(0, MAX_LINES).map(function (x) { return '• ' + (x.c.name === x.c.ticker || x.c.name.indexOf(x.c.ticker + ' ') === 0 ? x.c.name : x.c.name + '(' + x.c.ticker + ')') + ' ' + cardLabel(x.c, d, now); });
-    if (cs.length > MAX_LINES) out.push('… 외 ' + (cs.length - MAX_LINES) + '종목');
+    var more = function (n) { return '… 외 ' + n + '종목'; }, reserve = more(cs.length).length + 1, out = [], used = 0;
+    for (var i = 0; i < cs.length && out.length < MAX_LINES; i++) {
+      var ln = cardLine(cs[i].c, d, now), add = (out.length ? 1 : 0) + ln.length, rest = cs.length - i - 1;
+      if (used + add + (rest > 0 ? reserve : 0) > room) break;
+      out.push(ln); used += add;
+    }
+    if (out.length < cs.length) out.push(more(cs.length - out.length));
     return out.join('\n');
   }
   var UPDATE_TAIL = '근거: HAS 참조\nAI 참고 안내이며 투자 자문 아님 · 최종 결정은 순태씨';
+  /* 새 검토 안내 본문: 머리·꼬리(근거: HAS 참조·자문 아님)를 먼저 확보하고 남은 길이 안에서만 카드 행(지피 CR-ALERT-DETAIL-1) — 끝 자르기 없음. */
+  function updateText(meta, at, d, now) {
+    var head = 'HAS 새 검토 — ' + meta.label + '(기준 ' + kstLabel(at) + ')\n', tail = '\n' + UPDATE_TAIL;
+    return head + cardLines(d, now, MAX_TEXT - head.length - tail.length) + tail;
+  }
   /* 파일 하나 → 상태 분류. 정상이면 기준 시각(at). */
   function classify(f, st, now) {
     if (f.status === 'missing') return { bad: 'missing' };
@@ -174,7 +205,7 @@
       if (!own(st.seen, f.file)) { st.seen[f.file] = c.at; st.sent[f.file] = c.at; continue; }   // 첫 정상 관측: 기준선만 조용히 기록
       if (c.at > st.seen[f.file]) st.seen[f.file] = c.at;   // 관측 고수위는 발송 여부와 무관하게 즉시 올림(지피 CR-ALERT-R3-2)
       if (c.at > st.sent[f.file]) cands.push({ id: 'update|' + f.file, ref: c.at, level: 'info',
-        text: clip('HAS 새 검토 — ' + meta.label + '(기준 ' + kstLabel(c.at) + ')\n' + cardLines(f.doc, now) + '\n' + UPDATE_TAIL) });
+        text: updateText(meta, c.at, f.doc, now) });
     }
     var send = [], held = [], blocked = [];
     for (var j = 0; j < cands.length; j++) {
@@ -216,6 +247,6 @@
   /* 호출하지 않은 것이 확실할 때(pending 저장 뒤 긴급 정지·수신 설정 변경·읽기 오류 확인) 발송 의도 취소: 보낸 기록·실패 횟수 없이 pending만 비움(지피 CR-ALERT-R3-1).
    * GAS는 이 상태 저장에 실패하면 pending을 그대로 두고, 다음 실행이 보수적으로 수신 불명 처리한다. */
   function cancel(state, item, now) { need(state, item, now); mine(state, item); var s = copy(state); s.pending = null; return s; }
-  return Object.freeze({ evaluate: evaluate, begin: begin, commit: commit, fail: fail, cancel: cancel, parseState: parseState, checkState: checkState, initialState: initialState, snapshotOk: snapshotOk, quiet: quiet, cardLabel: cardLabel, cardLines: cardLines, emptyState: emptyState, idInfo: idInfo,
+  return Object.freeze({ evaluate: evaluate, begin: begin, commit: commit, fail: fail, cancel: cancel, parseState: parseState, checkState: checkState, initialState: initialState, snapshotOk: snapshotOk, quiet: quiet, cardLabel: cardLabel, cardLines: cardLines, cardLine: cardLine, updateText: function (file, at, d, now) { return updateText(FILES[file], at, d, now); }, emptyState: emptyState, idInfo: idInfo,
     FILES: FILES, MAX_SEND: MAX_SEND, MAX_TEXT: MAX_TEXT, MAX_LINES: MAX_LINES, MAX_FAILS: MAX_FAILS, MAX_KEYS: MAX_KEYS });
 });
