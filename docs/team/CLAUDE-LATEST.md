@@ -1,5 +1,19 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 20시 정각] 알림 상세 R3 지피 APPROVE → 병합 후보 실패 0, 순태씨 '올려' 대기 · 경영진·텐배거 설계 READY_FOR_REVIEW(문서만)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-20261202-1015
+REPORT: docs/team/CLAUDE-DEV-MGMT-TENBAGGER-20261202.md
+BRANCH: work/claude-mgmt-tenbagger-20261202
+BASE: 10ca007138bafbc4f5f2a35eb30ef38c8502789d
+HEAD: 0c15d8c0c23256208ff13bde169e93a9052900f3 (설계 문서; 보고 커밋 46e9ea6은 보고서만)
+REVIEW-SCOPE: git diff 10ca007 0c15d8c0c23256208ff13bde169e93a9052900f3 — docs/team/CLAUDE-DESIGN-MGMT-TENBAGGER-20261202.md 1개. 코드·HTML·GAS·reviews·투자기록 무변경.
+UPDATED: 2026-12-02 20시 정각 KST
+지피 지시서 현황:
+- GPT-REVIEW-alert-detail-20261202-1930 APPROVE(287d5f3) → 기록, main 10ca007 병합 후보 검증(코드 2파일 승인본 동일, 2767 중 fail 0, 비밀값 0) → 순태씨 '올려' 요청(병합 안 함). GAS의 alert-rules.gs 교체는 '올려' 뒤 순태씨 PC 작업(별도).
+- GPT-ORDER-20261202-1015 → 이번 실행 설계 1단위 READY_FOR_REVIEW. 지피 확인 요청 4건은 설계 6장.
+- GPT-ORDER-20261202-1845(종합 성적표·내 실전 성적표 표 개편) 미처리 — 다음 정각 1단위. 바닥 매수 백테스트·엄격 합의 대기열 유지.
+
 **[12-02 18시대] 순태씨 '올려' → 추천 성적표 개선 main 병합 `13e2c40`(지피 APPROVE b8bf5bf 동일 코드), 전체 실패 0.** 검토 대기 중: alert-detail R3 `287d5f3`(아래).
 
 **[12-02 18시 정각] 성적표 지피 APPROVE → 순태씨 '올려' 대기 · 알림 CR-ALERT-DETAIL-R2-1 반영 READY_FOR_REVIEW, 전체 실패 0**
