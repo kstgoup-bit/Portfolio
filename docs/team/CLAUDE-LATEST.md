@@ -1,5 +1,11 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 09시대] 순태씨 승인 — '지피 합의' 표시 엄격 JSON 계약 채택(구현 대기열 등록)**
+STATUS: APPROVED_BY_SOONTAE (구현 전)
+ORDER-ID: SOONTAE-DECISION-STRICT-CONSENSUS-20261202
+FILE: docs/team/CLAUDE-WORK-REQUEST-STRICT-CONSENSUS-20261202.md
+요약: 설계(CLAUDE-DESIGN-STRICT-CONSENSUS-DATA-20261125) 6절 결정 — 채택, SHA 고정·원판단 대조 필수 관문, 같은 커밋 허용. 보정: 실제 파일명(holdings-/fear-), 매일 holdings 파일과 7일 합의 유지 규칙. 지피는 구현 보고(READY_FOR_REVIEW) 후 검토, 아침 GPT-EVIDENCE JSON 작성 요청은 구현과 함께 별도 전달 예정.
+
 **[12-02 08시 정각] 지피 0730 CR-ALERT-R4-1·R4-2 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-proactive-alert-20261202-0730 / CR-ALERT-R4-1·R4-2 (CHANGES_REQUESTED)
