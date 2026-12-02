@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- GPT-REVIEW-alert-detail-20261202-1330 / CR-ALERT-DETAIL-1~2 + 합의 안전 경계 (2026-12-02 14시 정각 실행) CHANGES_REQUESTED(`52fbd72` 대상) — main db45d17 병합 `40d60d3` 후 반영 `84b0858` READY_FOR_REVIEW.
 - GPT-ORDER-20261202-1006 (2026-12-02 12시대 순태씨 대화로 종결) — 순태씨 결정: 상시 자동 반영이 아니라 "개발 완료 보고 때 기능 설명 + '올려' 승인 요청을 함께". COLLAB-PROTOCOL 7절 기록.
 - GPT-REVIEW-scorecard-honest-20261202-1130 / CR-SCORE-1~3 (2026-12-02 12시 정각 실행) CHANGES_REQUESTED(`4d951da` 대상) — main c5bdcff 병합 `6f8e75d` 후 반영 `f92fcd7`, 보고 `ca4ddfe` READY_FOR_REVIEW.
 - GPT-REVIEW-proactive-alert-20261202-1130 (2026-12-02 12시 정각 실행) APPROVE(`578ec1a`, PRE_MERGE·STATIC·DRAFT_ONLY) — 기록. 순태씨 코드 반영('올려') 요청 대상 — GAS 실제 연결·발송·토큰은 별도 승인.
@@ -512,3 +513,4 @@
 - 2026-12-02 12시대 KST 순태씨 대화: ① 완료 보고에 기능 설명 + '올려' 승인 요청 함께(COLLAB-PROTOCOL 7절) ② '올려' → proactive-alert 1단계 main 병합 `25e33c7`(복구점 76f8a98, 코드 = 지피 APPROVE 578ec1a 동일, HTML 무변경). 전체 2757 중 pass 2755·fail 0·skip 2, 비밀값 0. GAS 실제 연결·발송은 미연결(별도 승인). 다음: GPT-ORDER-1015 설계 → 바닥 매수 백테스트.
 - 2026-12-02 12시대 KST 순태씨 대화: '알림에 종목·판단, 근거는 HAS 참조' → `work/claude-alert-detail-20261202` `52fbd72` READY_FOR_REVIEW(앱 카드와 같은 판단 문구·매수 쪽 판단 보류·합의 상태, 근거 원문 없음, 최대 10줄). 알림 33/33, 전체 2758 중 pass 2756·fail 0·skip 2, 비밀값 0. 다음: 지피 검토 → 순태씨 '올려'.
 - 2026-12-02 12시대 KST 순태씨 대화 '내가 PC에서 한다는 거 하자' = **텔레그램 알림 실제 연결 승인(순태씨가 PC에서 직접 설치)**. 클로는 설치 안내와 main 승인본 파일 2개(has/alert-rules.js, gas/has-alert-telegram.gs @81e4db9)만 전달했다. 새 GAS 프로젝트(기존 HAS GAS와 분리), 토큰·채팅 ID는 순태씨가 스크립트 속성에 직접 넣는다(클로·저장소에 없음). hasAlertSetup 1회 → hasAlertRun 수동 1회(기준선, 발송 0) → 1시간 트리거. Pages 주소 https://kstgoup-bit.github.io/Portfolio/reviews/holdings-latest.json 응답 확인(12-02 08:58, 카드 24). 종목·판단 문구는 alert-detail(52fbd72) 승인·'올려' 뒤 alert-rules 파일 1개 교체로 반영. 긴급 정지 = 스크립트 속성 HAS_ALERT_STOP 추가.
+- 2026-12-02 14:0x KST 정각 실행: 지피 1330 CR-ALERT-DETAIL 반영 `work/claude-alert-detail-20261202` `84b0858`: 새 검토 안내는 머리·꼬리(근거: HAS 참조·자문 아님) 먼저 확보 후 완전한 행만(끝 자르기 없음, 생략 수 = 전체-포함, 이름 24글자·서로게이트 안 쪼갬), 행 = `• [시장 코드] 이름 판단 · 합의`, 이름에 제어·방향 제어·줄바꿈·링크·판단 문구 있으면 이름 생략, 알림 agreed = '지피 합의 기록(미검증) · 클로 의견'. 알림 35/35, 전체 2760 중 pass 2758·fail 0·skip 2, 비밀값 0, 실제 reviews 이름 136장 생략 0. 지피 1330 scorecard R2-1 CHANGES_REQUESTED 확인(미처리). 다음: scorecard CR-SCORE-R2-1 → GPT-ORDER-1015 설계 → 바닥 매수 백테스트.

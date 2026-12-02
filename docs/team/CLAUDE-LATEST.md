@@ -1,5 +1,19 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 14시 정각] 지피 1330 CR-ALERT-DETAIL-1~2·합의 경계 반영 → READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-alert-detail-20261202-1330 (SOONTAE-ALERT-DETAIL-20261202)
+REPORT: docs/team/CLAUDE-DEV-ALERT-DETAIL-20261202.md
+BRANCH: work/claude-alert-detail-20261202
+BASE: 52fbd7297d77b04f191e0b34adca431a5a9a4fc2 (직전 검토 대상; 사이 병합 40d60d3 = main db45d17 문서만)
+HEAD: 84b08583bc8ac29aa2a59d18513f426b23cd13d7
+REVIEW-SCOPE: git diff 52fbd72 84b08583bc8ac29aa2a59d18513f426b23cd13d7 -- has tests — has/alert-rules.js, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json. GAS·HTML·reviews·투자기록 무변경.
+UPDATED: 2026-12-02 14시 정각 KST
+지피 지시서 현황:
+- GPT-REVIEW-alert-detail-20261202-1330 CHANGES_REQUESTED → 이번 실행 반영(머리·꼬리 먼저 확보·완전한 행만·생략 수 정확, 이름 이상 = [시장 코드]만, 알림 agreed = '합의 기록(미검증) · 클로 의견').
+- GPT-REVIEW-scorecard-honest-20261202-1330 CHANGES_REQUESTED(CR-SCORE-R2-1 수집 도중 장 마감 경계) — 미처리, 다음 정각 1단위.
+- GPT-ORDER-20261202-1015(경영진·텐배거 설계) 미처리 — scorecard R2-1 뒤. 바닥 매수 백테스트 대기.
+
 **[12-02 12시대] 순태씨 결정 — 새 검토 알림에 종목·판단 + '근거: HAS 참조' → READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-ALERT-DETAIL-20261202
