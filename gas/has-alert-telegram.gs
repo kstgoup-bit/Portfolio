@@ -25,6 +25,15 @@
 //   잠금(LockService)은 잠금을 쓰는 실행끼리만 막고, 사람이 편집기에서 바꾸는 속성은 막지 못한다. 대조와 쓰기 사이에도 비원자적 틈이 남는다.
 //   수동 복구 절차: ① HAS_ALERT_STOP 추가 ② Apps Script '실행' 목록에서 hasAlertRun 실행 중인 것이 없음을 확인 ③ 상태 확인·복구(별도 승인) ④ STOP 제거.
 //   상태가 없을 때 새로 만드는 것은 기존대로 hasAlertSetup 수동 1회만.
+// 복구 필요 표시(지피 CR-ALERT-R5-1): 위 대조에서 상태 변경·소실·읽기 오류를 감지하면(조회 중·pending 저장·호출 직전·취소·결과 저장,
+//   발송 뒤 결과 저장 실패로 pending 보전을 확인 못 한 경우 포함) 상태 원문은 그대로 두고 스크립트 속성 HAS_ALERT_RECOVERY 를 남긴다.
+//   이 속성이 '있으면'(어떤 값이든) 또는 읽기 오류면 이후 모든 실행이 잠금 전·잠금 뒤·pending 저장 전·호출 직전에 멈춘다
+//   — 형식상 정상인 옛 상태로 바뀌어도 수동 해제 전에는 다시 보내지 않는다. 이미 있으면 덮지 않고, HAS_ALERT_STOP·토큰·채팅 ID는 건드리지 않는다.
+//   값 = '시각(ms) 사유코드'(비밀값 없음). 정상 상태에서 남은 pending의 수신 불명 처리 경로는 그대로(표시 안 함).
+//   한계: 표시 저장 자체가 실패하면 이번 실행만 멈추고 다음 실행 중지는 보장 못 함(로그 경고 — 즉시 HAS_ALERT_STOP 수동 추가).
+//   사람이 표시를 지우거나 실행이 표시 저장 전에 끊기는 경우도 막지 못한다(원자적 보장 아님).
+//   해제 절차(별도 승인): ① HAS_ALERT_STOP 추가 ② 실행 중인 hasAlertRun 없음 확인 ③ 텔레그램에서 수신 여부 확인 ④ 상태 확인·복구
+//   ⑤ HAS_ALERT_RECOVERY 삭제 ⑥ HAS_ALERT_STOP 제거.
 // =====================================================================
 var HAS_ALERT_PAGES = 'https://kstgoup-bit.github.io/Portfolio/reviews/';   // 확인 필요(미검증): 실제 Pages 주소
 var HAS_ALERT_FILES = ['latest.json', 'fear-us-latest.json', 'holdings-latest.json'];
@@ -60,10 +69,13 @@ function hasAlertProp_(props, key) {   // → 값 | null(없음) | undefined(읽
   try { return props.getProperty(key); } catch (e) { return undefined; }
 }
 
-function hasAlertGo_(props, token, chat) {   // 계속해도 되는지: 정지 없음 + 설정 그대로 + 읽기 오류 없음 → '' | 멈춤 사유
+function hasAlertGo_(props, token, chat) {   // 계속해도 되는지: 정지 없음 + 복구 표시 없음 + 설정 그대로 + 읽기 오류 없음 → '' | 멈춤 사유
   var stop = hasAlertProp_(props, 'HAS_ALERT_STOP');
   if (stop === undefined) return '설정 읽기 오류';
   if (stop !== null) return '긴급 정지';   // 빈 문자열 포함 어떤 값이든 정지
+  var rec = hasAlertProp_(props, 'HAS_ALERT_RECOVERY');   // 지피 CR-ALERT-R5-1
+  if (rec === undefined) return '설정 읽기 오류';
+  if (rec !== null) return '복구 필요 표시(수동 해제 전 중지)';
   var t = hasAlertProp_(props, 'HAS_TG_TOKEN'), c = hasAlertProp_(props, 'HAS_TG_CHAT');
   if (t === undefined || c === undefined) return '설정 읽기 오류';
   if (t !== token || c !== chat) return '수신 설정 변경';
@@ -81,6 +93,14 @@ function hasAlertSave_(props, state, expect) {   // → 새 문자열(성공) | 
   try { props.setProperty('HAS_ALERT_STATE', text); return props.getProperty('HAS_ALERT_STATE') === text ? text : ''; } catch (e) { return ''; }
 }
 
+function hasAlertLatch_(props, code) {   // 지피 CR-ALERT-R5-1: 복구 필요 표시 → 로그 꼬리말(저장·이미 있음·실패)
+  var cur = hasAlertProp_(props, 'HAS_ALERT_RECOVERY');
+  if (cur !== null && cur !== undefined) return ' · 복구 필요 표시 이미 있음(다음 실행 중지 유지)';
+  var v = String(Date.now()) + ' ' + code;
+  try { props.setProperty('HAS_ALERT_RECOVERY', v); if (props.getProperty('HAS_ALERT_RECOVERY') === v) return ' · 복구 필요 표시 저장(수동 해제 전 다음 실행 중지)'; } catch (e) {}
+  return ' · 경고: 복구 필요 표시 저장 실패 — 다음 실행 중지 보장 못 함, 즉시 HAS_ALERT_STOP 수동 추가 필요';
+}
+
 function hasAlertSaveSetup_(props, text) {   // 최초 설정 전용(상태 없음 확인 뒤)
   try { props.setProperty('HAS_ALERT_STATE', text); return props.getProperty('HAS_ALERT_STATE') === text; } catch (e) { return false; }
 }
@@ -89,6 +109,8 @@ function hasAlertRun() {   // 예약 실행(1시간 간격 예정) — 승인 �
   var props = PropertiesService.getScriptProperties();
   var stop0 = hasAlertProp_(props, 'HAS_ALERT_STOP');
   if (stop0 !== null) { hasAlertLog_('긴급 정지 또는 설정 읽기 오류 — 중단'); return; }
+  var rec0 = hasAlertProp_(props, 'HAS_ALERT_RECOVERY');   // 지피 CR-ALERT-R5-1
+  if (rec0 !== null) { hasAlertLog_('복구 필요 표시 또는 설정 읽기 오류 — 중단(수동 해제 전 발송 안 함)'); return; }
   var lock = LockService.getScriptLock(), got = false;
   try { got = lock.tryLock(30000); } catch (e) { got = false; }
   if (!got) { hasAlertLog_('잠금 실패 — 중단'); return; }
@@ -98,7 +120,7 @@ function hasAlertRun() {   // 예약 실행(1시간 간격 예정) — 승인 �
     var why = hasAlertGo_(props, token, chat);
     if (why) { hasAlertLog_(why + ' — 중단(잠금 뒤 확인)'); return; }
     var raw = hasAlertProp_(props, 'HAS_ALERT_STATE');
-    if (raw === undefined) { hasAlertLog_('설정 읽기 오류 — 중단'); return; }
+    if (raw === undefined) { hasAlertLog_('알림 상태 읽기 오류 — 중단' + hasAlertLatch_(props, 'state-read-error')); return; }
     var parsed = HASAlertRules.parseState(raw);
     if (!parsed.ok) { hasAlertLog_(parsed.reason === 'state-absent' ? '알림 상태 없음 — 자동 초기화 안 함, 승인된 최초 설정(hasAlertSetup) 필요 · 발송 중단' : '알림 상태 손상 — 발송 중단(수동 확인)'); return; }
     var files = HAS_ALERT_FILES.map(hasAlertReadReview_), now = Date.now();
@@ -106,7 +128,7 @@ function hasAlertRun() {   // 예약 실행(1시간 간격 예정) — 승인 �
     if (!out.ok) { hasAlertLog_('평가 실패 ' + out.reason + ' — 발송 중단(수동 확인)'); return; }
     var state = out.state, expect = raw, w;
     w = hasAlertSave_(props, state, expect);
-    if (w === 'changed') { hasAlertLog_('조회 중 알림 상태가 바뀌거나 사라짐 — 덮어쓰지 않고 발송 중단(수동 확인)'); return; }
+    if (w === 'changed') { hasAlertLog_('조회 중 알림 상태가 바뀌거나 사라짐 — 덮어쓰지 않고 발송 중단(수동 확인)' + hasAlertLatch_(props, 'state-changed-scan')); return; }
     if (!w) { hasAlertLog_('상태 저장 실패 — 발송 중단'); return; }
     expect = w;
     if (out.unresolved.length) hasAlertLog_('지난 실행 결과 미기록 ' + out.unresolved.length + '건 = 수신 불명으로 기록(재시도 안 함, 텔레그램에서 직접 확인)');
@@ -117,24 +139,27 @@ function hasAlertRun() {   // 예약 실행(1시간 간격 예정) — 승인 �
       if (why) { stop = why; break; }
       var next = HASAlertRules.begin(state, m, now);
       w = hasAlertSave_(props, next, expect);
-      if (w === 'changed') { stop = '알림 상태가 바뀌거나 사라짐(이번 건 호출 안 함, 덮어쓰지 않음)'; break; }
+      if (w === 'changed') { stop = '알림 상태가 바뀌거나 사라짐(이번 건 호출 안 함, 덮어쓰지 않음)' + hasAlertLatch_(props, 'state-changed-pending'); break; }
       if (!w) { stop = '발송 전 기록 실패(이번 건 호출 안 함)'; break; }
       state = next; expect = w;
       why = hasAlertGo_(props, token, chat);   // 지피 CR-ALERT-R3-1: pending 저장 중 바뀐 정지·설정을 외부 호출 직전에 다시 확인
       if (why) {
         var back = HASAlertRules.cancel(state, m, now);
         w = hasAlertSave_(props, back, expect);
-        if (w === 'changed') stop = why + '(호출 안 함, 알림 상태가 바뀌어 취소 기록 안 함 — 수동 확인)';
+        if (w === 'changed') stop = why + '(호출 안 함, 알림 상태가 바뀌어 취소 기록 안 함 — 수동 확인)' + hasAlertLatch_(props, 'state-changed-cancel');
         else if (w) { state = back; expect = w; stop = why + '(호출 안 함, 발송 의도 취소)'; }
         else stop = why + '(호출 안 함, 취소 기록 실패 — 다음 실행 수신 불명 처리)';
         break;
       }
-      if (!hasAlertSame_(props, expect)) { stop = '외부 호출 직전 알림 상태가 바뀌거나 사라짐(호출 안 함, 덮어쓰지 않음 — 수동 확인)'; break; }   // 지피 CR-ALERT-R4-1
+      if (!hasAlertSame_(props, expect)) { stop = '외부 호출 직전 알림 상태가 바뀌거나 사라짐(호출 안 함, 덮어쓰지 않음 — 수동 확인)' + hasAlertLatch_(props, 'state-changed-precall'); break; }   // 지피 CR-ALERT-R4-1
       var r = hasAlertSend_(token, chat, m.text);
       var after = r === 'fail' ? HASAlertRules.fail(state, m, now) : HASAlertRules.commit(state, m, now, r);
       w = hasAlertSave_(props, after, expect);
-      if (w === 'changed') { stop = '발송 뒤 알림 상태가 바뀌거나 사라짐 — 결과 기록 안 함, 수신 불명(텔레그램에서 직접 확인), 추가 발송 중단'; break; }
-      if (!w) { stop = '결과 저장 실패(다음 실행에 수신 불명으로 기록)'; break; }
+      if (w === 'changed') { stop = '발송 뒤 알림 상태가 바뀌거나 사라짐 — 결과 기록 안 함, 수신 불명(텔레그램에서 직접 확인), 추가 발송 중단' + hasAlertLatch_(props, 'state-changed-after-send'); break; }
+      if (!w) {   // pending이 그대로 남아 있으면 다음 실행이 수신 불명 처리(정상 복구 경로), 확인 못 하면 복구 필요 표시
+        stop = hasAlertSame_(props, expect) ? '결과 저장 실패(다음 실행에 수신 불명으로 기록)' : '결과 저장 실패·pending 보전 확인 불가 — 수신 불명(텔레그램에서 직접 확인)' + hasAlertLatch_(props, 'state-unconfirmed-after-send');
+        break;
+      }
       state = after; expect = w;
       if (r === 'ok') { sent++; continue; }
       stop = r === 'fail' ? '확정 실패' : '수신 불명(텔레그램에서 직접 확인)'; break;

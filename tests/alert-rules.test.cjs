@@ -1,5 +1,5 @@
 'use strict';
-// 능동 알림(순태씨 2026-12-01, 텔레그램) — 지피 CR-ALERT-1~3 + CR-ALERT-R2-1~3 + CR-ALERT-R3-1~3 + CR-ALERT-R4-1·R4-2. 합성 입력·가짜 GAS만, 네트워크·실제 발송·저장 없음.
+// 능동 알림(순태씨 2026-12-01, 텔레그램) — 지피 CR-ALERT-1~3 + CR-ALERT-R2-1~3 + CR-ALERT-R3-1~3 + CR-ALERT-R4-1·R4-2 + CR-ALERT-R5-1. 합성 입력·가짜 GAS만, 네트워크·실제 발송·저장 없음.
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
 const A=require('../has/alert-rules.js'),RC=require('../has/review-cards.js');
 const ROOT=path.join(__dirname,'..'),H=3600000,DAY=24*H;
@@ -349,7 +349,7 @@ test('가짜 GAS CR-ALERT-R4-1: 조회 중 상태 삭제·빈 문자열·손상�
   const other=(()=>{const g=gas({now:NOON-3*H,reviews:all('2026-11-30T07:50:00+09:00')});return g.props.HAS_ALERT_STATE;})();
   const muts={삭제:p=>{delete p.HAS_ALERT_STATE;},빈문자열:p=>{p.HAS_ALERT_STATE='';},손상:p=>{p.HAS_ALERT_STATE='{broken';},교체:p=>{p.HAS_ALERT_STATE=other;}};
   for(const [name,mu] of Object.entries(muts)){
-    let sets=0;const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onRead:(f,p)=>{if(f==='fear-us-latest.json')mu(p);},onSet:()=>{sets++;}});
+    let sets=0;const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onRead:(f,p)=>{if(f==='fear-us-latest.json')mu(p);},onSet:k=>{if(k==='HAS_ALERT_STATE')sets++;}});
     a.equal(g.tg.length,0,name+': 호출 0');a.equal(sets,0,name+': 쓰기 0');
     const want=name==='삭제'?undefined:name==='빈문자열'?'':name==='손상'?'{broken':other;a.equal(g.props.HAS_ALERT_STATE,want,name+': 바뀐 상태 보존');
     a.match(g.logs.at(-1),/조회 중 알림 상태가 바뀌거나 사라짐 — 덮어쓰지 않고/,name);}
@@ -357,7 +357,7 @@ test('가짜 GAS CR-ALERT-R4-1: 조회 중 상태 삭제·빈 문자열·손상�
   a.equal(e.tg.length,0,'읽기 오류 = 호출 0');a.match(e.logs.at(-1),/바뀌거나 사라짐/);});
 test('가짜 GAS CR-ALERT-R4-1: pending 재읽기 뒤·호출 직전 변경 → 호출 0·취소로 덮지 않음, 발송 뒤 변경 → 결과 미기록·추가 호출 0, 정상 경로 유지',()=>{
   // 호출 직전(마지막 설정 확인 중) 상태 교체
-  let armed=false,sets=0;const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onSet:(k,v)=>{sets++;if(isPendRaw(v))armed=true;},onGet:(k,p)=>{if(armed&&k==='HAS_TG_CHAT'){p.HAS_ALERT_STATE='{"manual":1}';armed=false;}}});
+  let armed=false,sets=0;const g=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onSet:(k,v)=>{if(k==='HAS_ALERT_STATE')sets++;if(isPendRaw(v))armed=true;},onGet:(k,p)=>{if(armed&&k==='HAS_TG_CHAT'){p.HAS_ALERT_STATE='{"manual":1}';armed=false;}}});
   a.equal(g.tg.length,0,'호출 0');a.equal(g.props.HAS_ALERT_STATE,'{"manual":1}','바뀐 상태 보존');a.equal(sets,2,'기준 저장 + pending 저장뿐(취소·결과로 덮지 않음)');
   a.match(g.logs.at(-1),/외부 호출 직전 알림 상태가 바뀌거나 사라짐\(호출 안 함/);
   // pending 저장·재읽기 뒤 정지 + 상태 삭제 동시 → 호출 0, 취소 저장 안 함
@@ -374,3 +374,58 @@ test('가짜 GAS CR-ALERT-R4-1: pending 재읽기 뒤·호출 직전 변경 → 
   // 정상 경로: 3건 성공·상태 일관
   const okRun=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()}});a.equal(okRun.tg.length,3);a.equal(okRun.state.pending,null);a.ok(A.checkState(okRun.state,NOON+H));
   for(const x of [g,g2,t3])for(const l of x.logs)a.ok(!l.includes(TOKEN),l);});
+
+/* ---------- 지피 CR-ALERT-R5-1: 상태 충돌 뒤 영속 복구 필요 표시 ---------- */
+const recOf=g=>g.props.HAS_ALERT_RECOVERY;
+test('가짜 GAS CR-ALERT-R5-1: 첫 발송 뒤 정상 옛 상태 A로 교체 → 복구 표시, 다음 실행 같은 B 재조회에도 발송 0·A 그대로, 수동 해제 뒤에만 재개',()=>{
+  const A0=R4seed();
+  const g1=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:A0},onTg:(n,p)=>{if(n===0)p.HAS_ALERT_STATE=A0;}});
+  a.equal(g1.tg.length,1,'첫 건만');a.equal(g1.props.HAS_ALERT_STATE,A0,'A 보존');a.match(recOf(g1),/^\d+ state-changed-after-send$/);
+  a.match(g1.logs.at(-1),/결과 기록 안 함, 수신 불명.*복구 필요 표시 저장/);
+  // 다음 예약 실행: 상태는 형식상 정상 A, 같은 B 파일 — 표시 때문에 발송 0·상태 쓰기 0·검토 조회 0
+  let sets=0;const g2=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:g1.props.HAS_ALERT_STATE,HAS_ALERT_RECOVERY:recOf(g1)},onSet:()=>{sets++;}});
+  a.equal(g2.tg.length,0,'재발송 0');a.equal(sets,0);a.equal(g2.props.HAS_ALERT_STATE,A0);a.equal(g2.reads.length,0);a.equal(recOf(g2),recOf(g1),'표시 유지');
+  a.match(g2.logs.at(-1),/복구 필요 표시 또는 설정 읽기 오류 — 중단/);
+  // 빈 문자열 표시·표시 읽기 오류도 중지
+  a.equal(gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:A0,HAS_ALERT_RECOVERY:''}}).tg.length,0);
+  a.equal(gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:A0},getThrow:k=>k==='HAS_ALERT_RECOVERY'}).tg.length,0);
+  // 잠금 대기 중 표시가 생겨도(잠금 뒤 확인) 중지
+  a.equal(gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:A0},onLock:p=>{p.HAS_ALERT_RECOVERY='x';}}).tg.length,0);
+  // 호출 직전 확인: pending 저장 뒤 표시가 생기면 호출 0·pending 취소
+  let armed=false;const g3=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:A0},onSet:(k,v,p)=>{if(k==='HAS_ALERT_STATE'&&isPendRaw(v))armed=true;},onGet:(k,p)=>{if(armed&&k==='HAS_ALERT_RECOVERY'){p.HAS_ALERT_RECOVERY='x';armed=false;}}});
+  a.equal(g3.tg.length,0);a.equal(g3.state.pending,null,'pending 취소');a.match(g3.logs.at(-1),/복구 필요 표시\(수동 해제 전 중지\)\(호출 안 함, 발송 의도 취소\)/);
+  // 수동 해제(표시 삭제) 뒤: 기존 A 기준으로 정상 진행(별도 승인 절차의 결과로만)
+  const g4=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:A0}});a.equal(g4.tg.length,3);a.equal(recOf(g4),undefined,'정상 실행은 표시를 만들지 않음');});
+test('가짜 GAS CR-ALERT-R5-1: 조회 중·pending·호출 직전·취소·결과 저장 충돌 = 표시, 기존 표시·STOP·설정은 덮지 않음, 표시 저장 실패 = 이번 실행 중단·경고',()=>{
+  const other=(()=>{const g=gas({now:NOON-3*H,reviews:all('2026-11-30T07:50:00+09:00')});return g.props.HAS_ALERT_STATE;})();
+  const scan=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onRead:(f,p)=>{if(f==='fear-us-latest.json')p.HAS_ALERT_STATE=other;}});
+  a.equal(scan.tg.length,0);a.equal(scan.props.HAS_ALERT_STATE,other);a.match(recOf(scan),/ state-changed-scan$/);
+  let n=0;const rd=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},getThrow:k=>k==='HAS_ALERT_STATE'&&++n===1});
+  a.equal(rd.tg.length,0);a.match(recOf(rd),/ state-read-error$/);
+  let armed=false;const pre=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onSet:(k,v)=>{if(k==='HAS_ALERT_STATE'&&isPendRaw(v))armed=true;},onGet:(k,p)=>{if(armed&&k==='HAS_TG_CHAT'){p.HAS_ALERT_STATE='{"manual":1}';armed=false;}}});
+  a.equal(pre.tg.length,0);a.match(recOf(pre),/ state-changed-precall$/);
+  let arm2=false;const can=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onSet:(k,v)=>{if(k==='HAS_ALERT_STATE'&&isPendRaw(v))arm2=true;},onGet:(k,p)=>{if(arm2&&k==='HAS_ALERT_STOP'){p.HAS_ALERT_STOP='mine';delete p.HAS_ALERT_STATE;arm2=false;}}});
+  a.equal(can.tg.length,0);a.match(recOf(can),/ state-changed-cancel$/);a.equal(can.props.HAS_ALERT_STOP,'mine','사용자 STOP 그대로');
+  // 2번째 건 결과 저장 시 상태 읽기 오류(pending 보전 확인 불가) → 표시
+  let tgn=-1;const aft=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onTg:n2=>{tgn=n2;},getThrow:k=>k==='HAS_ALERT_STATE'&&tgn===1});
+  a.equal(aft.tg.length,2);a.match(recOf(aft),/ state-changed-after-send$/);
+  // 이미 있는 표시는 덮지 않음, 토큰·채팅 ID 그대로
+  const keep=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onTg:(n2,p)=>{if(n2===0){p.HAS_ALERT_STATE='X';p.HAS_ALERT_RECOVERY='first';}}});
+  a.equal(keep.tg.length,1);a.equal(recOf(keep),'first');a.match(keep.logs.at(-1),/복구 필요 표시 이미 있음/);a.equal(keep.props.HAS_TG_TOKEN,TOKEN);a.equal(keep.props.HAS_TG_CHAT,'1');
+  // 표시 저장 실패: 이번 실행 발송 중단 + 명확한 경고(다음 실행 중지 보장 못 함)
+  const fail=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},onTg:(n2,p)=>{if(n2===0)p.HAS_ALERT_STATE='X';},onSet:k=>{if(k==='HAS_ALERT_RECOVERY')throw new Error('quota');}});
+  a.equal(fail.tg.length,1,'추가 발송 0');a.match(fail.logs.at(-1),/경고: 복구 필요 표시 저장 실패 — 다음 실행 중지 보장 못 함, 즉시 HAS_ALERT_STOP 수동 추가 필요/);
+  for(const x of [scan,rd,pre,can,aft,keep,fail]){for(const l of x.logs)a.ok(!l.includes(TOKEN)&&!l.includes('HAS_TG_CHAT'),l);a.ok(!/TOKEN|chat/i.test(String(recOf(x))),'표시에 비밀값 없음');}});
+test('가짜 GAS CR-ALERT-R5-1: 정상 경로 회귀 — 결과 저장 실패(pending 보전) = 표시 없이 다음 실행 수신 불명, 3회 차단·조용한 시간·불명 정상 반복은 표시 없음',()=>{
+  // 결과 저장 실패이지만 pending 그대로 → 기존 R2-1 복구 경로(표시 없음)
+  const s0=R4seed();const g1=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:s0},saveFailAt:3});
+  a.equal(g1.tg.length,1);a.ok(g1.state.pending,'pending 보전');a.equal(recOf(g1),undefined,'표시 없음');a.match(g1.logs.at(-1),/결과 저장 실패\(다음 실행에 수신 불명으로 기록\)/);
+  const g2=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:g1.props.HAS_ALERT_STATE}});
+  a.equal(g2.tg.length,2,'남은 2건만');a.equal(g2.state.notified['update|latest.json'].outcome,'unknown');a.equal(recOf(g2),undefined);
+  // 불명 결과(5xx)·확정 실패 3회·조용한 시간: 표시 없음
+  const u=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()},tg:['500']});a.equal(u.tg.length,1);a.equal(recOf(u),undefined);
+  let st=R4seed();for(let i=1;i<=4;i++){const r=gas({now:NOON+i*H,reviews:{'latest.json':'{broken','fear-us-latest.json':doc(AT1),'holdings-latest.json':doc(AT1)},props:{HAS_ALERT_STATE:st},tg:['403','403','403','403']});st=r.props.HAS_ALERT_STATE;a.equal(recOf(r),undefined);if(i===4)a.equal(r.tg.length,0,'3회 뒤 차단');}
+  const q=gas({now:NOON+12*H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()}});a.equal(recOf(q),undefined);
+  // 정상 반복 2회
+  const r1=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:R4seed()}}),r2=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:r1.props.HAS_ALERT_STATE}});
+  a.equal(r1.tg.length,3);a.equal(r2.tg.length,0,'재발송 없음');a.equal(recOf(r1),undefined);a.equal(recOf(r2),undefined);});

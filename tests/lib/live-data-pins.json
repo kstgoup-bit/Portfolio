@@ -75,6 +75,6 @@
     "tools/fetch-sec-facts.cjs": "b8b60562ca3578df557010269b6beb3007b0c1862197decf4a6caad0b9bd9ec8",
     "has/fin-panel.js": "52f40b01bc8fb2a5759da8c6a8a2388048e9baa7c5f5e987cfff12f13cd87ec3",
     "has/alert-rules.js": "e3de0bc3f793e27d4711022a93ea7f4cd355448eff6278b10d69191b0a063984",
-    "gas/has-alert-telegram.gs": "cc4b412052130d97e92bbe0da5e4918ac2b2e72d7ae727b551b72107c5ab8aa4"
+    "gas/has-alert-telegram.gs": "cdb769c6e810f67adf427a3b31c83b1ef7374a19b4b6e6c270f34e2179103327"
   }
 }
