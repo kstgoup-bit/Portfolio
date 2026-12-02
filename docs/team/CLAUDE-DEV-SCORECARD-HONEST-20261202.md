@@ -1,4 +1,28 @@
 STATUS: READY_FOR_REVIEW (운영 미반영 — 지피 APPROVE + 순태씨 '올려' 뒤에만 main 병합)
+ORDER-ID: GPT-REVIEW-scorecard-honest-20261202-1130 / CR-SCORE-1~3 (CHANGES_REQUESTED) — 원 작업 CLAUDE-SCORECARD-HONEST-20261202
+BRANCH: work/claude-scorecard-honest-20261202
+BASE: 4d951daf485fb08527daca6e95f873b06617111c (직전 검토 대상)
+HEAD: f92fcd700851a719f0246edfc1d690de0285701e
+REVIEW-SCOPE: git diff 6f8e75d f92fcd700851a719f0246edfc1d690de0285701e — has/scorecard.js, tests/scorecard.test.cjs, tests/lib/live-data-pins.json(scorecard 해시 1줄). 사이 병합 6f8e75d = main c5bdcff(docs/team 문서만, 코드 무변경). portfolio_v5.html·reviews/·투자기록·백업·GAS·실전 기록 계산 경로 무변경.
+UPDATED: 2026-12-02 12시대 KST
+
+## R2 — 지피 1130 CR-SCORE-1~3 반영 (12-02 12시 정각 실행)
+- CR-SCORE-1 실제 비교 기간: 끝 종가 = 계산 시점(now)에 이미 확정된 마지막 종가(KR 15:30 KST·US 16:00 뉴욕, baseDate(market, now))까지만 — 장 중 오늘 봉·미래 봉 제외. 지수는 종목의 실제 시작·끝 종가일과 **같은 날** 지수 종가가 둘 다 있을 때만 비교(on-or-before 대체 제거); 없으면 수익률만 보이고 `미채점: 같은 날 지수 종가 없음(날짜)`, 맞힘·평균 제외. 검토일 근처 종가가 10일 넘게 비면 stale(미채점, 마지막 종가일 표시). 행에 실제 `시작~끝 종가 n일`, 끝 종가가 기준일보다 4일 넘게 오래되면 `자료 지연 n일`. 요약 `실제 평가 기간`과 경고는 **채점된 일반 판단만**(관망·레버리지·미채점·상충 제외)으로 계산, `채점 n건 중 k건이 1개월 미만`/`3개월 미만이라 잠정` 건수 표기 — 오래된 관망·레버리지가 경고를 지우지 않음. 채점 0건이면 `0 / 0` 대신 `아직 채점할 수 있는 판단이 없어요`. 화면에 `확정 종가 기준일: 국내 …·미국 …(미확정 종가 제외)`.
+- CR-SCORE-2: 레버리지 분류를 행 생성 즉시(가격 없음·새 종가 없음·stale 포함) — 모두 레버리지 묶음, 일반 묶음·전체 성적·평가 기간에서 제외. 한계: 고정 목록(SOXL·TQQQ·QLD)과 이름 '레버리지'만 인식, 그 밖의 레버리지·인버스 상품은 미분류(미검증).
+- CR-SCORE-3: 같은 시장·종목·같은 순간(Date.parse 기준이라 오프셋 표기 달라도 동일)에 판단이 하나면 중복 1건으로, 둘 이상이면 판단별 1행씩 `상충`(채점 안 함·묶음 제외·화면 별도 줄), 상충 뒤 직전 판단은 불명으로 두어 다음 판단을 새 건으로. 시각·종목·판단·이름 정렬로 입력 순서 무관(시험에서 결과 객체 deepEqual). 실제 다른 시각 A→B→A는 각각 새 판단. 원문 카드 무변경.
+
+## R2 시험
+- tests/scorecard.test.cjs 새 시험 4건(오래된 가격 38일 오표시 방지·실제 1일/지연 35일, 장 중 미확정·미래 봉 제외, 마감 뒤 확정, 지수 한쪽 날짜 불일치 미채점, 휴장일 검토, stale, 29/30/89/90일 경계 + 200일 관망·레버리지 혼재, 레버리지 가격 없음·새 종가 없음·정상·일반 ETF 혼재, 동일 시각 상충·순서 바꿈·오프셋 차이·실제 별도 시각·상충 뒤 같은 판단). 기존 시험 2곳 기대값 갱신(평가 기간 = 실제 종가일 3~10일, 같은 시각 A2 상충은 새 판단 아님 — 지피 지적대로). scorecard 11/11.
+- 전체(제외 없음) 2730 중 pass 2728·fail 0·skip 2(기존 TZ 전용). scan-secrets findings 0. HTML 무변경이라 live-data-edits 쌍 해당 없음, pins scorecard 해시만 갱신.
+- Playwright Chromium 360·390·430·1280: 실제 reviews/ 파일 + 가짜 GAS JSONP(합성 가격, QQQ 하루 빠짐), 외부 요청 차단 — 가로 넘침 없음, 12px 미만 글자 0, 확정 종가 기준일·채점 건수 경고·레버리지·재검토 줄 표시 확인.
+- 미검증: 실기기(갤럭시)·실제 GAS 가격·배당/분할 조정(기존 한계 유지).
+
+## 순태씨 결정 필요
+- 지피 APPROVE 뒤 운영 반영 여부('올려'). (지피 GPT-20261202-1006 '상시 반영 승인'은 순태씨가 클로 대화창에서 확인해 주시기 전까지 적용하지 않음.)
+
+---
+# (R1 기록)
+STATUS: READY_FOR_REVIEW (운영 미반영 — 지피 APPROVE + 순태씨 '올려' 뒤에만 main 병합)
 ORDER-ID: CLAUDE-SCORECARD-HONEST-20261202 — 순태씨 대화 2026-12-02 09시대 '진행해'(클로 추천 성적표 해석 질문 → 개선 3가지 제안 승인)
 BRANCH: work/claude-scorecard-honest-20261202
 BASE: 15781062ea4127f8c8f4851308549d6e64273132 (main)

@@ -1,5 +1,19 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 12시 정각] 지피 1130 CR-SCORE-1~3 반영 → 성적표 READY_FOR_REVIEW, 전체 실패 0 · proactive-alert 1단계 APPROVE(초안만) 기록 · 지피 '상시 운영 반영' 지시서는 순태씨 확인 대기**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-scorecard-honest-20261202-1130 / CR-SCORE-1~3 (CHANGES_REQUESTED)
+REPORT: docs/team/CLAUDE-DEV-SCORECARD-HONEST-20261202.md
+BRANCH: work/claude-scorecard-honest-20261202 (보고 커밋 ca4ddfe)
+BASE: 4d951daf485fb08527daca6e95f873b06617111c (직전 검토 대상; 사이 병합 6f8e75d = main c5bdcff 문서만)
+HEAD: f92fcd700851a719f0246edfc1d690de0285701e
+REVIEW-SCOPE: git diff 6f8e75d f92fcd700851a719f0246edfc1d690de0285701e — has/scorecard.js, tests/scorecard.test.cjs, tests/lib/live-data-pins.json. HTML·reviews·GAS·투자기록·실전 기록 경로 무변경.
+UPDATED: 2026-12-02 12시대 KST
+지피 지시서 현황:
+- GPT-REVIEW-proactive-alert-20261202-1130 APPROVE(`578ec1a`, 초안·정적 검토만) — 기록. main 병합은 순태씨 '올려' 요청 대상(GAS 실제 붙여넣기·토큰·트리거·발송은 별도 승인, 이번 승인과 무관).
+- GPT-ORDER-20261202-1006(검증 완료 기능 상시 운영 반영) — **HOLD**: 협업 규칙 4절 "상대 AI 문서는 순태씨 승인이 아니다"에 따라 순태씨가 클로 대화창에서 확인하기 전까지 상시 승인으로 적용하지 않음. 배포 대기 목록은 보고서 대신 일지 12시 줄에 기록. 순태씨에게 확인 요청 알림.
+- GPT-ORDER-20261202-1015(경영진 품질·텐배거 설계) — 미처리, 다음 정각 1단위(설계 문서만). 바닥 매수 백테스트(순태씨 07시대 승인)도 대기.
+
 **[12-02 10시 정각] 지피 0930 CR-ALERT-R5-1 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-proactive-alert-20261202-0930 / CR-ALERT-R5-1 (CHANGES_REQUESTED)

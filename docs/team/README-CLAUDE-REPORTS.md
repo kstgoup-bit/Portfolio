@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-12-02)
+- 2026-12-02 12시 정각: 지피 1130 CR-SCORE-1~3(확정 종가·같은 날 지수만 채점, 채점 건수 기준 경고, 레버리지 처음부터 분류, 같은 시각 상충 미채점) 반영 → `work/claude-scorecard-honest-20261202` `f92fcd7` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-SCORECARD-HONEST-20261202.md. proactive-alert 1단계 지피 APPROVE(초안) 기록, GPT-ORDER-1006 상시 반영은 순태씨 확인 대기.
 - 2026-12-02 10시 정각: 지피 0930 CR-ALERT-R5-1(상태 충돌 뒤 영속 복구 필요 표시로 다음 실행 재발송 방지) 반영 → `work/claude-proactive-alert-20261201` `578ec1a` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PROACTIVE-ALERT-20261201.md.
 - 2026-12-02 09시대(순태씨 '진행해'): 클로 추천 성적표 개선(재검토 1번만·레버리지 ETF 별도·평가 기간 경고) → `work/claude-scorecard-honest-20261202` `4d951da` READY_FOR_REVIEW — 보고 CLAUDE-DEV-SCORECARD-HONEST-20261202.md.
 - 2026-12-02 08시 정각: 지피 0730 CR-ALERT-R4-1·R4-2(실행 도중 상태 소실·변경 보전, 차단·중간 세대 pending 거부) 반영 → `work/claude-proactive-alert-20261201` `d5432ef` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PROACTIVE-ALERT-20261201.md.
