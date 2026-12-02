@@ -132,18 +132,25 @@
   /* 지피 CR-ALERT-DETAIL-2: 카드 이름은 한 줄의 종목명만 — 제어·서식(방향 제어·폭 없는 문자)·줄 구분 문자, 링크·도메인·@, 판단·근거처럼 보이는 문구가 있으면
    * 이름을 쓰지 않고 검증된 시장·종목코드만 표시(생략 사유 표시). 정상 이름은 24글자(코드 포인트, 서로게이트 안 쪼갬)까지. */
   var NAME_MAX = 24;
-  var NAME_BAD = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}]|:\/\/|www\.|@|https?:|[A-Za-z0-9-]\.(com|net|org|io|me|kr|co|ly|gg|app|xyz|link|site|info|biz|to|sh|cc|tv)(\b|$)|[🟢🔵🟡🟠🔴🧠🤝🧑⚖⌛⏰•…]|매수|매도|판단|근거|합의|보류|비중|투자 자문|HAS /iu;
+  var NAME_BAD = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}]|:\/\/|www\.|@|https?:|[🟢🔵🟡🟠🔴🧠🤝🧑⚖⌛⏰•…]|매수|매도|판단|근거|합의|보류|비중|투자 자문|HAS /iu;
+  /* 지피 CR-ALERT-DETAIL-R2-1: TLD 목록에 의존하지 않는 보수적 도메인 모양 — NFKC 정규화(전각 → 반각) 뒤 '글자·숫자 + 점(. 。) + 글자로 시작하는 2글자 이상'(점 뒤 띄어쓰기 없음, 최상위 도메인은 숫자로 시작하지 않음).
+   * 'Inc. Class B'처럼 점 뒤 띄어쓰기·'S.p.A'처럼 한 글자 마디·'3.5배' 같은 소수는 정상 이름으로 남는다. 'Amazon.com'처럼 도메인이 든 실제 회사명도 생략된다(보수적, 현재 reviews에는 없음). */
+  var DOMAIN_LIKE = /[\p{L}\p{N}][.\u3002]\p{L}[\p{L}\p{N}]/u;
   function nameOf(c) {
     var n = c.name;
-    if (typeof n !== 'string' || NAME_BAD.test(n)) return { bad: true };
+    if (typeof n !== 'string') return { bad: true };
+    n = n.normalize('NFKC');
+    if (NAME_BAD.test(n) || DOMAIN_LIKE.test(n)) return { bad: true };
     if (n === c.ticker) return { text: '' };
     if (n.indexOf(c.ticker + ' ') === 0) n = n.slice(c.ticker.length + 1);
     n = n.replace(/\s+/g, ' ').trim(); if (!n) return { text: '' };
     var cp = Array.from(n); return { text: cp.length > NAME_MAX ? cp.slice(0, NAME_MAX - 1).join('') + '…' : n };
   }
+  /* 지피 CR-ALERT-DETAIL-R2-1: 티커는 식별자·상태 키·판정 계약 그대로, 알림 출력에서만 도메인 모양(EVIL.COM)이면 점을 '·'로 바꾸고 안내. BRK.B 같은 한 글자 마디는 그대로. */
+  function tickerText(t) { return DOMAIN_LIKE.test(t) ? { text: t.replace(/\./g, '·'), changed: true } : { text: t }; }
   function cardLine(c, d, now) {
-    var nm = nameOf(c), id = '[' + c.market + ' ' + c.ticker + ']';
-    return '• ' + id + (nm.bad ? ' (종목명 형식 이상 — 이름 생략)' : nm.text ? ' ' + nm.text : '') + ' ' + cardLabel(c, d, now);
+    var nm = nameOf(c), tk = tickerText(c.ticker), id = '[' + c.market + ' ' + tk.text + ']';
+    return '• ' + id + (tk.changed ? ' (코드 점 표시 변경)' : '') + (nm.bad ? ' (종목명 형식 이상 — 이름 생략)' : nm.text ? ' ' + nm.text : '') + ' ' + cardLabel(c, d, now);
   }
   /* 매도·축소 → 매수 쪽(보류) → 장기보유 → 관망 순, 같은 순위는 파일 순서. 최대 10줄.
    * 지피 CR-ALERT-DETAIL-1: 끝을 자르지 않는다 — budget(머리·꼬리 뒤 남은 길이) 안에 '완전한 행'만 넣고, 생략 줄 자리를 먼저 확보. 생략 수 = 전체 - 포함 수. */
