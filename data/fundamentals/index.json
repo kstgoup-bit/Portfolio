@@ -1,7 +1,7 @@
 {
  "version": 2,
- "updatedAt": "2026-12-01T10:00:07.166Z",
- "attemptedAt": "2026-12-01T10:00:07.166Z",
+ "updatedAt": "2026-12-02T16:51:56.325Z",
+ "attemptedAt": "2026-12-02T16:51:56.325Z",
  "status": "partial",
  "halted": null,
  "reviewNeeded": 2,
@@ -9,30 +9,30 @@
  "items": {
   "WDC": {
    "ok": true,
-   "fetchedAt": "2026-12-01T10:00:07.166Z",
+   "fetchedAt": "2026-12-02T16:51:56.325Z",
    "asOf": "2026-07-03",
    "lastSuccess": {
-    "fetchedAt": "2026-12-01T10:00:07.166Z",
+    "fetchedAt": "2026-12-02T16:51:56.325Z",
     "asOf": "2026-07-03",
     "identity": "confirmed"
    }
   },
   "GLW": {
    "ok": true,
-   "fetchedAt": "2026-12-01T10:00:07.166Z",
+   "fetchedAt": "2026-12-02T16:51:56.325Z",
    "asOf": "2025-12-31",
    "lastSuccess": {
-    "fetchedAt": "2026-12-01T10:00:07.166Z",
+    "fetchedAt": "2026-12-02T16:51:56.325Z",
     "asOf": "2025-12-31",
     "identity": "confirmed"
    }
   },
   "ALAB": {
    "ok": true,
-   "fetchedAt": "2026-12-01T10:00:07.166Z",
+   "fetchedAt": "2026-12-02T16:51:56.325Z",
    "asOf": "2025-12-31",
    "lastSuccess": {
-    "fetchedAt": "2026-12-01T10:00:07.166Z",
+    "fetchedAt": "2026-12-02T16:51:56.325Z",
     "asOf": "2025-12-31",
     "identity": "confirmed"
    }
@@ -41,46 +41,46 @@
    "ok": false,
    "reason": "sec-no-annual-data",
    "reviewNeeded": true,
-   "checkedAt": "2026-12-01T10:00:07.166Z",
+   "checkedAt": "2026-12-02T16:51:56.325Z",
    "lastSuccess": null,
    "lastSuccessRejected": "existing-no-annual-data"
   },
   "CRWV": {
    "ok": true,
-   "fetchedAt": "2026-12-01T10:00:07.166Z",
+   "fetchedAt": "2026-12-02T16:51:56.325Z",
    "asOf": "2025-12-31",
    "lastSuccess": {
-    "fetchedAt": "2026-12-01T10:00:07.166Z",
+    "fetchedAt": "2026-12-02T16:51:56.325Z",
     "asOf": "2025-12-31",
     "identity": "confirmed"
    }
   },
   "RKLB": {
    "ok": true,
-   "fetchedAt": "2026-12-01T10:00:07.166Z",
+   "fetchedAt": "2026-12-02T16:51:56.325Z",
    "asOf": "2025-12-31",
    "lastSuccess": {
-    "fetchedAt": "2026-12-01T10:00:07.166Z",
+    "fetchedAt": "2026-12-02T16:51:56.325Z",
     "asOf": "2025-12-31",
     "identity": "confirmed"
    }
   },
   "ALNY": {
    "ok": true,
-   "fetchedAt": "2026-12-01T10:00:07.166Z",
+   "fetchedAt": "2026-12-02T16:51:56.325Z",
    "asOf": "2025-12-31",
    "lastSuccess": {
-    "fetchedAt": "2026-12-01T10:00:07.166Z",
+    "fetchedAt": "2026-12-02T16:51:56.325Z",
     "asOf": "2025-12-31",
     "identity": "confirmed"
    }
   },
   "SNDK": {
    "ok": true,
-   "fetchedAt": "2026-12-01T10:00:07.166Z",
+   "fetchedAt": "2026-12-02T16:51:56.325Z",
    "asOf": "2026-07-03",
    "lastSuccess": {
-    "fetchedAt": "2026-12-01T10:00:07.166Z",
+    "fetchedAt": "2026-12-02T16:51:56.325Z",
     "asOf": "2026-07-03",
     "identity": "confirmed"
    }
@@ -89,16 +89,16 @@
    "ok": false,
    "reason": "sec-no-annual-data",
    "reviewNeeded": true,
-   "checkedAt": "2026-12-01T10:00:07.166Z",
+   "checkedAt": "2026-12-02T16:51:56.325Z",
    "lastSuccess": null,
    "lastSuccessRejected": "existing-no-annual-data"
   },
   "INTC": {
    "ok": true,
-   "fetchedAt": "2026-12-01T10:00:07.166Z",
+   "fetchedAt": "2026-12-02T16:51:56.325Z",
    "asOf": "2025-12-27",
    "lastSuccess": {
-    "fetchedAt": "2026-12-01T10:00:07.166Z",
+    "fetchedAt": "2026-12-02T16:51:56.325Z",
     "asOf": "2025-12-27",
     "identity": "confirmed"
    }
