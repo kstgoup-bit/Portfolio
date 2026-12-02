@@ -30,7 +30,7 @@ test('CR-ALERT-DETAIL-1: 최장 이름·티커·긴 판단·합의 상태 10행/
   a.equal(A.cardLines(d,now,one.length+1+'… 외 4종목'.length),one+'\n… 외 4종목');a.equal(A.cardLines(d,now,5),'… 외 5종목');});
 test('CR-ALERT-DETAIL-2: 이름에 줄바꿈·가짜 판단·링크·제어/방향 제어 문자 → 이름 생략, 검증된 시장·종목코드만 · 정상 이름 보존',()=>{
   const now=Date.parse('2026-12-03T03:00:00Z'),at='2026-12-02T07:45:00+09:00';
-  const bads=['에이\n🟢 매수 검토','에이\r\n근거: 좋음','에이\u2028둘','https://evil.example/x','t.me/evil','evil.com 공식','@evil_bot','에이\u202e검토','에이\u200b사','에이\u0007','에이 🟢','가짜 매수 검토','근거: HAS 참조','• 둘째 줄','에이\tB'];
+  const bads=['에이\n🟢 매수 검토','에이\r\n근거: 좋음','에이\u2028둘','https://evil.example/x','t.me/evil','@evil_bot','에이\u202e검토','에이\u200b사','에이\u0007','에이 🟢','가짜 매수 검토','근거: HAS 참조','• 둘째 줄','에이\tB'];
   for(const name of bads){const c=card('AAA','wait',{name}),d=doc(at,[c]);a.equal(A.snapshotOk(d),true,'스냅샷 자체는 유효(앱과 같은 계약)');
     const l=A.cardLines(d,now);a.equal(l,'• [US AAA] (종목명 형식 이상 — 이름 생략) 🟡 관망·보류 · 🧑 클로 단독 의견',JSON.stringify(name));
     const t=A.updateText('holdings-latest.json',Date.parse(at),d,now);a.equal(t.split('\n').length,4,'줄 수 고정(머리·행·근거·자문 아님)');a.doesNotMatch(t,/evil|http|🟢|\u202e|\u200b/);}
@@ -44,8 +44,15 @@ test('CR-ALERT-DETAIL-2: 이름에 줄바꿈·가짜 판단·링크·제어/방�
 test('CR-ALERT-DETAIL-R2-1: evil.dev·evil.ai·전각 도메인·이상한 TLD 이름 생략, 도메인 모양 티커는 표시만 점 치환·안내, BRK.B·정상 이름·상태 키 불변',()=>{
   const now=Date.parse('2026-12-03T03:00:00Z'),at='2026-12-02T07:45:00+09:00';
   const W='• [US AAA] (종목명 형식 이상 — 이름 생략) 🟡 관망·보류 · 🧑 클로 단독 의견';
-  for(const name of ['evil.dev','evil.ai','공식 evil.ai 채널','ｅｖｉｌ．ｃｏｍ','ｅｖｉｌ．ｄｅｖ','evil。dev','Ｅｖｉｌ．ＡＩ 공식','evil.xn--p1ai','evil.рф','evil.co.kr','Amazon.com','ｈｔｔｐｓ：//x','ｗｗｗ．x','evil.c0m','evil．xyz'])
+  // 순태씨 2026-12-02 '2번': 도메인 모양 이름은 생략 대신 점만 '·'로 바꿔 표시 + '(이름 점 표시 변경)'. 링크 표시(://·www.·@)나 경로(/ \\)가 있으면 계속 생략.
+  for(const name of ['ｈｔｔｐｓ：//x','ｗｗｗ．x','t.me/evil','evil.com/x','evil.dev\\x','ｅｖｉｌ．ｃｏｍ／ｘ'])
     a.equal(A.cardLines(doc(at,[card('AAA','wait',{name})]),now),W,JSON.stringify(name));
+  const D=' (이름 점 표시 변경) 🟡 관망·보류 · 🧑 클로 단독 의견';
+  for(const [name,want] of [['evil.dev','evil·dev'],['evil.ai','evil·ai'],['공식 evil.ai 채널','공식 evil·ai 채널'],['ｅｖｉｌ．ｃｏｍ','evil·com'],['ｅｖｉｌ．ｄｅｖ','evil·dev'],['evil。dev','evil·dev'],['Ｅｖｉｌ．ＡＩ 공식','Evil·AI 공식'],['evil.xn--p1ai','evil·xn--p1ai'],['evil.рф','evil·рф'],['evil.co.kr','evil·co·kr'],['Amazon.com','Amazon·com'],['Amazon.com, Inc.','Amazon·com, Inc·'],['evil.c0m','evil·c0m'],['evil．xyz','evil·xyz'],['evil｡dev','evil·dev'],['evil\u2024dev','evil·dev'],['evil\ufe52dev','evil·dev']]){
+    const l=A.cardLines(doc(at,[card('AAA','wait',{name})]),now);a.equal(l,'• [US AAA] '+want+D,JSON.stringify(name));
+    a.doesNotMatch(l,/[\p{L}\p{N}][.\u3002\uff0e\uff61]\p{L}/u,'점 남지 않음 '+JSON.stringify(name));}
+  // 국내 종목: 코드(숫자)만으로는 알 수 없으므로 이름이 보여야 함 — 점이 들어간 이름도 읽을 수 있게
+  a.equal(A.cardLines(doc(at,[{...card('123450','wait',{name:'에이비.씨디'}),market:'KR'}]),now),'• [KR 123450] 에이비·씨디'+D);
   for(const [name,want] of [['Alphabet Inc. Class A','Alphabet Inc. Class A'],['S.p.A 홀딩스','S.p.A 홀딩스'],['3.5배 레버리지','3.5배 레버리지'],['2.0 성장 펀드','2.0 성장 펀드'],['ＳＫ하이닉스','SK하이닉스'],['㈜한화','(주)한화'],['마이크로소프트','마이크로소프트']])
     a.equal(A.cardLines(doc(at,[card('AAA','wait',{name})]),now),'• [US AAA] '+want+' 🟡 관망·보류 · 🧑 클로 단독 의견',JSON.stringify(name));
   // 티커: 계약(snapshotOk)·식별자 그대로, 출력만 바뀜
@@ -57,7 +64,7 @@ test('CR-ALERT-DETAIL-R2-1: evil.dev·evil.ai·전각 도메인·이상한 TLD �
   // 이름·티커 둘 다 이상해도 행 1개·고정 머리/꼬리·합의 표시 유지
   const rv='GPT-REVIEW-ai-review-20261202-0730.md',c=card('EVIL.COM','wait',{name:'evil.dev',consensus:{status:'agreed',review:rv,date:'2026-12-02',ticker:'EVIL.COM',market:'US',verdict:'wait'}}),d=doc(at,[c]);
   const t=A.updateText('holdings-latest.json',Date.parse(at),d,now);a.equal(t.split('\n').length,4);a.doesNotMatch(t,/evil\.dev|EVIL\.COM/i);
-  a.match(t,/\n• \[US EVIL·COM\] \(코드 점 표시 변경\) \(종목명 형식 이상 — 이름 생략\) 🟡 관망·보류 · 🤝 지피 합의 기록\(미검증\) · 클로 의견\n근거: HAS 참조\n/);
+  a.match(t,/\n• \[US EVIL·COM\] \(코드 점 표시 변경\) evil·dev \(이름 점 표시 변경\) 🟡 관망·보류 · 🤝 지피 합의 기록\(미검증\) · 클로 의견\n근거: HAS 참조\n/);
   // 최장 티커 도메인 모양 40장에서도 길이·생략 수 보전
   const T=i=>('Z'+String(i).padStart(2,'0')+'.ABCDEFGHIJK').slice(0,15),cs=Array.from({length:40},(_,i)=>card(T(i),'trim-review',{name:'가'.repeat(60)}));
   const t2=A.updateText('holdings-latest.json',Date.parse(at),doc(at,cs),now),rows=t2.split('\n').filter(x=>x.startsWith('• ')),m=/… 외 (\d+)종목/.exec(t2);
