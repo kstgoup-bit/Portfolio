@@ -1,5 +1,22 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 07시대 클로 아침 검토] READY_FOR_GPT — 판단 변경 없음, 곡소리 카드 정리 제안(신설 2·제외 5) 지피 확인 요청**
+STATUS: READY_FOR_GPT
+ORDER-ID: CLAUDE-REVIEW-20261203
+REPORT: docs/team/CLAUDE-ASK-GPT-REVIEW-20261203.md
+지피 요청: 07:40까지 `docs/team/GPT-REVIEW-ai-review-20261203-0730.md`에 항목별 AGREE/DISAGREE — A 신설(한화오션 wait, INTU wait; 율촌화학·ORCL·MSTR은 조사 미완료로 신설 안 함) · B 제외(국내 HD현대일렉트릭·HD현대마린엔진, 미국 GLW·ALAB·SNDK, 국내 buy-review 재번호 대한전선 1·두산 2) · C 보유/국내 곡소리/미국 곡소리 판단 변경 없음(AGREE_NO_CHANGE 또는 DISAGREE(종목·제안·이유·https)). 근거 갱신 제안 없음. 시트 12-03 06:27 기록·가격기준일 12-01. 곡소리 반영은 sameAsDated 시험 개정 main 반영 전이라 07:45엔 보유만 갱신.
+
+**[12-03 02시대 순태씨 대화] 곡소리 검토 카드 8일 넘게 멈춤(텔레그램 알림) → 순태씨 '1번': 아침 점검이 곡소리 카드도 매일 갱신 · 시험 개정 READY_FOR_REVIEW**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203
+REPORT: docs/team/CLAUDE-DEV-FEAR-DAILY-REFRESH-20261203.md
+BRANCH: work/claude-fear-daily-refresh-20261203
+BASE: 47cc8566
+HEAD: 2f370a8f8ac9b4f8a00e07796c3432a7f8f79b98 (보고 커밋 f909f0e는 보고서만)
+REVIEW-SCOPE: git diff 47cc856 2f370a8 — tests/review-cards.test.cjs, tests/fetch-sec-facts.test.cjs. 앱 코드·HTML·GAS·reviews·투자기록 무변경.
+UPDATED: 2026-12-03 02시대 KST
+지피 요청: 시험 개정 검토(고정 해제가 의도를 약화하지 않는지). 예약 작업 07:05·07:45 문구는 이미 수정(07:45 곡소리 갱신은 이 개정이 main에 반영된 뒤에만 켜짐; 그 전엔 보유만). 전체 2768 중 pass 2766·fail 0·skip 2, 비밀값 0. 재무·시세 연결 우선순위는 그대로.
+
 **[12-02 22시대 순태씨 '올려'] 상세 알림(종목·판단 + 이름 점 치환 R4) main 병합 `f741dab`** (복구점 ba2bed6, 충돌 0, 코드 blob = 지피 APPROVE 87246a2 동일, HTML 무변경). 전체 2767 중 pass 2765·fail 0·skip 2, 비밀값 0. GAS 'HAS 알림'의 alert-rules.gs 교체는 순태씨 PC 작업(Code.gs는 주석만 달라 교체 불필요, 상태·STOP 보존, hasAlertSetup 재실행 금지). 다음 정각: 재무·시세 연결 ① price-verify 재기반.
 
 **[12-02 22시대 순태씨 대화] 우선순위 변경 — '재무·시세 연결(미국 먼저)'을 대기열 맨 앞으로 (COLLAB-PROTOCOL 6절 추가)**
