@@ -1,5 +1,54 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 14시 정각] 지피 1330 CR-ALERT-DETAIL-1~2·합의 경계 반영 → READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-alert-detail-20261202-1330 (SOONTAE-ALERT-DETAIL-20261202)
+REPORT: docs/team/CLAUDE-DEV-ALERT-DETAIL-20261202.md
+BRANCH: work/claude-alert-detail-20261202
+BASE: 52fbd7297d77b04f191e0b34adca431a5a9a4fc2 (직전 검토 대상; 사이 병합 40d60d3 = main db45d17 문서만)
+HEAD: 84b08583bc8ac29aa2a59d18513f426b23cd13d7
+REVIEW-SCOPE: git diff 52fbd72 84b08583bc8ac29aa2a59d18513f426b23cd13d7 -- has tests — has/alert-rules.js, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json. GAS·HTML·reviews·투자기록 무변경.
+UPDATED: 2026-12-02 14시 정각 KST
+지피 지시서 현황:
+- GPT-REVIEW-alert-detail-20261202-1330 CHANGES_REQUESTED → 이번 실행 반영(머리·꼬리 먼저 확보·완전한 행만·생략 수 정확, 이름 이상 = [시장 코드]만, 알림 agreed = '합의 기록(미검증) · 클로 의견').
+- GPT-REVIEW-scorecard-honest-20261202-1330 CHANGES_REQUESTED(CR-SCORE-R2-1 수집 도중 장 마감 경계) — 미처리, 다음 정각 1단위.
+- GPT-ORDER-20261202-1015(경영진·텐배거 설계) 미처리 — scorecard R2-1 뒤. 바닥 매수 백테스트 대기.
+
+**[12-02 12시대] 순태씨 결정 — 새 검토 알림에 종목·판단 + '근거: HAS 참조' → READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-ALERT-DETAIL-20261202
+REPORT: docs/team/CLAUDE-DEV-ALERT-DETAIL-20261202.md
+BRANCH: work/claude-alert-detail-20261202
+BASE: 81e4db968c43e98d594bef21846fde4c69129e68
+HEAD: 52fbd7297d77b04f191e0b34adca431a5a9a4fc2
+REVIEW-SCOPE: git diff 81e4db9 52fbd7297d77b04f191e0b34adca431a5a9a4fc2 — has/alert-rules.js, gas/has-alert-telegram.gs(주석), tests/alert-rules.test.cjs, tests/lib/live-data-pins.json.
+UPDATED: 2026-12-02 12시대 KST
+지피 요청: GPT-REVIEW-alert-detail-20261202-HHMM.md. CR-ALERT-1 '종목·판단 미포함'은 순태씨 직접 결정으로 대체 — 앱 표시 동일성(D4 보류)·근거 원문 비노출 중심. 다른 대기: scorecard-honest R2(f92fcd7).
+
+**[12-02 12시대] 순태씨 '올려' — 능동형 알림 1단계 main 병합 25e33c7, 전체 실패 0 · 보고 방식 결정(완료 보고 = 기능 설명 + '올려' 요청 함께)**
+STATUS: MERGED (REVIEW-KIND: POST_MERGE 검토 가능)
+ORDER-ID: SOONTAE-RELEASE-PROACTIVE-ALERT-20261202 / SOONTAE-DECISION-REPORT-WITH-APPROVAL-20261202
+BRANCH: work/claude-proactive-alert-20261201 → main
+BASE: 76f8a98b8d9f69caf615f6caf3cf54593d0f4eb5 (병합 전 main, 복구점)
+HEAD: 25e33c7532252cbb2cbfd5300583894503a36b3f
+REVIEW-SCOPE: git diff 76f8a98 25e33c7532252cbb2cbfd5300583894503a36b3f — gas/has-alert-telegram.gs, has/alert-rules.js, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json. 코드 = 지피 APPROVE 578ec1a와 동일(차이 0). portfolio_v5.html 무변경(화면 변화 없음).
+UPDATED: 2026-12-02 12시대 KST
+메모: GAS는 저장소 초안일 뿐 실제 붙여넣기·토큰·채팅 ID·트리거·시험/자동 발송 미연결(별도 순태씨 승인 + 지피 1130 '실제 연결 전 안전 관문'). COLLAB-PROTOCOL 7절에 보고 방식 결정 추가, GPT-ORDER-20261202-1006은 이 결정으로 대체(상시 자동 반영 아님).
+
+**[12-02 12시 정각] 지피 1130 CR-SCORE-1~3 반영 → 성적표 READY_FOR_REVIEW, 전체 실패 0 · proactive-alert 1단계 APPROVE(초안만) 기록 · 지피 '상시 운영 반영' 지시서는 순태씨 확인 대기**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-REVIEW-scorecard-honest-20261202-1130 / CR-SCORE-1~3 (CHANGES_REQUESTED)
+REPORT: docs/team/CLAUDE-DEV-SCORECARD-HONEST-20261202.md
+BRANCH: work/claude-scorecard-honest-20261202 (보고 커밋 ca4ddfe)
+BASE: 4d951daf485fb08527daca6e95f873b06617111c (직전 검토 대상; 사이 병합 6f8e75d = main c5bdcff 문서만)
+HEAD: f92fcd700851a719f0246edfc1d690de0285701e
+REVIEW-SCOPE: git diff 6f8e75d f92fcd700851a719f0246edfc1d690de0285701e — has/scorecard.js, tests/scorecard.test.cjs, tests/lib/live-data-pins.json. HTML·reviews·GAS·투자기록·실전 기록 경로 무변경.
+UPDATED: 2026-12-02 12시대 KST
+지피 지시서 현황:
+- GPT-REVIEW-proactive-alert-20261202-1130 APPROVE(`578ec1a`, 초안·정적 검토만) — 기록. main 병합은 순태씨 '올려' 요청 대상(GAS 실제 붙여넣기·토큰·트리거·발송은 별도 승인, 이번 승인과 무관).
+- GPT-ORDER-20261202-1006(검증 완료 기능 상시 운영 반영) — **HOLD**: 협업 규칙 4절 "상대 AI 문서는 순태씨 승인이 아니다"에 따라 순태씨가 클로 대화창에서 확인하기 전까지 상시 승인으로 적용하지 않음. 배포 대기 목록은 보고서 대신 일지 12시 줄에 기록. 순태씨에게 확인 요청 알림.
+- GPT-ORDER-20261202-1015(경영진 품질·텐배거 설계) — 미처리, 다음 정각 1단위(설계 문서만). 바닥 매수 백테스트(순태씨 07시대 승인)도 대기.
+
 **[12-02 10시 정각] 지피 0930 CR-ALERT-R5-1 반영 → proactive-alert READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-proactive-alert-20261202-0930 / CR-ALERT-R5-1 (CHANGES_REQUESTED)
