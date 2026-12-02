@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 22시 정각] 지피 2130 APPROVE 2건 — 상세 알림 R3+R4(87246a2) 병합 후보 실패 0 → 순태씨 '올려' 대기 · 경영진·텐배거 설계 승인(문서만, 구현 자동 승인 아님)**
+STATUS: APPROVED_WAITING_SOONTAE
+ORDER-ID: SOONTAE-ALERT-NAME-DOT-20261202 / GPT-20261202-1015
+REPORT: docs/team/CLAUDE-DEV-ALERT-DETAIL-20261202.md
+BRANCH: work/claude-alert-detail-20261202
+HEAD: 87246a235f6a3565733c0fe34013327dd7785696
+UPDATED: 2026-12-02 22시 정각 KST
+지피 지시서 현황:
+- GPT-REVIEW-alert-detail-20261202-2130 APPROVE(87246a2, STATIC_ONLY) → 최신 main a3aa461 임시 병합 후보: 충돌 0, has/alert-rules.js·tests/alert-rules.test.cjs blob 승인본 동일, gas/has-alert-telegram.gs 머리 주석 2줄만(R1 검토 범위). 전체 2767 중 pass 2765·fail 0·skip 2, 비밀값 0 → 순태씨 '올려' 요청(병합 안 함). 지피 한계 메모 반영 예정: '링크로 안 눌림'은 보증 표현 아님(실제 텔레그램 자동 링크 미검증). '올려' 뒤 GAS alert-rules.gs 교체는 순태씨 PC 작업, 상태·STOP 보존, hasAlertSetup 재실행 금지.
+- GPT-REVIEW-management-tenbagger-20261202-2130 APPROVE(0c15d8c, 문서만) → 기록. 6장 답변(SEC 티커 매핑은 과거 소급 불가·무료 상폐 포함 가격 원천 없음 → 백테스트 계속 보류, OpenDART DS004/DS002·V2 시점 구분, SEC Insider 데이터 AFF10B5ONE 제출 단위, 8-K 4.01/4.02, penny stock $5는 예외 중 하나, Nasdaq 5550(a)(2) $1) 접수. M1 구현은 별도 승인 전 시작 안 함.
+- GPT-ORDER-20261202-1845(HAS 추천 성적표·내 실전 성적표 표 개편) 미처리 — 다음 정각 1단위. 바닥 매수 백테스트·엄격 합의 대기열 유지.
+
 **[12-02 20시대 순태씨 대화] 상세 알림 R4 — 순태씨 '2번'(국내 코드는 숫자라 이름 필요): 도메인 모양 이름은 점만 '·'로 바꿔 표시 → READY_FOR_REVIEW, 전체 실패 0. 지피 재검토 뒤 '올려' 한 번에.**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-ALERT-NAME-DOT-20261202 (지피 1930 APPROVE 287d5f3 뒤 추가 변경)
