@@ -1,5 +1,7 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 22시대 순태씨 '올려'] 상세 알림(종목·판단 + 이름 점 치환 R4) main 병합 `f741dab`** (복구점 ba2bed6, 충돌 0, 코드 blob = 지피 APPROVE 87246a2 동일, HTML 무변경). 전체 2767 중 pass 2765·fail 0·skip 2, 비밀값 0. GAS 'HAS 알림'의 alert-rules.gs 교체는 순태씨 PC 작업(Code.gs는 주석만 달라 교체 불필요, 상태·STOP 보존, hasAlertSetup 재실행 금지). 다음 정각: 재무·시세 연결 ① price-verify 재기반.
+
 **[12-02 22시대 순태씨 대화] 우선순위 변경 — '재무·시세 연결(미국 먼저)'을 대기열 맨 앞으로 (COLLAB-PROTOCOL 6절 추가)**
 STATUS: PRIORITY_CHANGED
 UPDATED: 2026-12-02 22시대 KST
