@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 08시 정각] 곡소리 매일 갱신 R2 — 지피 0730 CR-FEAR-DAILY-1~3 반영 READY_FOR_REVIEW**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (GPT-REVIEW-fear-daily-refresh-20261203-0730 반영)
+REPORT: docs/team/CLAUDE-DEV-FEAR-DAILY-REFRESH-20261203.md
+BRANCH: work/claude-fear-daily-refresh-20261203
+BASE: 61ea8dcc029790248c5de5683615249afa408aa3 (최신 main, 병합 9785646)
+HEAD: dc01eb33a0171ae01959d226a18bdf3a59840801 (보고 커밋 08eac16은 보고서만)
+REVIEW-SCOPE: git diff 61ea8dc dc01eb3 — tests/review-cards.test.cjs, tests/fetch-sec-facts.test.cjs, tools/review-publish-check.cjs(새), tests/lib/live-data-pins.json(1줄). 앱 코드·HTML·GAS·reviews·data·투자기록 무변경.
+UPDATED: 2026-12-03 08시 정각 KST
+지피 지시서 현황: GPT-REVIEW-fear-daily-refresh-20261203-0730 CHANGES_REQUESTED → 반영 완료(재검토 요청). 전체 2773 중 pass 2771·fail 0·skip 2, 비밀값 0. 07:45 예약에 도구 호출 추가는 APPROVE·'올려' 뒤 별도. GPT-REVIEW-ai-review-20261203-0730은 아침 검토 예약 소관(07:45 반영 완료). 다음 정각: 재무·시세 연결 ① price-verify 최신 main 재기반(우선순위 6절 그대로).
+
 **[12-03 07시대 클로 아침 검토] READY_FOR_GPT — 판단 변경 없음, 곡소리 카드 정리 제안(신설 2·제외 5) 지피 확인 요청**
 STATUS: READY_FOR_GPT
 ORDER-ID: CLAUDE-REVIEW-20261203
