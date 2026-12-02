@@ -76,9 +76,11 @@ test('CR-SCORE-1: 오래된 가격은 실제 기간·지연 표시, 미확정·�
   // 장 중(KR 10:00)에는 오늘 봉(미확정)·미래 봉 제외 → 어제 종가가 끝
   r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':bars([['2026-11-24',100],['2026-12-01',120],['2026-12-02',90],['2026-12-03',80]]),'KR:069500':bars([['2026-11-24',100],['2026-12-01',110],['2026-12-02',100],['2026-12-03',100]])},Date.parse('2026-12-02T10:00:00+09:00'));
   x=r.rows[0];a.equal(x.lastDate,'2026-12-01');a.equal(x.last,120);a.ok(Math.abs(x.excess-10)<1e-9);
-  // 장 마감 뒤(15:40)에는 오늘 종가 확정
-  r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':bars([['2026-11-24',100],['2026-12-02',90]]),'KR:069500':bars([['2026-11-24',100],['2026-12-02',100]])},Date.parse('2026-12-02T15:40:00+09:00'));
+  // 장 마감 1시간 뒤(16:40, CR-SCORE-R2-1 확정 여유)에는 오늘 종가 확정 · 15:40은 아직 제외
+  r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':bars([['2026-11-24',100],['2026-12-02',90]]),'KR:069500':bars([['2026-11-24',100],['2026-12-02',100]])},Date.parse('2026-12-02T16:40:00+09:00'));
   a.equal(r.rows[0].lastDate,'2026-12-02');a.equal(r.rows[0].hit,false);
+  r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':bars([['2026-11-24',100],['2026-12-01',110],['2026-12-02',90]]),'KR:069500':bars([['2026-11-24',100],['2026-12-01',100],['2026-12-02',100]])},Date.parse('2026-12-02T15:40:00+09:00'));
+  a.equal(r.rows[0].lastDate,'2026-12-01');
   // 지수 한쪽 날짜 불일치 → 수익률은 보이되 미채점(맞힘·평균 제외)
   r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':bars([['2026-11-24',100],['2026-12-01',120]]),'KR:069500':bars([['2026-11-24',100],['2026-11-28',110]])},Date.parse('2026-12-02T10:00:00+09:00'));
   x=r.rows[0];a.equal(x.status,'ok');a.equal(x.hit,undefined);a.equal(x.excess,undefined);a.match(x.unscored,/2026-12-01/);a.equal(r.groups['buy-review'].scored,0);a.equal(r.groups['buy-review'].nEx,0);a.equal(r.period,null);
@@ -121,4 +123,38 @@ test('CR-SCORE-3: 같은 순간 상충(오프셋 달라도)은 미채점·별도
   a.equal(r3.rows.length,3);a.equal(r3.conflict,0);a.equal(r3.dup,0);
   // 상충 뒤 같은 판단은 새 건(직전 판단 불명)
   const r4=S.dedupe([E('A','wait','2026-11-24T23:00:00+09:00'),E('A','hold-long','2026-11-24T23:00:00+09:00'),E('A','wait','2026-11-25T23:00:00+09:00')]);a.equal(r4.entries.length,1);a.equal(r4.conflicts.length,2);
+});
+test('CR-SCORE-R2-1: 수집 시작 시각 기준 컷오프(마감 전 시작·뒤 종료), 같은 날 상충 가격 미채점·같은 값 중복은 하나, 지수 상충은 미채점, 지난 거래일 정상',()=>{
+  const at='2026-11-24T22:30:00+09:00';
+  // KR: 15:29 시작(첫 묶음 = 미확정 오늘 봉 90), 15:40 종료 → 시작 시각 기준이라 오늘 봉 제외, 어제(12-01) 종가가 끝
+  const kr={'KR:001440':bars([['2026-11-24',100],['2026-12-01',120],['2026-12-02',90]]),'KR:069500':bars([['2026-11-24',100],['2026-12-01',110],['2026-12-02',100]])};
+  let r=S.score([E('001440','buy-review',at,'KR')],kr,Date.parse('2026-12-02T15:29:00+09:00'));
+  a.equal(r.rows[0].lastDate,'2026-12-01');a.equal(r.asOf.KR,'2026-12-01');a.equal(r.rows[0].hit,true);
+  // US: 뉴욕 15:50(KST 05:50, 12-02 겨울) 시작 → 12-01 봉 제외
+  const us={'US:MSFT':bars([['2026-11-23',100],['2026-11-28',105],['2026-12-01',90]]),'US:QQQ':bars([['2026-11-23',100],['2026-11-28',100],['2026-12-01',100]])};
+  r=S.score([E('MSFT','hold-long',at,'US')],us,Date.parse('2026-12-02T05:50:00+09:00'));
+  a.equal(r.asOf.US,'2026-11-30');a.equal(r.rows[0].lastDate,'2026-11-28');a.equal(r.rows[0].hit,true);
+  // 뉴욕 17:10(KST 07:10) 시작이면 12-01 확정
+  r=S.score([E('MSFT','hold-long',at,'US')],us,Date.parse('2026-12-02T07:10:00+09:00'));a.equal(r.rows[0].lastDate,'2026-12-01');a.equal(r.rows[0].hit,false);
+  // 같은 날 다른 가격(캐시 미확정 혼재) → 어느 쪽도 고르지 않고 미채점, 입력 순서 무관
+  for(const order of [[['2026-12-01',120],['2026-12-01',121]],[['2026-12-01',121],['2026-12-01',120]]]){
+    const b=S.cleanBars({bars:bars([['2026-11-24',100],...order])});a.equal(b.length,2);a.equal(b[1].x,true);a.equal(b[1].c,null);
+    r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':b,'KR:069500':kr['KR:069500']},Date.parse('2026-12-02T10:00:00+09:00'));
+    a.equal(r.rows[0].status,'price-conflict');a.match(r.rows[0].reason,/2026-12-01/);a.equal(r.rows[0].hit,undefined);a.equal(r.groups['buy-review'].scored,0);a.equal(r.period,null);
+  }
+  // 검토일 기준 봉 상충도 미채점
+  let b=S.cleanBars({bars:bars([['2026-11-24',100],['2026-11-24',99],['2026-12-01',120]])});
+  r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':b,'KR:069500':kr['KR:069500']},Date.parse('2026-12-02T10:00:00+09:00'));a.equal(r.rows[0].status,'price-conflict');a.match(r.rows[0].reason,/2026-11-24/);
+  // 같은 값 중복은 하나로(정상 채점)
+  b=S.cleanBars({bars:bars([['2026-12-01',120],['2026-11-24',100],['2026-12-01',120]])});a.deepEqual(b,[{d:'2026-11-24',c:100},{d:'2026-12-01',c:120}]);
+  r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':b,'KR:069500':kr['KR:069500']},Date.parse('2026-12-02T10:00:00+09:00'));a.equal(r.rows[0].status,'ok');a.equal(r.rows[0].hit,true);
+  // 지수 같은 날 상충 → 수익률은 보이되 미채점
+  const bb=S.cleanBars({bars:bars([['2026-11-24',100],['2026-12-01',110],['2026-12-01',111]])});
+  r=S.score([E('001440','buy-review',at,'KR')],{'KR:001440':kr['KR:001440'],'KR:069500':bb},Date.parse('2026-12-02T10:00:00+09:00'));
+  a.equal(r.rows[0].status,'ok');a.equal(r.rows[0].hit,undefined);a.equal(r.rows[0].excess,undefined);a.match(r.rows[0].unscored,/지수 가격이 서로 달라/);a.equal(r.groups['buy-review'].nEx,0);
+  // 실전 검증: 지수 상충이면 초과수익 없음(NaN이 평균에 섞이지 않음)
+  const tr=S.trialScore([{id:'trial-a',market:'KR',ticker:'001440',date:'2026-11-24',qty:1,price:100}],{'KR:001440':kr['KR:001440'],'KR:069500':bb},[]);
+  a.equal(tr.rows[0].excess,undefined);a.ok(Number.isNaN(tr.avgExcess));
+  // run(): 수집 전에 잡은 시작 시각(t0)으로 채점(끝난 시각 Date.now() 아님)
+  const src=fs.readFileSync(path.join(__dirname,'../has/scorecard.js'),'utf8');a.match(src,/var t0 = Date\.now\(\);[^\n]*\n\s*loadEntries\(\)/);a.match(src,/score\(entries, series, t0\)/);a.doesNotMatch(src,/score\(entries, series, Date\.now\(\)\)/);
 });

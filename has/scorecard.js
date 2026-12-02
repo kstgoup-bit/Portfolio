@@ -13,18 +13,24 @@
   var SIDE = { 'buy-review': 1, 'add-review': 1, 'hold-long': 1, 'trim-review': -1, 'sell-review': -1 };
   function kstDate(ms) { return new Date(ms + 9 * 3600000).toISOString().slice(0, 10); }
   // 기준 종가일: 검토 시각에 이미 확정된 마지막 종가(KR 15:30 KST, US 16:00 뉴욕(한국 다음 날 06:00, 서머타임 05:00)). 검토 뒤에 나온 종가를 기준으로 쓰지 않는다.
-  function baseDate(market, ms) {
+  // settleMin(CR-SCORE-R2-1): 성적 끝 날짜는 마감 뒤 SETTLE_MIN분이 지나야 그날 종가를 확정으로 본다(공급자 확정·캐시 시각 미검증 대비).
+  var SETTLE_MIN = 60;
+  function baseDate(market, ms, settleMin) {
     var p = new Intl.DateTimeFormat('en-CA', { timeZone: market === 'US' ? 'America/New_York' : 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)), v = {};
     p.forEach(function (x) { v[x.type] = x.value; });
-    var d = v.year + '-' + v.month + '-' + v.day, hm = Number(v.hour) * 60 + Number(v.minute), closeAt = market === 'US' ? 960 : 930;
+    var d = v.year + '-' + v.month + '-' + v.day, hm = Number(v.hour) * 60 + Number(v.minute), closeAt = (market === 'US' ? 960 : 930) + (settleMin || 0);
     if (hm < closeAt) d = new Date(Date.parse(d + 'T00:00:00Z') - DAY).toISOString().slice(0, 10);
     return d;
   }
   function closeOnOrBefore(bars, d) { var hit = null; for (var i = 0; i < bars.length; i++) { if (bars[i].d <= d) hit = bars[i]; else break; } return hit; }
   function cleanBars(raw) {
     if (!raw || !Array.isArray(raw.bars)) return null;
-    var out = raw.bars.filter(function (b) { return b && typeof b.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.d) && typeof b.c === 'number' && isFinite(b.c) && b.c > 0; }).map(function (b) { return { d: b.d, c: b.c }; });
-    out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); return out.length ? out : null;
+    var by = {};
+    raw.bars.forEach(function (b) {
+      if (!(b && typeof b.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.d) && typeof b.c === 'number' && isFinite(b.c) && b.c > 0)) return;
+      var o = by[b.d]; if (!o) by[b.d] = { d: b.d, c: b.c }; else if (o.c !== b.c) { o.c = null; o.x = true; } // CR-SCORE-R2-1: 같은 날 다른 가격 = 어느 쪽도 고르지 않음
+    });
+    var out = Object.keys(by).sort().map(function (d) { return by[d]; }); return out.length ? out : null;
   }
   // 레버리지 ETF(순태씨 2026-12-02 '진행해'): 1배 지수와 비교하면 오르는 장엔 축소가 '틀림', 내리는 장엔 '맞힘'으로 시장 방향만 재게 되므로
   // 전체 맞힘에서 빼고 별도로 보여 준다(채점 방식은 같음). 배수: SOXL 3배·TQQQ 3배·QLD 2배(운용사 상품 설명), 그 밖엔 카드 이름에 '레버리지'가 있으면 표시만.
@@ -57,8 +63,9 @@
   var STALE_DAYS = 10;
   function dayDiff(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / DAY); }
   function barOn(bars, d) { for (var i = 0; i < bars.length; i++) if (bars[i].d === d) return bars[i]; return null; }
+  // now = 가격 수집을 시작한 시각(CR-SCORE-R2-1). 수집 도중 마감을 지나도 먼저 받은 미확정 봉이 확정으로 올라가지 않게 한다.
   function score(entries0, series, now) {
-    var dd = dedupe(entries0), asOf = { KR: baseDate('KR', now), US: baseDate('US', now) };
+    var dd = dedupe(entries0), asOf = { KR: baseDate('KR', now, SETTLE_MIN), US: baseDate('US', now, SETTLE_MIN) };
     function mk(e) {
       var r = { ticker: e.ticker, name: e.name, market: e.market, verdict: e.verdict, status: 'no-data' }, t = Date.parse(e.reviewedAt);
       if (isLev(e)) r.lev = LEV[e.market + ':' + e.ticker] || true; // CR-SCORE-2: 가격 유무와 무관하게 처음부터 분류
@@ -71,11 +78,13 @@
       var b0 = closeOnOrBefore(bars, r.baseDate), b1 = closeOnOrBefore(bars, end);
       if (!b0) { r.reason = '검토일 이전 종가 없음'; return r; }
       if (dayDiff(b0.d, r.baseDate) > STALE_DAYS) { r.status = 'stale'; r.reason = '검토일 근처 종가 없음(마지막 ' + b0.d + ')'; return r; }
+      if (b0.x || (b1 && b1.x)) { r.status = 'price-conflict'; r.reason = '같은 날 가격이 서로 달라 채점 안 함(' + (b0.x ? b0.d : b1.d) + ')'; return r; }
       if (!b1 || b1.d <= b0.d) { r.status = 'too-early'; return r; }
       r.startDate = b0.d; r.base = b0.c; r.last = b1.c; r.lastDate = b1.d; r.days = dayDiff(b0.d, b1.d); r.lag = dayDiff(b1.d, end);
       r.ret = (b1.c / b0.c - 1) * 100; r.status = 'ok';
       var x0 = bb && barOn(bb, b0.d), x1 = bb && barOn(bb, b1.d);
-      if (x0 && x1) { r.benchRet = (x1.c / x0.c - 1) * 100; r.excess = r.ret - r.benchRet; }
+      if (x0 && x1 && (x0.x || x1.x)) r.unscored = '같은 날 지수 가격이 서로 달라(' + (x0.x ? x0.d : x1.d) + ')';
+      else if (x0 && x1) { r.benchRet = (x1.c / x0.c - 1) * 100; r.excess = r.ret - r.benchRet; }
       else r.unscored = '같은 날 지수 종가 없음(' + (x0 ? '' : b0.d) + (x0 || x1 ? '' : '·') + (x1 ? '' : b1.d) + ')';
       var side = SIDE[e.verdict]; if (side && isFinite(r.excess)) r.hit = side > 0 ? r.excess > 0 : r.excess < 0;
       return r;
@@ -127,7 +136,7 @@
       if (!last) return r;
       r.last = last; r.endDate = endD; r.ret = (last / t.price - 1) * 100;
       tot[t.market].cost += t.price * t.qty; tot[t.market].val += last * t.qty;
-      if (bb) { var x0 = closeOnOrBefore(bb, t.date), x1 = closeOnOrBefore(bb, endD); if (x0 && x1 && x1.d > x0.d) { r.benchRet = (x1.c / x0.c - 1) * 100; r.excess = r.ret - r.benchRet; ex.push(r.excess); } }
+      if (bb) { var x0 = closeOnOrBefore(bb, t.date), x1 = closeOnOrBefore(bb, endD); if (x0 && x1 && x1.d > x0.d && x0.c > 0 && x1.c > 0) { r.benchRet = (x1.c / x0.c - 1) * 100; r.excess = r.ret - r.benchRet; ex.push(r.excess); } }
       return r;
     });
     var realized = { KR: 0, US: 0 }; rows.forEach(function (r) { if (r.trade.sellDate) realized[r.trade.market] += (r.trade.sellPrice - r.trade.price) * r.trade.qty; });
@@ -165,6 +174,7 @@
   function run() {
     if (state.busy) return; state.busy = true; state.error = ''; render();
     var entries;
+    var t0 = Date.now(); // 수집 시작 시각 = 확정 종가 기준 시각
     loadEntries().then(function (e) {
       entries = e; if (!entries.length) throw Error('검토 기록이 없습니다.');
       try { endpoint(); } catch (x) { throw Error('설정 탭의 GAS 주소를 먼저 확인해 주세요.'); }
@@ -173,7 +183,7 @@
       var series = {}, seq = Promise.resolve();
       ['KR', 'US'].forEach(function (m) { var list = Object.keys(want[m]); for (var i = 0; i < list.length; i += 12) (function (chunk) { seq = seq.then(function () { return jsonp({ type: 'history', tickers: chunk.join(','), market: m }).then(function (d) { chunk.forEach(function (t) { var b = cleanBars(d && d[t]); if (b) series[m + ':' + t] = b; }); }, function () {}); }); })(list.slice(i, i + 12)); });
       return seq.then(function () { return series; });
-    }).then(function (series) { state.series = series; state.cards = entries; state.result = score(entries, series, Date.now()); state.trial = trialScore(readTrades() || [], series, entries); state.at = Date.now(); })
+    }).then(function (series) { state.series = series; state.cards = entries; state.result = score(entries, series, t0); state.cross = ['KR', 'US'].some(function (m) { return baseDate(m, t0, SETTLE_MIN) !== baseDate(m, Date.now(), SETTLE_MIN); }); state.trial = trialScore(readTrades() || [], series, entries); state.at = Date.now(); })
       .catch(function (e) { state.error = e && e.message && /[가-힣]/.test(e.message) ? e.message : '성적표를 계산하지 못했습니다(인터넷·GAS 확인).'; })
       .then(function () { state.busy = false; render(); });
   }
@@ -193,7 +203,7 @@
     body.appendChild(node('p', (tot.s ? '전체 맞힘 ' + tot.h + ' / ' + tot.s + ' (' + Math.round(tot.h / tot.s * 100) + '%)' : '전체 맞힘: 아직 채점할 수 있는 판단이 없어요') + per + ' · 계산 ' + new Date(state.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'font-weight:800;font-size:16px'));
     if (P && P.lt30) body.appendChild(node('p', '⚠️ 채점 ' + P.n + '건 중 ' + P.lt30 + '건이 1개월 미만이에요. 1개월이 안 된 성적은 시장 방향에 좌우되니 참고만 하세요.', 'color:#8b2020;font-size:14px;margin:0 0 6px'));
     else if (P && P.lt90) body.appendChild(node('p', '채점 ' + P.n + '건 중 ' + P.lt90 + '건이 3개월 미만이라 아직 잠정 성적이에요.', 'font-size:14px;margin:0 0 6px'));
-    if (R.asOf) body.appendChild(node('div', '확정 종가 기준일: 국내 ' + R.asOf.KR + ' · 미국 ' + R.asOf.US + '(미확정 종가 제외)', 'font-size:14px'));
+    if (R.asOf) body.appendChild(node('div', '확정 종가 기준일: 국내 ' + R.asOf.KR + ' · 미국 ' + R.asOf.US + '(수집 시작 시각 기준, 마감 1시간 뒤부터 그날 종가 사용 · 공급자 확정 여부 미검증)' + (state.cross ? ' · 수집 도중 기준이 바뀌어 그날 종가는 넣지 않았어요' : ''), 'font-size:14px'));
     Object.keys(LABEL).forEach(function (k) { var g = R.groups[k]; if (!g) return; body.appendChild(node('div', LABEL[k] + ' ' + g.n + '건 · 지수 대비 평균 ' + pct(g.nEx ? g.sumEx / g.nEx : NaN) + (SIDE[k] ? ' · 맞힘 ' + g.hits + '/' + g.scored : ' · 채점 안 함'))); });
     var L = R.lev; if (L && L.n) body.appendChild(node('div', '레버리지 ETF ' + L.n + '건(별도) · 지수 대비 평균 ' + pct(L.nEx ? L.sumEx / L.nEx : NaN) + (L.scored ? ' · 맞힘 ' + L.hits + '/' + L.scored : '') + ' — 1배 지수와 비교라 오르는 장엔 축소가 틀림, 내리는 장엔 맞힘으로 나오기 쉬워 전체 맞힘에서 뺐어요.', 'font-size:14px;margin-top:4px'));
     if (R.dup) body.appendChild(node('div', '판단이 그대로인 재검토 ' + R.dup + '건은 처음 판단한 날 기준으로 한 번만 셌어요.', 'font-size:14px;margin-top:4px'));
