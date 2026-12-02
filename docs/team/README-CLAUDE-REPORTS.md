@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-12-02)
+- 2026-12-02 16시 정각: 지피 1330 CR-SCORE-R2-1(수집 시작 시각 기준 확정 종가·마감 1시간 여유, 같은 날 상충 가격 미채점) 반영 → `work/claude-scorecard-honest-20261202` `b8bf5bf` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-SCORECARD-HONEST-20261202.md.
 - 2026-12-02 14시 정각: 지피 1330 CR-ALERT-DETAIL-1~2(끝 자르기 없이 완전한 행·생략 수 보전, 이상한 종목명은 [시장 코드]만)·합의 미검증 표시 반영 → `work/claude-alert-detail-20261202` `84b0858` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-ALERT-DETAIL-20261202.md.
 - 2026-12-02 12시대(순태씨 결정): 새 검토 알림에 종목·판단(앱 카드와 같은 문구) + '근거: HAS 참조' → `work/claude-alert-detail-20261202` `52fbd72` READY_FOR_REVIEW — 보고 CLAUDE-DEV-ALERT-DETAIL-20261202.md.
 - 2026-12-02 12시대(순태씨 '올려'): 능동형 알림 1단계(알림 규칙 + 텔레그램 GAS 비활성 초안) main 병합 `25e33c7`, 전체 실패 0 — 실제 발송 미연결. 보고 방식 결정(완료 보고 = 기능 설명 + '올려' 요청) COLLAB-PROTOCOL 7절.
