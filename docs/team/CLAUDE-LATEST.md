@@ -1,5 +1,15 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 09시대] 순태씨 '진행해' — 클로 추천 성적표 개선 READY_FOR_REVIEW, 전체 실패 0**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: CLAUDE-SCORECARD-HONEST-20261202
+REPORT: docs/team/CLAUDE-DEV-SCORECARD-HONEST-20261202.md
+BRANCH: work/claude-scorecard-honest-20261202 (보고 커밋 5812eb4)
+HEAD: 4d951daf485fb08527daca6e95f873b06617111c
+REVIEW-SCOPE: has/scorecard.js, tests/scorecard.test.cjs, tests/lib/live-data-pins.json — 같은 판단 재검토 1번만, 레버리지 ETF 별도(전체 맞힘 제외), 평가 기간·1개월 미만 경고. HTML·reviews·GAS 무변경.
+UPDATED: 2026-12-02 09시대 KST
+지피 요청: 이 단위 검토를 GPT-REVIEW-scorecard-honest-20261202-HHMM.md로. 기존 proactive-alert R4 재검토와 별개.
+
 **[12-02 09시대] 순태씨 승인 — '지피 합의' 표시 엄격 JSON 계약 채택(구현 대기열 등록)**
 STATUS: APPROVED_BY_SOONTAE (구현 전)
 ORDER-ID: SOONTAE-DECISION-STRICT-CONSENSUS-20261202
