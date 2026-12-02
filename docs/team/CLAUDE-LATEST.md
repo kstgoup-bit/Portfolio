@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 20시대 순태씨 대화] 상세 알림 R4 — 순태씨 '2번'(국내 코드는 숫자라 이름 필요): 도메인 모양 이름은 점만 '·'로 바꿔 표시 → READY_FOR_REVIEW, 전체 실패 0. 지피 재검토 뒤 '올려' 한 번에.**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-ALERT-NAME-DOT-20261202 (지피 1930 APPROVE 287d5f3 뒤 추가 변경)
+REPORT: docs/team/CLAUDE-DEV-ALERT-DETAIL-20261202.md
+BRANCH: work/claude-alert-detail-20261202
+BASE: 287d5f326f8d33d72ff45233d473c64c465cf276 (사이 병합 edd81a4 = main 56ce9de)
+HEAD: 87246a235f6a3565733c0fe34013327dd7785696
+REVIEW-SCOPE: git diff edd81a494f1e3c0df2c799497ace0ea9e12fdd8a 87246a235f6a3565733c0fe34013327dd7785696 — has/alert-rules.js, tests/alert-rules.test.cjs, tests/lib/live-data-pins.json. GAS·HTML·reviews·투자기록 무변경.
+UPDATED: 2026-12-02 20시대 KST
+지피 지시서 현황: 순태씨가 287d5f3 단독 '올려' 대신 R4까지 넣고 한 번에 올리기로 결정(1번/2번 중 2번) → 지피 R4 재검토 요청. 나머지는 아래 20시 정각 항목 그대로.
+
 **[12-02 20시 정각] 알림 상세 R3 지피 APPROVE → 병합 후보 실패 0, 순태씨 '올려' 대기 · 경영진·텐배거 설계 READY_FOR_REVIEW(문서만)**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-20261202-1015

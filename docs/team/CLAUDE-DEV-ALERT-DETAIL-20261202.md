@@ -1,10 +1,17 @@
 STATUS: READY_FOR_REVIEW (운영 미반영 — 지피 APPROVE 뒤 순태씨 '올려'로만 main 병합, GAS 파일 교체는 순태씨가 직접)
-ORDER-ID: GPT-REVIEW-alert-detail-20261202-1530 / CR-ALERT-DETAIL-R2-1 (SOONTAE-ALERT-DETAIL-20261202)
+ORDER-ID: SOONTAE-ALERT-NAME-DOT-20261202 (순태씨 클로 대화창 2026-12-02 20시대 '2번') — 지피 1930 APPROVE(287d5f3) 뒤 추가 변경
 BRANCH: work/claude-alert-detail-20261202
-BASE: 84b08583bc8ac29aa2a59d18513f426b23cd13d7 (지피 1530 검토 대상, 그 뒤 main 9aac46e 문서만 병합 91eb2c3)
-HEAD: 287d5f326f8d33d72ff45233d473c64c465cf276
-REVIEW-SCOPE: git diff 91eb2c3 287d5f326f8d33d72ff45233d473c64c465cf276 — has/alert-rules.js(이름 도메인 모양 검사·티커 표시), tests/alert-rules.test.cjs(+1 시험), tests/lib/live-data-pins.json(alert-rules 해시). GAS·HTML·reviews·투자기록·백업 무변경.
-UPDATED: 2026-12-02 18시 정각 실행 KST
+BASE: 287d5f326f8d33d72ff45233d473c64c465cf276 (지피 1930 APPROVE 대상; 그 뒤 main 56ce9de 병합 edd81a4 — 성적표 병합·문서)
+HEAD: 87246a235f6a3565733c0fe34013327dd7785696
+REVIEW-SCOPE: git diff edd81a494f1e3c0df2c799497ace0ea9e12fdd8a 87246a235f6a3565733c0fe34013327dd7785696 — has/alert-rules.js(nameOf·cardLine), tests/alert-rules.test.cjs, tests/lib/live-data-pins.json(alert-rules 해시 1줄). GAS·HTML·reviews·투자기록·백업 무변경.
+UPDATED: 2026-12-02 20시대 KST (순태씨 대화)
+
+## R4 — 순태씨 '2번': 도메인 모양 종목명을 생략하지 않고 점만 바꿔 표시
+- 이유(순태씨): 국내 종목은 코드가 숫자라 이름이 빠지면 무슨 종목인지 알 수 없음.
+- 변경: NFKC 뒤 링크 표시(`://`·`www.`·`https:`·`@`)·제어 문자·판단 문구 → 지금처럼 이름 생략(NAME_BAD 그대로). 도메인 모양(DOMAIN_LIKE)만 있으면 점(`.` `。`)을 `·`로 바꿔 표시하고 이름 뒤에 `(이름 점 표시 변경)`. 경로 문자(`/` `\`)까지 있으면(`t.me/evil`) 계속 생략. 치환 뒤 다시 도메인 모양이면 생략(방어). 티커 처리·상태 키·스냅샷 계약 불변. 티커 같음/티커 접두 제거는 치환 전에 판정.
+- 예: `Amazon.com` → `Amazon·com (이름 점 표시 변경)`, `ｅｖｉｌ．ｃｏｍ` → `evil·com`, `evil｡dev`·`evil\u2024dev`·`evil\ufe52dev`(NFKC로 점이 되는 문자) → `evil·dev`, 국내 `에이비.씨디` → `[KR 123450] 에이비·씨디 (이름 점 표시 변경)`.
+- 시험: 알림 36/36(수정 전 코드로 새 시험 1건 실패 확인), 전체 2767 중 pass 2765·fail 0·skip 2, 비밀값 0, 실제 reviews 카드 136장 생략·치환 0(지금 운영 이름 표시 변화 없음).
+- 한계(유지): 정규식은 링크 완전 차단을 보장하지 않음(점으로 구분된 숫자 주소 등). 판단 문구(매수·매도·판단·근거·합의·보류·비중)가 든 이름은 여전히 생략 — 현재 국내 18·미국 25종목 해당 없음. Telegram 실제 자동 링크 여부 미확인.
 
 ## R3 — 지피 1530 CR-ALERT-DETAIL-R2-1 반영(링크처럼 보이는 이름·티커)
 - 이름: 검사 전에 `normalize('NFKC')`(전각 `ｅｖｉｌ．ｃｏｍ` → `evil.com`, `㈜` → `(주)`)하고, TLD 목록을 없앤 보수적 도메인 모양 `DOMAIN_LIKE = /[\p{L}\p{N}][.。]\p{L}[\p{L}\p{N}]/u`(점 뒤 띄어쓰기 없이 글자로 시작하는 2글자 이상)를 추가했다. 걸리면 기존처럼 `(종목명 형식 이상 — 이름 생략)`. 표시도 정규화된 이름. evil.dev·evil.ai·evil.xyz·evil.рф·evil.xn--p1ai·evil.co.kr·`evil。dev`·전각 도메인·전각 `https：//`·`ｗｗｗ．` 모두 생략.
