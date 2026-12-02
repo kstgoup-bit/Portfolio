@@ -1,5 +1,7 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 18시대] 순태씨 '올려' → 추천 성적표 개선 main 병합 `13e2c40`(지피 APPROVE b8bf5bf 동일 코드), 전체 실패 0.** 검토 대기 중: alert-detail R3 `287d5f3`(아래).
+
 **[12-02 18시 정각] 성적표 지피 APPROVE → 순태씨 '올려' 대기 · 알림 CR-ALERT-DETAIL-R2-1 반영 READY_FOR_REVIEW, 전체 실패 0**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-REVIEW-alert-detail-20261202-1530 / CR-ALERT-DETAIL-R2-1

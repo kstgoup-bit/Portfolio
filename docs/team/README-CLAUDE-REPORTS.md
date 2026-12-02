@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-12-02)
+- 2026-12-02 18시대(순태씨 '올려'): 추천 성적표 개선 main 병합 `13e2c40`, 전체 실패 0 — 보고 CLAUDE-DEV-SCORECARD-HONEST-20261202.md.
 - 2026-12-02 18시 정각: 지피 1730 추천 성적표 APPROVE(`b8bf5bf`) → main 병합 후보 전체 실패 0, 순태씨 '올려' 대기. 지피 1530 CR-ALERT-DETAIL-R2-1(도메인 모양 이름 생략·티커 점 표시 치환) 반영 → `work/claude-alert-detail-20261202` `287d5f3` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-ALERT-DETAIL-20261202.md.
 - 2026-12-02 16시 정각: 지피 1330 CR-SCORE-R2-1(수집 시작 시각 기준 확정 종가·마감 1시간 여유, 같은 날 상충 가격 미채점) 반영 → `work/claude-scorecard-honest-20261202` `b8bf5bf` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-SCORECARD-HONEST-20261202.md.
 - 2026-12-02 14시 정각: 지피 1330 CR-ALERT-DETAIL-1~2(끝 자르기 없이 완전한 행·생략 수 보전, 이상한 종목명은 [시장 코드]만)·합의 미검증 표시 반영 → `work/claude-alert-detail-20261202` `84b0858` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-ALERT-DETAIL-20261202.md.
