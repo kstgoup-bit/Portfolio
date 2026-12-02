@@ -26,9 +26,21 @@
     var out = raw.bars.filter(function (b) { return b && typeof b.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.d) && typeof b.c === 'number' && isFinite(b.c) && b.c > 0; }).map(function (b) { return { d: b.d, c: b.c }; });
     out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); return out.length ? out : null;
   }
+  // 레버리지 ETF(순태씨 2026-12-02 '진행해'): 1배 지수와 비교하면 오르는 장엔 축소가 '틀림', 내리는 장엔 '맞힘'으로 시장 방향만 재게 되므로
+  // 전체 맞힘에서 빼고 별도로 보여 준다(채점 방식은 같음). 배수: SOXL 3배·TQQQ 3배·QLD 2배(운용사 상품 설명), 그 밖엔 카드 이름에 '레버리지'가 있으면 표시만.
+  var LEV = { 'US:SOXL': 3, 'US:TQQQ': 3, 'US:QLD': 2 };
+  function isLev(e) { return !!LEV[e.market + ':' + e.ticker] || (typeof e.name === 'string' && /레버리지/.test(e.name)); }
+  // 같은 종목의 같은 판단 재검토는 처음 판단한 날 기준으로 한 번만 센다(같은 가격 움직임이 두 번 채점되지 않게). 판단이 바뀌면 새 건.
+  function dedupe(entries) {
+    var list = entries.map(function (e, i) { return { e: e, i: i, t: Date.parse(e.reviewedAt) }; });
+    list.sort(function (a, b) { return (a.t - b.t) || (a.i - b.i); });
+    var last = {}, out = [], dup = 0;
+    list.forEach(function (x) { var k = x.e.market + ':' + x.e.ticker; if (last[k] === x.e.verdict) { dup++; return; } last[k] = x.e.verdict; out.push(x.e); });
+    return { entries: out, dup: dup };
+  }
   // entries: [{ticker, market, name, verdict, reviewedAt}], series: {'KR:005930': bars, ...}
-  function score(entries, series, now) {
-    var today = kstDate(now);
+  function score(entries0, series, now) {
+    var today = kstDate(now), dd = dedupe(entries0), entries = dd.entries;
     var rows = entries.map(function (e) {
       var base = baseDate(e.market, Date.parse(e.reviewedAt)), bars = series[e.market + ':' + e.ticker], bb = series[e.market + ':' + BENCH[e.market]];
       var r = { ticker: e.ticker, name: e.name, market: e.market, verdict: e.verdict, baseDate: base, days: Math.floor((Date.parse(today) - Date.parse(base)) / DAY), status: 'no-data' };
@@ -38,11 +50,16 @@
       r.base = b0.c; r.last = b1.c; r.lastDate = b1.d; r.ret = (b1.c / b0.c - 1) * 100; r.status = 'ok';
       if (bb) { var x0 = closeOnOrBefore(bb, base), x1 = closeOnOrBefore(bb, b1.d); if (x0 && x1 && x1.d > x0.d) { r.benchRet = (x1.c / x0.c - 1) * 100; r.excess = r.ret - r.benchRet; } }
       var side = SIDE[e.verdict]; if (side && isFinite(r.excess)) r.hit = side > 0 ? r.excess > 0 : r.excess < 0;
+      if (isLev(e)) r.lev = LEV[e.market + ':' + e.ticker] || true;
       return r;
     });
-    var groups = {};
-    rows.forEach(function (r) { var g = groups[r.verdict] = groups[r.verdict] || { n: 0, scored: 0, hits: 0, sumEx: 0, nEx: 0 }; g.n++; if (typeof r.hit === 'boolean') { g.scored++; if (r.hit) g.hits++; } if (isFinite(r.excess)) { g.sumEx += r.excess; g.nEx++; } });
-    return { rows: rows, groups: groups };
+    var groups = {}, lev = { n: 0, scored: 0, hits: 0, sumEx: 0, nEx: 0 }, dmin = Infinity, dmax = -Infinity;
+    function add(g, r) { g.n++; if (typeof r.hit === 'boolean') { g.scored++; if (r.hit) g.hits++; } if (isFinite(r.excess)) { g.sumEx += r.excess; g.nEx++; } }
+    rows.forEach(function (r) {
+      if (r.status === 'ok') { dmin = Math.min(dmin, r.days); dmax = Math.max(dmax, r.days); }
+      if (r.lev) add(lev, r); else add(groups[r.verdict] = groups[r.verdict] || { n: 0, scored: 0, hits: 0, sumEx: 0, nEx: 0 }, r);
+    });
+    return { rows: rows, groups: groups, lev: lev, dup: dd.dup, period: isFinite(dmin) ? { min: dmin, max: dmax } : null };
   }
   // ---- 내 실전 검증(순수 함수) ----
   var TRIAL_KEY = 'has_trialTrades_v1';
@@ -139,13 +156,18 @@
     if (state.error) body.appendChild(node('p', state.error, 'color:#8b2020'));
     var R = state.result; if (!R) { body.appendChild(renderTrial()); return; }
     var tot = { s: 0, h: 0 }; Object.keys(R.groups).forEach(function (k) { tot.s += R.groups[k].scored; tot.h += R.groups[k].hits; });
-    body.appendChild(node('p', '전체 맞힘 ' + tot.h + ' / ' + tot.s + (tot.s ? ' (' + Math.round(tot.h / tot.s * 100) + '%)' : '') + ' · 계산 ' + new Date(state.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'font-weight:800;font-size:16px'));
+    var P = R.period, per = P ? ' · 평가 기간 ' + (P.min === P.max ? P.max : P.min + '~' + P.max) + '일' : '';
+    body.appendChild(node('p', '전체 맞힘 ' + tot.h + ' / ' + tot.s + (tot.s ? ' (' + Math.round(tot.h / tot.s * 100) + '%)' : '') + per + ' · 계산 ' + new Date(state.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'font-weight:800;font-size:16px'));
+    if (P && P.max < 30) body.appendChild(node('p', '⚠️ 가장 오래된 판단도 ' + P.max + '일째예요. 1개월이 안 된 성적은 시장 방향에 좌우되니 참고만 하세요.', 'color:#8b2020;font-size:14px;margin:0 0 6px'));
+    else if (P && P.max < 90) body.appendChild(node('p', '1개월은 지났지만 3개월 전이라 아직 잠정 성적이에요.', 'font-size:14px;margin:0 0 6px'));
     Object.keys(LABEL).forEach(function (k) { var g = R.groups[k]; if (!g) return; body.appendChild(node('div', LABEL[k] + ' ' + g.n + '건 · 지수 대비 평균 ' + pct(g.nEx ? g.sumEx / g.nEx : NaN) + (SIDE[k] ? ' · 맞힘 ' + g.hits + '/' + g.scored : ' · 채점 안 함'))); });
+    var L = R.lev; if (L && L.n) body.appendChild(node('div', '레버리지 ETF ' + L.n + '건(별도) · 지수 대비 평균 ' + pct(L.nEx ? L.sumEx / L.nEx : NaN) + (L.scored ? ' · 맞힘 ' + L.hits + '/' + L.scored : '') + ' — 1배 지수와 비교라 오르는 장엔 축소가 틀림, 내리는 장엔 맞힘으로 나오기 쉬워 전체 맞힘에서 뺐어요.', 'font-size:14px;margin-top:4px'));
+    if (R.dup) body.appendChild(node('div', '판단이 그대로인 재검토 ' + R.dup + '건은 처음 판단한 날 기준으로 한 번만 셌어요.', 'font-size:14px;margin-top:4px'));
     body.appendChild(renderTrial());
     body.appendChild(node('h3', '종목별 클로 성적', 'margin:16px 0 4px;padding-top:12px;border-top:3px solid #4a148c'));
     R.rows.slice().sort(function (a, c) { return (c.excess || 0) - (a.excess || 0); }).forEach(function (r) {
       var line = node('div', null, 'border-top:1px solid #d5dbe3;padding:6px 0');
-      line.appendChild(node('div', r.name + ' (' + r.ticker + ') · ' + LABEL[r.verdict] + (typeof r.hit === 'boolean' ? (r.hit ? ' · ✅ 맞힘' : ' · ❌ 틀림') : ''), 'font-weight:700;color:' + (r.hit === true ? '#1b5e20' : r.hit === false ? '#8b2020' : '#333')));
+      line.appendChild(node('div', r.name + ' (' + r.ticker + ') · ' + LABEL[r.verdict] + (r.lev ? ' · 레버리지' + (r.lev === true ? '' : ' ' + r.lev + '배') + '(별도)' : '') + (typeof r.hit === 'boolean' ? (r.hit ? ' · ✅ 맞힘' : ' · ❌ 틀림') : ''), 'font-weight:700;color:' + (r.hit === true ? '#1b5e20' : r.hit === false ? '#8b2020' : '#333')));
       line.appendChild(node('div', r.status === 'ok' ? (r.baseDate + ' 이후 ' + r.days + '일 · 수익 ' + pct(r.ret) + ' · 지수 ' + pct(r.benchRet) + ' · 초과 ' + pct(r.excess)) : r.status === 'too-early' ? r.baseDate + ' 검토 · 아직 새 종가 없음' : '가격 이력 없음'));
       body.appendChild(line);
     });
@@ -237,5 +259,5 @@
     bg.addEventListener('click', function (e) { if (e.target === bg) bg.remove(); }); bg.appendChild(panel); document.body.appendChild(bg);
     if (!state.result && !state.busy) run();
   }
-  return { score: score, applySell: applySell, trialScore: trialScore, parseTrades: parseTrades, validTrade: validTrade, TRIAL_KEY: TRIAL_KEY, baseDate: baseDate, closeOnOrBefore: closeOnOrBefore, cleanBars: cleanBars, open: open, LABEL: LABEL };
+  return { score: score, dedupe: dedupe, isLev: isLev, applySell: applySell, trialScore: trialScore, parseTrades: parseTrades, validTrade: validTrade, TRIAL_KEY: TRIAL_KEY, baseDate: baseDate, closeOnOrBefore: closeOnOrBefore, cleanBars: cleanBars, open: open, LABEL: LABEL };
 });
