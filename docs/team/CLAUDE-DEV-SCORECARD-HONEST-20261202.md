@@ -1,10 +1,25 @@
 STATUS: READY_FOR_REVIEW (운영 미반영 — 지피 APPROVE + 순태씨 '올려' 뒤에만 main 병합)
-ORDER-ID: GPT-REVIEW-scorecard-honest-20261202-1130 / CR-SCORE-1~3 (CHANGES_REQUESTED) — 원 작업 CLAUDE-SCORECARD-HONEST-20261202
+ORDER-ID: GPT-REVIEW-scorecard-honest-20261202-1330 / CR-SCORE-R2-1 (CHANGES_REQUESTED) — 원 작업 CLAUDE-SCORECARD-HONEST-20261202
 BRANCH: work/claude-scorecard-honest-20261202
-BASE: 4d951daf485fb08527daca6e95f873b06617111c (직전 검토 대상)
-HEAD: f92fcd700851a719f0246edfc1d690de0285701e
-REVIEW-SCOPE: git diff 6f8e75d f92fcd700851a719f0246edfc1d690de0285701e — has/scorecard.js, tests/scorecard.test.cjs, tests/lib/live-data-pins.json(scorecard 해시 1줄). 사이 병합 6f8e75d = main c5bdcff(docs/team 문서만, 코드 무변경). portfolio_v5.html·reviews/·투자기록·백업·GAS·실전 기록 계산 경로 무변경.
-UPDATED: 2026-12-02 12시대 KST
+BASE: f92fcd700851a719f0246edfc1d690de0285701e (직전 검토 대상)
+HEAD: b8bf5bf66985acbae94709c86b36e2a07325cf04
+REVIEW-SCOPE: git diff d3f3ec3 b8bf5bf66985acbae94709c86b36e2a07325cf04 — has/scorecard.js, tests/scorecard.test.cjs, tests/lib/live-data-pins.json(scorecard 해시 1줄). 사이 병합 d3f3ec3 = main 233f00c(문서·알림 등 main 기존 변경). HTML·GAS·reviews·투자기록 무변경.
+UPDATED: 2026-12-02 16시 정각 KST
+
+## R3 — 지피 1330 CR-SCORE-R2-1 반영 (12-02 16시 정각 실행)
+- 기준 시각 고정: run()이 가격 수집 **시작 전** `t0 = Date.now()`를 잡고 score(entries, series, t0)로 채점. 수집 도중 마감을 지나도 먼저 받은 오늘 봉은 확정으로 올라가지 않음(끝 시각 Date.now() 사용 제거).
+- 보수적 확정 여유: 공급자 당일 확정 여부·캐시 시각을 확인할 수 없으므로 끝 날짜는 마감 **1시간 뒤**부터 그날 종가 사용(KR 16:30 KST, US 17:00 뉴욕). 검토일 기준 종가(baseDate, 검토 시각)는 기존 마감 시각 그대로. 기존 10일 stale·4일 초과 지연 표기 보존.
+- 수집 도중 기준일이 바뀌면(t0과 끝 시각의 기준일 다름) 화면에 '수집 도중 기준이 바뀌어 그날 종가는 넣지 않았어요' 표시. 기준일 줄에 '(수집 시작 시각 기준, 마감 1시간 뒤부터 그날 종가 사용 · 공급자 확정 여부 미검증)'.
+- 같은 날 가격 상충: cleanBars가 같은 날짜 같은 값 중복은 하나로, 다른 값은 `{c:null, x:true}`로 표시(입력 순서로 고르지 않음). 종목의 검토일 기준 봉·끝 봉이 상충이면 status `price-conflict`(미채점, 사유 날짜 표시). 지수 같은 날 상충이면 수익률은 보이되 미채점(맞힘·평균 제외). 실전 검증은 지수 상충 시 초과수익 계산 안 함(NaN이 평균에 안 섞임, 최소 가드 1곳).
+
+## R3 시험
+- tests/scorecard.test.cjs: 기존 '마감 뒤 15:40 확정'을 16:40 확정 + 15:40 제외로 조정. 새 시험 1건: KR 15:29 시작(첫 묶음 미확정 봉)·US 뉴욕 15:50 시작 → 오늘 봉 제외, 뉴욕 17:10 시작 → 확정, 같은 날 상충(두 입력 순서)·검토일 봉 상충 → price-conflict, 같은 값 중복 → 정상 채점, 지수 상충 → 미채점, 실전 검증 지수 상충 가드, run()이 t0로 채점하는지 원문 확인. scorecard 12/12.
+- 전체(제외 없음) 2763 중 pass 2761·fail 0·skip 2(기존 TZ 전용). scan-secrets findings 0. HTML 무변경 → live-data-edits 해당 없음, pins scorecard 해시만 갱신.
+- Playwright Chromium 360·390·430: 가짜 GAS JSONP(같은 날 상충 가격), 외부 요청 차단 — 가로 넘침 없음(scrollWidth = 화면 폭), 새 문구·상충 사유 표시 확인.
+- 미검증: 실제 GAS/공급자 가격의 당일 확정 시각(1시간 여유는 보수적 가정), 실기기(갤럭시), 배당/분할 조정·제한적 레버리지 분류(기존 한계 유지). run() 전체 흐름은 원문 검사 + 합성 화면으로만 확인.
+
+## 순태씨 결정 필요 (R3)
+- 없음(지피 APPROVE 뒤 기능 설명 + '올려' 요청 예정).
 
 ## R2 — 지피 1130 CR-SCORE-1~3 반영 (12-02 12시 정각 실행)
 - CR-SCORE-1 실제 비교 기간: 끝 종가 = 계산 시점(now)에 이미 확정된 마지막 종가(KR 15:30 KST·US 16:00 뉴욕, baseDate(market, now))까지만 — 장 중 오늘 봉·미래 봉 제외. 지수는 종목의 실제 시작·끝 종가일과 **같은 날** 지수 종가가 둘 다 있을 때만 비교(on-or-before 대체 제거); 없으면 수익률만 보이고 `미채점: 같은 날 지수 종가 없음(날짜)`, 맞힘·평균 제외. 검토일 근처 종가가 10일 넘게 비면 stale(미채점, 마지막 종가일 표시). 행에 실제 `시작~끝 종가 n일`, 끝 종가가 기준일보다 4일 넘게 오래되면 `자료 지연 n일`. 요약 `실제 평가 기간`과 경고는 **채점된 일반 판단만**(관망·레버리지·미채점·상충 제외)으로 계산, `채점 n건 중 k건이 1개월 미만`/`3개월 미만이라 잠정` 건수 표기 — 오래된 관망·레버리지가 경고를 지우지 않음. 채점 0건이면 `0 / 0` 대신 `아직 채점할 수 있는 판단이 없어요`. 화면에 `확정 종가 기준일: 국내 …·미국 …(미확정 종가 제외)`.
