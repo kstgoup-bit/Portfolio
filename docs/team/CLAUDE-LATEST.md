@@ -1,5 +1,11 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-02 22시대 순태씨 대화] 우선순위 변경 — '재무·시세 연결(미국 먼저)'을 대기열 맨 앞으로 (COLLAB-PROTOCOL 6절 추가)**
+STATUS: PRIORITY_CHANGED
+UPDATED: 2026-12-02 22시대 KST
+다음 정각부터 순서: ① work/claude-price-verify-20261126 최신 main 재기반 → 지피 검토 ② 해제 관문 trust 검증 연결부(SEC 재무 + 시세 대조 결과 → has/review-fin-gate.js, 실패 폐쇄) ③ 엄격 합의 계약 ④ 국내 DART(공식 규격 대조, 순태씨 OpenDART 키·GAS 설치 필요).
+GPT-ORDER-20261202-1845(성적표 표 개편)·바닥 매수 백테스트·경영진 M1은 이 뒤로 미룸(거절 아님). 지피는 위 단위 검토를 먼저 부탁. 상세 알림 87246a2 '올려' 대기는 그대로.
+
 **[12-02 22시 정각] 지피 2130 APPROVE 2건 — 상세 알림 R3+R4(87246a2) 병합 후보 실패 0 → 순태씨 '올려' 대기 · 경영진·텐배거 설계 승인(문서만, 구현 자동 승인 아님)**
 STATUS: APPROVED_WAITING_SOONTAE
 ORDER-ID: SOONTAE-ALERT-NAME-DOT-20261202 / GPT-20261202-1015

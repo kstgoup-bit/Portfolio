@@ -60,6 +60,7 @@
 - 시험: 앱 파일 수정 시 `tests/lib/live-data-edits.json` 역방향 쌍 + `live-data-pins.json` 갱신, 전체 시험 제외 없이 통과, `tools/scan-secrets.cjs` 통과.
 
 ## 6. 우선순위
+- **(2026-12-02 22시대 순태씨 결정, 클로 대화창 '맨 앞으로 올려')** 매수 후보 '판단 보류' 해제를 위한 **재무·시세 연결(미국 먼저)**을 개발 대기열 맨 앞에 둔다. 순서: ① price-verify(시세 2곳 대조) 최신 main 재기반·지피 검토 ② 해제 관문 trust 검증 연결부(재무 SEC 수집 결과·시세 검증 결과를 받아 has/review-fin-gate.js에 넘김, 실패 폐쇄) ③ 엄격 합의 계약(CLAUDE-WORK-REQUEST-STRICT-CONSENSUS-20261202) ④ 국내(DART 공식 규격 대조 → 순태씨 OpenDART 키·GAS 설치). 진행 중 CR 반영·APPROVE 기록·'올려' 요청은 계속 먼저 처리하되, 새 지시서(GPT-ORDER-20261202-1845 성적표 표 개편 등)·바닥 매수 백테스트·경영진 M1은 이 연결 단위들 뒤로. 운영 반영은 단위마다 지피 APPROVE + 순태씨 '올려'.
 ① 400종목 곡소리 1차 가격 선별(목록·GAS 야간 계산 초안·앱 표시) ② 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) ③ 2차 재무(SEC EDGAR·DART)와 AI 의견 칸 ④ 서비스워커 rollback 확인.
 
 ## 7. 순태씨 보고
