@@ -13,23 +13,42 @@ const SECRET=/AAA|BBB|AAA사|매수|매도|비중 축소|추가 매수|합성 �
 function run(now,state,files){const r=A.evaluate({now,state,files});a.equal(r.ok,true,r.reason);return r;}
 function deliver(r,now,outcome){let s=r.state;for(const m of r.send){s=A.begin(s,m,now);s=A.commit(s,m,now,outcome||'ok');}return s;}
 
-test('CR-ALERT-1: 판단(verdict·finConnected·근거)을 알림으로 내보내지 않음 — 종목·행동 문구 없는 HAS 확인 필요만',()=>{
-  for(const cards of [[card('AAA','buy-review',{finConnected:true})],[card('AAA','trim-review')],[card('BBB','sell-review')],[card('AAA','buy-review',{finConnected:true,consensus:{status:'agreed'}})]]){
+const REASONS=/합성 근거|합성 반론|합성 요지|합성 출처|example\.com|분할/;   // 근거 원문은 알림에 없음(순태씨 12-02: 근거는 HAS 참조)
+test('순태씨 12-02: 새 검토 안내 = 종목·판단(앱 카드와 같은 문구) + 근거 HAS 참조, 근거 원문 없음 · 매수 쪽은 판단 보류',()=>{
+  const cases=[[[card('AAA','buy-review',{finConnected:true})],/AAA사\(AAA\) 🧠 매수 후보 · 판단 보류\(재무·시세 검증 전\) · 🧑 클로 단독 의견/],
+    [[card('AAA','trim-review')],/AAA사\(AAA\) 🟠 비중 축소 검토 · 🧑 클로 단독 의견/],[[card('BBB','sell-review')],/BBB사\(BBB\) 🔴 매도 검토/],
+    [[card('AAA','buy-review',{finConnected:true,consensus:{status:'agreed'}})],/🧠 매수 후보 · 판단 보류\(재무·시세 검증 전\) · 🧑 클로 단독 \(합의 기록이 이 판단과 맞지 않음\)/]];
+  for(const [cards,re] of cases){
     const base=run(NOON,E(),[ok('holdings-latest.json',doc(AT1,cards))]);a.equal(base.send.length,0,'첫 실행은 기준선만');
     const r=run(NOON+3*H,base.state,[ok('holdings-latest.json',doc(AT2,cards))]);
     a.equal(r.send.length,1);const t=r.send[0].text;
-    a.match(t,/^HAS 확인 필요 — 보유 종목 검토가 새로 올라왔어요\(기준 2026-12-01 10:50 KST\)/);a.match(t,/HAS 앱에서만 확인/);a.match(t,/최종 결정은 순태씨/);
-    a.doesNotMatch(t,SECRET);a.ok(t.length<=A.MAX_TEXT);}
-  // 같은 기준 시각이면 verdict가 달라도 결과 동일(판단 해석 없음)
+    a.match(t,/^HAS 새 검토 — 보유 종목 검토\(기준 2026-12-01 10:50 KST\)\n/);a.match(t,re);a.match(t,/\n근거: HAS 참조\n/);a.match(t,/최종 결정은 순태씨$/);
+    a.doesNotMatch(t,REASONS);a.doesNotMatch(t,/🟢 매수 검토|🟢 추가 매수 검토/,'매수 쪽 행동 문구 없음(D4)');a.ok(t.length<=A.MAX_TEXT);}
+  // 같은 기준 시각이면 verdict가 달라도 알림 없음(발송 여부는 판단과 무관)
   const s0=run(NOON,E(),[ok('latest.json',doc(AT1,[card('AAA','wait')]))]).state;
   const x=run(NOON+H,s0,[ok('latest.json',doc(AT1,[card('AAA','buy-review',{finConnected:true})]))]);a.equal(x.send.length,0,'판단만 바뀐 같은 시각 파일은 알림 없음');
   a.deepEqual(x.state,s0);});
+test('순태씨 12-02: 알림 판단 문구 = 앱 HASReviewCards 표시와 동일(판단 6종 × 합의 상태), 정렬·10줄 제한',()=>{
+  const now=Date.parse('2026-12-03T03:00:00Z'),at='2026-12-02T07:45:00+09:00',rv='GPT-REVIEW-ai-review-20261202-0730.md';
+  const strip=x=>x;
+  for(const v of ['buy-review','add-review','hold-long','wait','trim-review','sell-review']){
+    const cons=[undefined,{status:'agreed',review:rv,date:'2026-12-02',ticker:'AAA',market:'US',verdict:v},{status:'disagree',review:rv,date:'2026-12-02',ticker:'AAA',market:'US',verdict:v},
+      {status:'no-response',review:rv,date:'2026-12-02',ticker:'AAA',market:'US',verdict:v},{status:'agreed',review:rv,date:'2026-12-02',ticker:'AAA',market:'US',verdict:'wait'},{status:'x'}];
+    for(const c of cons){const cd=card('AAA',v,c?{consensus:c}:{}),d=doc(at,[cd]);
+      a.equal(A.cardLabel(cd,d,now),strip(RC.shown(v)[0])+' · '+RC.CONS[RC.consensusOf(cd,d,now)][0],v+' '+JSON.stringify(c));}
+    const cd=card('AAA',v,{consensus:cons[1]}),d=doc(at,[cd]);a.equal(A.cardLabel(cd,d,Date.parse('2026-12-20T03:00:00Z')),RC.shown(v)[0]+' · '+RC.CONS[RC.consensusOf(cd,d,Date.parse('2026-12-20T03:00:00Z'))][0],'만료');}
+  const many=['wait','hold-long','buy-review','sell-review','trim-review','wait','wait','wait','wait','wait','wait','wait'].map((v,i)=>card('T'+i,v));
+  const lines=A.cardLines(doc(at,many),now).split('\n');a.equal(lines.length,11);a.match(lines[0],/T3사\(T3\) 🔴 매도/);a.match(lines[1],/T4사.*비중 축소/);a.match(lines[2],/T2사.*매수 후보/);a.match(lines[3],/T1사.*장기보유/);a.equal(lines[10],'… 외 2종목');
+  a.equal(A.cardLines(doc(at,[{...card('SOXL','trim-review'),name:'SOXL'}]),now),'• SOXL 🟠 비중 축소 검토 · 🧑 클로 단독 의견','이름 = 종목코드면 한 번만');a.match(A.cardLines(doc(at,[{...card('SOXL','trim-review'),name:'SOXL (반도체 3배 레버리지)'}]),now),/^• SOXL \(반도체 3배 레버리지\) 🟠/,'이름이 종목코드로 시작하면 코드 생략');
+  // 40장·긴 이름에서도 길이 제한 안
+  const big=doc(at,Array.from({length:40},(_,i)=>card('X'+i,'sell-review',{name:'가'.repeat(60)})));
+  const b0=run(NOON,E(),[ok('latest.json',doc(AT1,[card('AAA','wait')]))]).state,rb=run(NOON+3*H,b0,[ok('latest.json',{...big,reviewedAt:AT2})]);a.ok(rb.send[0].text.length<=A.MAX_TEXT);a.match(rb.send[0].text,/외 30종목/);});
 test('CR-ALERT-1: 비중·현금 입력(2단계)은 받지 않음, 근거 없음·오래됨·미래·가격 단독 카드도 행동 알림 없음',()=>{
   const r=A.evaluate({now:NOON,state:E(),files:[ok('holdings-latest.json',doc(AT1))],weights:{asOf:NOON,cashPct:1,items:[{ticker:'X',weightPct:90}]},feeds:[{name:'x',maxAgeHours:1}]});
   a.equal(r.ok,true);a.equal(r.send.length,0);
   const s=r.state;
   const noReason=run(NOON+H,s,[ok('holdings-latest.json',doc(AT2,[card('AAA','trim-review',{reasons:[]})]))]);   // 근거 없는 trim → 판단 없는 '새 검토' 안내뿐
-  a.equal(noReason.send.length,1);a.match(noReason.send[0].text,/^HAS 확인 필요 — 보유 종목 검토가 새로 올라왔어요/);a.doesNotMatch(noReason.send[0].text,SECRET);a.doesNotMatch(noReason.send[0].text,/근거 없음|환호성|곡소리 ·/);
+  a.equal(noReason.send.length,1);a.match(noReason.send[0].text,/^HAS 새 검토 — 보유 종목 검토/);a.doesNotMatch(noReason.send[0].text,REASONS);a.doesNotMatch(noReason.send[0].text,/근거 없음|환호성|곡소리 ·/);
   const old=run(NOON+9*DAY,s,[ok('holdings-latest.json',doc(AT1,[card('AAA','trim-review')]))]);   // 9일 전 trim
   a.equal(old.send.length,1);a.match(old.send[0].text,/8일 넘게 갱신되지 않았어요/);a.doesNotMatch(old.send[0].text,SECRET);
   const fut=run(NOON,s,[ok('holdings-latest.json',doc('2026-12-02T07:50:00+09:00',[card('AAA','trim-review')]))]);
@@ -157,7 +176,7 @@ test('가짜 GAS: 첫 실행 기준선만 저장·발송 0, 새 검토 3건 확�
   const g0=gas({now:NOON,reviews:all(AT1)});a.equal(g0.tg.length,0);a.deepEqual(Object.keys(g0.state.seen).sort(),Object.keys(A.FILES).sort());a.equal(g0.released,1);
   a.deepEqual(g0.reads,Object.keys(A.FILES),'공개 검토 파일 3개만 읽음');
   const g1=gas({now:NOON+H,reviews:all(AT2),props:{HAS_ALERT_STATE:g0.props.HAS_ALERT_STATE}});a.equal(g1.tg.length,3);
-  for(const t of g1.tg)a.doesNotMatch(t,SECRET);
+  for(const t of g1.tg){a.doesNotMatch(t,REASONS);a.match(t,/AAA사\(AAA\) 🟡 관망·보류/);a.match(t,/근거: HAS 참조/);}
   a.equal(Object.keys(g1.state.notified).length,3);a.match(g1.logs.at(-1),/발송 3\/3/);
   const g2=gas({now:NOON+2*H,reviews:all(AT2),props:{HAS_ALERT_STATE:g1.props.HAS_ALERT_STATE}});a.equal(g2.tg.length,0);});
 test('가짜 GAS: 부분 성공 뒤 예외 → 앞선 성공은 보전, 불명 건은 보낸 것으로 기록, 남은 건 중단 · 토큰은 로그에 없음',()=>{

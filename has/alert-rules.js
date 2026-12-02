@@ -1,8 +1,9 @@
 /* 능동 알림 규칙(순태씨 2026-12-01 '능동형 AI 투자 참모 작업 진행해', 채널 = 텔레그램) — 지피 CR-ALERT-1~3 반영판.
  * 순수 함수: 입력(검토 파일 읽기 결과·직전 알림 상태) → 보낼 알림 목록 + 새 상태. 네트워크·저장·주문 없음.
- * 1단계 범위(CR-ALERT-1): '자료 상태 안내'와 'HAS 확인 필요'만 보낸다. 종목·보유량·비중·금액·계좌·판단·근거 원문은 알림에 넣지 않는다.
- *   매수·매도·추가매수·비중 축소 같은 행동 문구는 엄격 합의·판단 관문과 순태씨 결정이 결속된 뒤 별도 승인으로만 허용(지금은 없음).
- *   카드의 verdict·finConnected·consensus로 판단하지 않는다(알림용 별도 투자판단 로직 없음). 사용자 wait 등 기존 판단은 그대로.
+ * 1단계 범위(CR-ALERT-1): '자료 상태 안내'와 '새 검토 안내'만 보낸다. 보유량·비중·금액·계좌·근거 원문(요지·이유·반론·출처)은 알림에 넣지 않는다.
+ *   (순태씨 2026-12-02 12시대 결정) 새 검토 안내에는 종목과 판단을 적고 근거는 'HAS 참조'로 둔다. 판단 문구는 앱 카드 표시와 똑같은 정책 —
+ *   매수 쪽은 재무·시세 검증 전 '판단 보류'(D4), 합의 상태는 카드의 consensus 기록으로(앱 HASReviewCards.consensusOf와 같은 규칙, 시험으로 대조).
+ *   알림용 별도 투자판단 로직은 없다(파일의 판단을 그대로 옮길 뿐, 발송 여부는 판단과 무관). 사용자 wait 등 기존 판단은 그대로.
  * 비중·현금 알림(2단계)은 승인 전 비활성 — 입력으로 받지 않는다.
  * 상태(state, v:3 — 지피 CR-ALERT-R3-2): {v:3, seen:{파일:관측 고수위 ms}, sent:{파일:전달 세대 ms}, notified:{id:{at,outcome,ref}}, fails:{id:{n,at,ref}}, pending:null|{id,at,ref}}.
  *   seen = 검증된 정상 관측 reviewedAt의 단조 증가 고수위(발송 여부와 무관하게 관측 즉시 올림, 후퇴 판정 기준).
@@ -23,7 +24,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(); else root.HASAlertRules = factory();
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  var H = 3600000, KST_MS = 9 * H, SKEW_MS = 5 * 60000, MAX_FAILS = 3, MAX_SEND = 5, MAX_TEXT = 400, MAX_KEYS = 60;
+  var H = 3600000, KST_MS = 9 * H, SKEW_MS = 5 * 60000, MAX_FAILS = 3, MAX_SEND = 5, MAX_TEXT = 1500, MAX_LINES = 10, MAX_KEYS = 60;
   /* 자료 상태 기준(투자판단 최신성 계약 아님): 검토 파일이 8일 넘게 안 바뀌면 '갱신 안 됨' 안내만. */
   var FILES = Object.freeze({
     'latest.json': Object.freeze({ label: '국내 곡소리 검토', maxAgeH: 192 }),
@@ -110,6 +111,30 @@
   function copy(s) { return JSON.parse(JSON.stringify(s)); }
   function clip(t) { return t.length > MAX_TEXT ? t.slice(0, MAX_TEXT - 1) + '…' : t; }
   var TAIL = '자세한 내용은 HAS 앱에서만 확인 · AI 참고 안내이며 투자 자문 아님 · 최종 결정은 순태씨';
+  /* 카드 표시 문구 — has/review-cards.js(VERDICT·HELD·CONS·consensusOf)와 같아야 한다(tests/alert-rules.test.cjs가 대조). */
+  var VLABEL = { 'buy-review': '🟢 매수 검토', 'add-review': '🟢 추가 매수 검토', 'hold-long': '🔵 장기보유', 'wait': '🟡 관망·보류', 'trim-review': '🟠 비중 축소 검토', 'sell-review': '🔴 매도 검토' };
+  var VHELD = { 'buy-review': '🧠 매수 후보 · 판단 보류(재무·시세 검증 전)', 'add-review': '🧠 추가 매수 후보 · 판단 보류(재무·시세 검증 전)' };
+  var CLABEL = { agreed: '🤝 지피 합의', solo: '🧑 클로 단독 의견', disagree: '⚖ 의견 불일치로 보류', 'no-response': '⌛ 지피 응답 없음 · 보류', expired: '⏰ 합의 기한(7일) 지남 · 다시 확인 필요', mismatch: '🧑 클로 단독 (합의 기록이 이 판단과 맞지 않음)' };
+  function kstDay(iso) { var t = Date.parse(iso); if (!Number.isFinite(t)) return ''; return new Date(t + KST_MS).toISOString().slice(0, 10); }
+  function consensusOf(c, d, now) {
+    var x = c && c.consensus; if (!x) return 'solo';
+    if (typeof x !== 'object' || ['agreed', 'disagree', 'no-response'].indexOf(x.status) < 0) return 'mismatch';
+    var m = typeof x.review === 'string' && /^GPT-REVIEW-ai-review-(\d{4})(\d{2})(\d{2})-\d{4}\.md$/.exec(x.review), day = kstDay(d.reviewedAt);
+    if (!m || x.date !== m[1] + '-' + m[2] + '-' + m[3] || x.date !== day || x.ticker !== c.ticker || x.market !== c.market || x.verdict !== c.verdict) return 'mismatch';
+    if (x.status !== 'agreed') return x.status;
+    var age = (now - Date.parse(x.date + 'T00:00:00+09:00')) / 86400000;
+    return age >= 0 && age <= 7 ? 'agreed' : 'expired';
+  }
+  function cardLabel(c, d, now) { return (VHELD[c.verdict] || VLABEL[c.verdict]) + ' · ' + CLABEL[consensusOf(c, d, now)]; }
+  /* 매도·축소 → 매수 쪽(보류) → 장기보유 → 관망 순, 같은 순위는 파일 순서. 최대 10줄, 나머지는 '외 n종목'. */
+  var ORDER = ['sell-review', 'trim-review', 'buy-review', 'add-review', 'hold-long', 'wait'];
+  function cardLines(d, now) {
+    var cs = d.cards.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return (ORDER.indexOf(a.c.verdict) - ORDER.indexOf(b.c.verdict)) || (a.i - b.i); });
+    var out = cs.slice(0, MAX_LINES).map(function (x) { return '• ' + (x.c.name === x.c.ticker || x.c.name.indexOf(x.c.ticker + ' ') === 0 ? x.c.name : x.c.name + '(' + x.c.ticker + ')') + ' ' + cardLabel(x.c, d, now); });
+    if (cs.length > MAX_LINES) out.push('… 외 ' + (cs.length - MAX_LINES) + '종목');
+    return out.join('\n');
+  }
+  var UPDATE_TAIL = '근거: HAS 참조\nAI 참고 안내이며 투자 자문 아님 · 최종 결정은 순태씨';
   /* 파일 하나 → 상태 분류. 정상이면 기준 시각(at). */
   function classify(f, st, now) {
     if (f.status === 'missing') return { bad: 'missing' };
@@ -149,7 +174,7 @@
       if (!own(st.seen, f.file)) { st.seen[f.file] = c.at; st.sent[f.file] = c.at; continue; }   // 첫 정상 관측: 기준선만 조용히 기록
       if (c.at > st.seen[f.file]) st.seen[f.file] = c.at;   // 관측 고수위는 발송 여부와 무관하게 즉시 올림(지피 CR-ALERT-R3-2)
       if (c.at > st.sent[f.file]) cands.push({ id: 'update|' + f.file, ref: c.at, level: 'info',
-        text: clip('HAS 확인 필요 — ' + meta.label + '가 새로 올라왔어요(기준 ' + kstLabel(c.at) + ').\n' + TAIL) });
+        text: clip('HAS 새 검토 — ' + meta.label + '(기준 ' + kstLabel(c.at) + ')\n' + cardLines(f.doc, now) + '\n' + UPDATE_TAIL) });
     }
     var send = [], held = [], blocked = [];
     for (var j = 0; j < cands.length; j++) {
@@ -191,6 +216,6 @@
   /* 호출하지 않은 것이 확실할 때(pending 저장 뒤 긴급 정지·수신 설정 변경·읽기 오류 확인) 발송 의도 취소: 보낸 기록·실패 횟수 없이 pending만 비움(지피 CR-ALERT-R3-1).
    * GAS는 이 상태 저장에 실패하면 pending을 그대로 두고, 다음 실행이 보수적으로 수신 불명 처리한다. */
   function cancel(state, item, now) { need(state, item, now); mine(state, item); var s = copy(state); s.pending = null; return s; }
-  return Object.freeze({ evaluate: evaluate, begin: begin, commit: commit, fail: fail, cancel: cancel, parseState: parseState, checkState: checkState, initialState: initialState, snapshotOk: snapshotOk, quiet: quiet, emptyState: emptyState, idInfo: idInfo,
-    FILES: FILES, MAX_SEND: MAX_SEND, MAX_TEXT: MAX_TEXT, MAX_FAILS: MAX_FAILS, MAX_KEYS: MAX_KEYS });
+  return Object.freeze({ evaluate: evaluate, begin: begin, commit: commit, fail: fail, cancel: cancel, parseState: parseState, checkState: checkState, initialState: initialState, snapshotOk: snapshotOk, quiet: quiet, cardLabel: cardLabel, cardLines: cardLines, emptyState: emptyState, idInfo: idInfo,
+    FILES: FILES, MAX_SEND: MAX_SEND, MAX_TEXT: MAX_TEXT, MAX_LINES: MAX_LINES, MAX_FAILS: MAX_FAILS, MAX_KEYS: MAX_KEYS });
 });
