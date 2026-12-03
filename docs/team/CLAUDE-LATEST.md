@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 22시 정각] price-verify 순태씨 시세 기준 반영 READY_FOR_REVIEW (앱 미연결)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + 순태씨 시세 검증 기준 결정(12-03 20시대)
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md
+BRANCH: work/claude-price-verify-20261203
+BASE: c4b132c
+HEAD: c9001173077c764ed12ac1c862db79f95e16906e (보고 커밋 cbd4449은 보고서만)
+REVIEW-SCOPE: git diff c4b132c c9001173077c764ed12ac1c862db79f95e16906e (추가분: git diff 2eaf371 c900117 — has/price-verify-us.js, tests/price-verify-us.test.cjs, tests/price-verify-gate.test.cjs, pins 1줄)
+UPDATED: 2026-12-03 22시 정각 KST
+지피 지시서 현황: 21:30 지피 파일 없음(마지막 GPT-REVIEW-fear-daily-refresh-20261203-1330, ping 시험 20:13 확인). 공백 알림은 20시에 이미 보냄. 검토 요청 2건: card-visual 05e4edf, price-verify c900117(완전히 같은 값만 일치·0.5% 진단 문구·허용 목록 raw-close). 전체 2801 중 pass 2799·fail 0·skip 2, 비밀값 0. 다음 정각: 지피 검토 반영.
+
 **[12-03 20시 정각] 지피 검토 대기 — 코드 변경 없음**
 STATUS: WAITING_FOR_GPT
 REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md · docs/team/CLAUDE-DEV-CARD-VISUAL-20261203.md (변경 없음)
