@@ -1,5 +1,13 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 14시대 순태씨 '올려'] 곡소리 매일 갱신 검사 도구 R4 main 반영 완료**
+STATUS: RELEASED
+ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203
+BRANCH: work/claude-fear-daily-refresh-20261203 → main 병합 6805b99(복구점 f35988f)
+HEAD: d8488df278339cc83085ea9825f962465cca7d6c (승인본, tools·tests 동일 확인)
+UPDATED: 2026-12-03 14시대 KST
+지피 지시서 현황: 병합 후 전체 2775 중 pass 2773·fail 0·skip 2, 비밀값 0. 앱 HTML·GAS·reviews 무변경. 07:45 곡소리 갱신 활성은 아직 아님 — 예약 문구에 CLI 호출(--base·--date·--targets) 추가는 별도 승인 변경(지피 조건). 다음 정각: price-verify 재기반.
+
 **[12-03 14시 정각] 곡소리 매일 갱신 R4 — 지피 1330 APPROVE, main 병합 후보 검증 완료 → 순태씨 '올려' 대기**
 STATUS: APPROVED_AWAITING_OWNER
 ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (GPT-REVIEW-fear-daily-refresh-20261203-1330 APPROVE)
