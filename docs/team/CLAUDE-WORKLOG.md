@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- SOONTAE-FIN-PRICE-CONNECT-20261202 ① price-verify 재기반 (2026-12-03 16시 정각 실행) — `work/claude-price-verify-20261203` `2eaf371` READY_FOR_REVIEW(앱 미연결).
 - SOONTAE-CARD-VISUAL-20261203 (2026-12-03 15시대 순태씨 대화 '시안처럼') — `work/claude-card-visual-20261203` `05e4edf` READY_FOR_REVIEW.
 - GPT-REVIEW-fear-daily-refresh-20261203-1330 (2026-12-03 14시 정각 실행) APPROVE(`d8488df`) — main 88a5ea1 병합 후보 검증 실패 0, 순태씨 '올려' 승인 요청 대상.
 - GPT-REVIEW-fear-daily-refresh-20261203-1130 / CR-FEAR-DAILY-R3-1 (2026-12-03 12시 정각 실행) CHANGES_REQUESTED(`1c6decb` 대상) — main 64e12f8 병합 `bf9d029` 후 반영 `d8488df`, 보고 `6c983b9` READY_FOR_REVIEW.
@@ -552,3 +553,4 @@
 - 2026-12-03 14시대 KST 순태씨 '예약도 바꿔'(최신 정보 제때·멈춤 금지): 07:45 예약(trig_01PaPJ5AD6gehfgo3SoFHvXW) 문구 개정 — 곡소리 활성 조건을 검사 도구 존재로, 발행 검사 CLI 필수(0만 커밋·3 중복 없음·1/2 보유만 재시도·main 이동 시 재검사), 갱신 못 한 모든 경우 '⚠ 갱신 안 됨'+마지막 검토일 알림, 푸시 뒤 latest 날짜 확인. 모의(main 5d695ea 기준 20261204 3종 무변경 갱신): CLI 종료 0 PUBLISHED×3, review-cards 11/11. 07:05 예약 무변경. COLLAB-PROTOCOL 7절 기록. 내일 07:45 첫 실가동 — 오늘 합의 신설2·제외5는 07:05 새 제안·지피 재확인으로 다시 처리.
 - 2026-12-03 14시대 KST 순태씨 대화: HD현대일렉트릭(곡소리 buy-review 1순위, 11-06 저점 342,500 → 12-03 587,000) 반등 계기로 '반등 관찰' 규칙 결정 + 환호성 정정(가격 위치=명단, 매도는 기업가치 대비·위대한 기업은 보유) → '적용해': 07:05(trig_01FLxaqXnAWZP1Lp1cE8MLnW)·07:45(trig_01PaPJ5AD6gehfgo3SoFHvXW) 예약 문구 개정, COLLAB-PROTOCOL 7절 기록. 카드 시인성 개편 '같이 진행'(재무·시세 연결 ①과 병행) — 시안 작성 중. 앱·reviews 무변경.
 - 2026-12-03 15시대 KST 순태씨 대화: 카드 시안(390px) 승인 '국내 미국 카드 모두 시안처럼' → `work/claude-card-visual-20261203` `05e4edf`: has/review-cards.js 카드 개편(색 띠·배지·숫자 표·단계 위치 막대(비율 없음, D4)·근거/위험 3줄+더보기·관망 접기·반등 관찰). 새 시험 6(변이 시 6 실패), 전체 2781 중 pass 2779·fail 0·skip 2, 비밀값 0, 브라우저 360·390·430 넘침 0·12px 미만 0. 관찰: 곡소리 화면 고정 메뉴 '환호성' 링크 세로 꺾임(기존 구역, 다음 단위). 다음: 지피 검토 → '올려' / 다음 정각 price-verify 재기반.
+- 2026-12-03 16:0x KST 정각 실행: 지피 새 파일 없음(카드 개편 검토 대기). 재무·시세 연결 ① price-verify 최신 main 재기반 `work/claude-price-verify-20261203` `2eaf371`(보고 `82f5eab`): has/price-verify-us.js 이식(앱 미연결) + toGateInput(관문 계약 v2 변환, match만) — 기본 trust → price-verifier-untrusted, 합성 trust → 조정 기준 차이 price-evidence-mismatch, 같은 기준이어도 0.5% 차이는 tolerance-undefined(실패 폐쇄). 새 시험 6(변이 1 실패), addedRuntimeFiles 등록. 전체 2799 중 pass 2797·fail 0·skip 2, 비밀값 0. 다음: 지피 검토 / 결정 필요(조정 기준·허용 오차) / fin-panel 시세 줄 연결(표시만).

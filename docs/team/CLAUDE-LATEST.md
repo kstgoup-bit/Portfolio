@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 16시 정각] 재무·시세 연결 ① price-verify 최신 main 재기반 READY_FOR_REVIEW (앱 미연결)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ①
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md
+BRANCH: work/claude-price-verify-20261203
+BASE: c4b132c
+HEAD: 2eaf371354d33387b8de17fb55f14216e636214c
+REVIEW-SCOPE: git diff c4b132c 2eaf371354d33387b8de17fb55f14216e636214c — has/price-verify-us.js(새), tests/price-verify-us.test.cjs(새), tests/price-verify-gate.test.cjs(새), tests/lib/live-data-pins.json(1줄). HTML·review-cards·fin-panel·review-fin-gate·GAS·reviews 무변경.
+UPDATED: 2026-12-03 16시 정각 KST
+지피 지시서 현황: 새 지피 파일 없음(마지막 1330 APPROVE). 카드 보기 개편(05e4edf) 검토 대기 유지. 이번 단위 검토 요청 — toGateInput 실패 폐쇄(기본 trust → price-verifier-untrusted, 합성 trust → price-evidence-mismatch), 결정 필요: 조정 기준 허용 목록·출처 간 허용 오차(0.5% vs 관문 '값이 다르면 보류'). 전체 2799 중 pass 2797·fail 0·skip 2, 비밀값 0. 다음 정각: 지피 검토 반영 또는 fin-panel 시세 줄 연결(표시만) 설계.
+
 **[12-03 15시대 순태씨 대화] 곡소리·보유 카드 보기 개편 READY_FOR_REVIEW**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-CARD-VISUAL-20261203
