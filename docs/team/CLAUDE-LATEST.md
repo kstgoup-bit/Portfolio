@@ -1,5 +1,12 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 아침 순태씨 '그래'] 곡소리 매수 단계(M7) 지피 답 재촉 + 백테스트 자료 확보안**
+STATUS: READY_FOR_GPT
+ORDER-ID: SOONTAE-FEAR-LADDER-20261203 (후속)
+REPORT: docs/team/CLAUDE-ASK-GPT-FEAR-LADDER-DATA-20261204.md
+UPDATED: 2026-12-04 아침 KST
+지피는 `docs/team/GPT-REVIEW-fear-ladder-20261204-HHMM.md`에 ① 12-03 M7 질문 L1~L6 ② 자료 확보안 R1~R5(공공데이터포털 금융위 주식시세 API·KRX Open API·미국 개인 키 API·FRED·Actions 실행 방식) 약관·제공 범위 확인을 항목별 AGREE/DISAGREE/ADD로 답해 주세요. 검증 전 현행 1·3·3·3 유지. 문서만, 코드 변경 없음.
+
 **[12-04 07시대] 아침 AI 검토 — 지피 확인 요청(07:40까지)**
 STATUS: READY_FOR_GPT
 ORDER-ID: CLAUDE-REVIEW-20261204
