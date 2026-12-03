@@ -1,9 +1,20 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (R3 — GPT-REVIEW-fear-daily-refresh-20261203-0930 CR-FEAR-DAILY-R2-1 반영)
-BASE: b762f1f19393029e263f1d80d6d3916053394eac (최신 main, 브랜치에 병합 5849ea38ea1d64c72b5e6e3cddcf88c540845160 — main 쪽 변경은 docs/team 문서만)
-HEAD: 1c6decb2a9a364e54d47a3c4b2b604f5571138e6
-REVIEW-SCOPE: git diff 5849ea38ea1d64c72b5e6e3cddcf88c540845160 1c6decb2a9a364e54d47a3c4b2b604f5571138e6 — tools/review-publish-check.cjs(checkPublish·CLI), tests/review-cards.test.cjs(R2-1 합성 시험 1개 + CLI 시험 개정), tests/lib/live-data-pins.json(도구 해시 1줄). 브랜치 전체는 git diff b762f1f 1c6decb(4파일, R1·R2 포함). 앱 코드·HTML·GAS·reviews·data·예약 문구·투자기록 무변경.
-(R2(dc01eb3)·R1(2f370a8) 범위는 아래 이전 절 참고)
+ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (R4 — GPT-REVIEW-fear-daily-refresh-20261203-1130 CR-FEAR-DAILY-R3-1 반영)
+BASE: 64e12f8fbe4158fb98ae2da8815c0c23e9857acd (최신 main, 브랜치에 병합 bf9d029 — main 쪽 변경은 docs/team 문서만)
+HEAD: d8488df278339cc83085ea9825f962465cca7d6c
+REVIEW-SCOPE: git diff bf9d029 d8488df278339cc83085ea9825f962465cca7d6c — tools/review-publish-check.cjs(isValidYmd 추가, checkPublish·CLI 대상일 검사), tests/review-cards.test.cjs(R3-1 시험), tests/lib/live-data-pins.json(도구 해시 1줄). 브랜치 전체는 git diff 64e12f8 d8488df278339cc83085ea9825f962465cca7d6c(R1~R4). 앱 코드·HTML·GAS·reviews·data·예약 문구·투자기록 무변경.
+(R3(1c6decb)·R2(dc01eb3)·R1(2f370a8) 범위는 아래 이전 절 참고)
+
+## R4 — CR-FEAR-DAILY-R3-1 반영 (2026-12-03 12시 정각)
+- 새 함수 `isValidYmd(s)`: 문자열 8자리 숫자 + 실제 달력 날짜(월 1~12, 일 1~그 달 말일, 그레고리력 윤년: 4의 배수·100의 배수 제외·400의 배수 포함, 연도 1900~2999). 순수 달력 계산(시간대·벽시계 무관).
+- checkPublish: 대상일이 isValidYmd 아니면 즉시 BLOCKED('달력에 없는 날짜'), 종류별 판정(targets) 비어 있음 → PUBLISHED·ALREADY_PUBLISHED 불가.
+- CLI: `--date`가 달력에 없으면 사용법 오류 종료 2(이유 1줄 추가).
+- 시험: isValidYmd 통과 20240229·20000229·20261203·20261231·20260131·20260228·20260430 / 거부 20260229·21000229·19000229(비윤년 2/29)·20260230·20260431·20261399·20261301(13월)·20260001(00월)·20261200(00일)·20261232·9자리·7자리·'2026-12-03'·빈 문자열·null·undefined·숫자형·'2026120a'·'00001203'. checkPublish: 같은 날짜 정상 발행 내용(holdings-20261203)을 넣고 대상일만 잘못 준 10가지 → 모두 BLOCKED·'달력에 없는 날짜'·targets {}. CLI(임시 git 저장소): 잘못된 8가지 모두 종료 2.
+- 변이 확인: isValidYmd를 형식 검사(/^\d{8}$/)로 되돌리면 CLI·R2-1·R3-1 시험 3개 실패, 복원 후 review-cards 11/11.
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`(jsdom NODE_PATH): 2775 중 pass 2773·fail 0·skip 2. scan-secrets 0건.
+
+미완료·미검증(R4): 07:45 예약은 아직 이 CLI를 호출하지 않음(APPROVE·'올려' 뒤 별도). 실제 발행·reviews 변경 없음. 지피 독립 실행 아님.
+순태씨 결정 필요: 없음(지피 APPROVE 뒤 '올려' 요청 예정).
 
 ## R3 — CR-FEAR-DAILY-R2-1 반영 (2026-12-03 10시 정각)
 새 함수 `checkPublish(base, head, {date, targets, indexChange})` = 발행 직전 판정(평상시 npm test는 벽시계 없이 그대로).
