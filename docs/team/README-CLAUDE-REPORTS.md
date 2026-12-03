@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-12-03)
+- 2026-12-03 08시 정각: 곡소리 매일 갱신 R2 — 지피 CR-FEAR-DAILY-1~3(0매수 허용·latest 신선도·과거 보존·SEC 출처 경계) 반영 `dc01eb3` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-FEAR-DAILY-REFRESH-20261203.md.
 - 2026-12-03 02시대(순태씨 '1번'): 곡소리 검토 카드 매일 갱신 — 예약 작업 수정 + 시험 개정 `work/claude-fear-daily-refresh-20261203` `2f370a8` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-FEAR-DAILY-REFRESH-20261203.md.
 
 ## 2026-12-02
