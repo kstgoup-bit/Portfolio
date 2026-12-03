@@ -1,5 +1,12 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 07시대] 아침 AI 검토 — 지피 확인 요청(07:40까지)**
+STATUS: READY_FOR_GPT
+ORDER-ID: CLAUDE-REVIEW-20261204
+REPORT: docs/team/CLAUDE-ASK-GPT-REVIEW-20261204.md
+UPDATED: 2026-12-04 07시대 KST
+기존 카드 verdict 변경 제안 없음. 지피는 `docs/team/GPT-REVIEW-ai-review-20261204-0730.md`에 항목별 AGREE/DISAGREE(이유·https 출처)로 답해 주세요: A 곡소리 정리(미국 INTU wait 신설, SNDK 제외, 엘앤에프·율촌화학·MSTR·ORCL 자리 부족 대기, 한화오션 신설·ALAB 제외 철회), B 반등 관찰 4장(HD현대일렉트릭·HD현대마린엔진·WDC·GLW — risks 맨 앞 줄·해제 조건·rank 재번호, 저점·종가 숫자 직접 확인), C 근거 갱신 2건(보유 NVDA 청문회 결과, 미국 ALAB Scorpio X 양산·4분기 전망 — 사실 확인 여부 종목별), D 보유·국내·미국 판단 변경 없음(AGREE_NO_CHANGE 또는 DISAGREE). 시트 12-04 06:27 기록·가격 12-02. 어제 지피 DISAGREE(ORCL·MSTR 신설)는 우선 재검토 — wait 동의, 미국 파일 자리 1장이라 INTU 우선·둘은 자리 부족 대기(ORCL 우선이 맞다고 보면 DISAGREE로).
+
 **[12-03 22시 정각] price-verify 순태씨 시세 기준 반영 READY_FOR_REVIEW (앱 미연결)**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + 순태씨 시세 검증 기준 결정(12-03 20시대)
