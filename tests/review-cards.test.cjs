@@ -94,11 +94,65 @@ test('CR-FEAR-DAILY-2: CLI가 git 이전 커밋과 작업 폴더를 비교(임�
   const fe=JSON.stringify(fdoc([buy('000001',1),card('000002')],{reviewedAt:'2026-12-02T07:46:00+09:00'})),fu=JSON.stringify(fdoc([card('AAA',{market:'US'})],{reviewedAt:'2026-12-02T07:46:00+09:00'}));
   for(const [f,b] of [['holdings-20261202.json',d1],['holdings-latest.json',d1],['fear-20261202.json',fe],['latest.json',fe],['fear-us-20261202.json',fu],['fear-us-latest.json',fu],['index.json',ix(['holdings-20261202.json'])]])w(f,b);
   g('add','-A');g('commit','-qm','base');const sha=g('rev-parse','HEAD');
-  fs.mkdirSync(path.join(d,'tools'));fs.mkdirSync(path.join(d,'has'));fs.copyFileSync(path.join(__dirname,'../tools/review-publish-check.cjs'),path.join(d,'tools/review-publish-check.cjs'));fs.copyFileSync(path.join(__dirname,'../has/review-cards.js'),path.join(d,'has/review-cards.js'));
+  fs.mkdirSync(path.join(d,'tools'));fs.mkdirSync(path.join(d,'has'));fs.copyFileSync(path.join(__dirname,'../tools/review-publish-check.cjs'),path.join(d,'tools/review-publish-check.cjs'));fs.copyFileSync(path.join(__dirname,'../has/review-cards.js'),path.join(d,'has/review-cards.js'));fs.copyFileSync(path.join(__dirname,'../tools/consensus-evidence.cjs'),path.join(d,'tools/consensus-evidence.cjs'));
   const run=(...x)=>{try{return {code:0,out:execFileSync(process.execPath,[path.join(d,'tools/review-publish-check.cjs'),'--base',sha,...x],{cwd:d,encoding:'utf8'})};}catch(e){return {code:e.status,out:String(e.stdout)};}};
   w('holdings-20261203.json',d2);w('holdings-latest.json',d2);
-  a.equal(run('--no-index-change').code,0);
+  a.equal(run('--no-index-change').code,4);                                               // R2-1: 대상일·대상 없으면 진단 전용(성공 아님)
+  a.equal(run('--no-index-change','--date','20261203','--targets','holdings').code,0);     // 보유만 오늘 발행
+  const nu=run('--no-index-change','--date','20261203','--targets','holdings,fear');a.equal(nu.code,1);a.equal(JSON.parse(nu.out).targets.fear.status,'NOT_UPDATED');
+  a.equal(run('--date','20261203').code,2);a.equal(run('--date','2026-12-03','--targets','holdings').code,2);
   w('holdings-latest.json',d1);const r=run('--no-index-change');a.equal(r.code,1);a.match(r.out,/과거 복귀/);a.equal(JSON.parse(r.out).kinds.fear.ok,true); // 곡소리만 따로 판정 가능
   w('holdings-latest.json',d2);w('holdings-20261202.json',d2);a.match(run().out,/과거 날짜 파일 수정/);
   fs.rmSync(d,{recursive:true,force:true});
+});
+
+test('CR-FEAR-DAILY-R2-1 합성: 발행 직전 판정 — 대상일·대상 종류 결속, 새 파일 전부 검사, index 새 항목 제한, consensus 거부, 공통 차단',()=>{
+  const ix=f=>JSON.stringify({v:1,files:f}),h=(day,hm,x)=>H(day,hm,x);
+  const F=(day,hm,cards,o)=>JSON.stringify(fdoc(cards,Object.assign({reviewedAt:day+'T'+hm+':00+09:00'},o||{})));
+  const U=(day,hm,cards)=>F(day,hm,cards||[card('AAA',{market:'US'})]);
+  const f2=F('2026-12-02','07:46',[buy('000001',1),card('000002')]),u2=U('2026-12-02','07:46'),h2=h('2026-12-02','07:46');
+  const baseO={'fear-20261202.json':f2,'latest.json':f2,'fear-us-20261202.json':u2,'fear-us-latest.json':u2,'holdings-20261202.json':h2,'holdings-latest.json':h2,'index.json':ix(['fear-20261202.json'])};
+  const base=M(baseO),pub=(head,targets,o)=>P.checkPublish(base,M(Object.assign({},baseO,head)),Object.assign({date:'20261203',targets},o||{}));
+  const okp=(x,st)=>{a.equal(x.ok,true,JSON.stringify(x,null,1));a.equal(x.status,st);};
+  const nok=(x,re)=>{a.equal(x.ok,false);a.match(JSON.stringify(x),re);};
+  // 정상: 대상일 유효한 0매수 갱신 + index 무변경
+  const f3=F('2026-12-03','07:46',[card('000002'),card('000005')]);
+  okp(pub({'fear-20261203.json':f3,'latest.json':f3},['fear'],{indexChange:false}),'PUBLISHED');
+  // 정상: 세 종류 모두 + 새 파일만 index 추가
+  const u3=U('2026-12-03','07:46'),h3=h('2026-12-03','07:46');
+  okp(pub({'fear-20261203.json':f3,'latest.json':f3,'fear-us-20261203.json':u3,'fear-us-latest.json':u3,'holdings-20261203.json':h3,'holdings-latest.json':h3,'index.json':ix(['fear-20261202.json','fear-20261203.json'])},['fear','fear-us','holdings']),'PUBLISHED');
+  // 정상: 곡소리 실패를 빼고 보유만 최종 후보로 재검사
+  okp(pub({'holdings-20261203.json':h3,'holdings-latest.json':h3},['holdings'],{indexChange:false}),'PUBLISHED');
+  // 정상: 같은 날 이미 발행된 기준에서 정상 후속 시각
+  const b3=M(Object.assign({},baseO,{'holdings-20261203.json':h3,'holdings-latest.json':h3}));const h4=h('2026-12-03','09:10');
+  const fol=P.checkPublish(b3,M(Object.assign({},baseO,{'holdings-20261203.json':h3,'holdings-20261203-0910.json':h4,'holdings-latest.json':h4})),{date:'20261203',targets:['holdings']});okp(fol,'PUBLISHED');
+  // 같은 날 재실행(변경 없음) = ALREADY_PUBLISHED(새 발행 아님), base=head 당일 미갱신 = NOT_UPDATED 실패
+  const same=P.checkPublish(b3,b3,{date:'20261203',targets:['holdings'],indexChange:false});okp(same,'ALREADY_PUBLISHED');a.equal(same.targets.holdings.status,'ALREADY_PUBLISHED');
+  const nu=P.checkPublish(base,base,{date:'20261203',targets:['holdings'],indexChange:false});nok(nu,/미갱신/);a.equal(nu.targets.holdings.status,'NOT_UPDATED');
+  a.equal(P.runAll(base,base,{indexChange:false}).ok,true); // 진단 runAll 통과는 성공 근거가 아님(위 NOT_UPDATED와 대비)
+  // 음성: 최신보다 오래된 신규 파일(소급 사본) — 정상 오늘자와 함께여도 차단
+  const old=h('2026-12-01','07:46');
+  const ro=pub({'holdings-20261201.json':old,'holdings-20261203.json':h3,'holdings-latest.json':h3},['holdings']);nok(ro,/소급/);
+  a.ok(ro.newFiles['holdings-20261201.json'].some(e=>/대상일/.test(e))&&ro.newFiles['holdings-20261201.json'].some(e=>/소급/.test(e)));a.deepEqual(ro.newFiles['holdings-20261203.json'],[]);
+  // 음성: 잘못된 kind/카드의 신규 비최신 파일 + index 추가
+  const badKind=JSON.stringify(Object.assign(JSON.parse(h('2026-12-03','07:40')),{kind:'fear'})),badCard=F('2026-12-03','07:40',[card('000002',{market:'US'})]);
+  nok(pub({'holdings-20261203-0740.json':badKind,'holdings-20261203.json':h3,'holdings-latest.json':h3,'index.json':ix(['fear-20261202.json','holdings-20261203-0740.json'])},['holdings']),/kind/);
+  const r2=pub({'fear-20261203-0740.json':badCard,'fear-20261203.json':f3,'latest.json':f3,'index.json':ix(['fear-20261202.json','fear-20261203-0740.json'])},['fear']);nok(r2,/시장/);a.ok(r2.errors.some(e=>/검증한 새 날짜 파일이 아님/.test(e)));
+  // 음성: 신규 consensus 필드(카드·문서)
+  const cons=F('2026-12-03','07:46',[card('000002',{consensus:{review:'GPT-REVIEW-x.md',verdict:'wait'}})]);
+  a.equal(R.validate(JSON.parse(cons)).cards.length,1);
+  nok(pub({'fear-20261203.json':cons,'latest.json':cons},['fear']),/consensus/);
+  const consDoc=JSON.stringify(Object.assign(JSON.parse(f3),{consensus:{}}));nok(pub({'fear-20261203.json':consDoc,'latest.json':consDoc},['fear']),/consensus/);
+  // 음성: 공통 보존 실패는 대상 종류가 PUBLISHED여도 전체 차단
+  const pres=pub({'holdings-20261202.json':h('2026-12-02','07:46',{headline:'고침'}),'holdings-20261203.json':h3,'holdings-latest.json':h3},['holdings']);
+  a.equal(pres.targets.holdings.status,'PUBLISHED');nok(pres,/과거 날짜 파일 수정/);a.equal(pres.status,'BLOCKED');
+  nok(pub({'holdings-20261203.json':h3,'holdings-latest.json':h3,'index.json':ix(['fear-20261202.json','holdings-20261203.json'])},['holdings'],{indexChange:false}),/index/);
+  // 음성: 대상 아닌 종류의 변경(곡소리 실패분을 빼지 않고 보유만 대상으로 판정)
+  const rr=pub({'fear-20261203.json':f3,'latest.json':f3,'holdings-20261203.json':h3,'holdings-latest.json':h3},['holdings']);nok(rr,/대상이 아님|대상이 아닌/);a.equal(rr.targets.fear.status,'BLOCKED');
+  // 음성: 대상일·대상 형식
+  nok(P.checkPublish(base,base,{targets:['holdings']}),/대상일/);nok(P.checkPublish(base,base,{date:'20261203',targets:['x']}),/대상 종류/);nok(P.checkPublish(base,base,{date:'20261203',targets:[]}),/대상 종류/);
+  // 음성: 미래 날짜 새 파일
+  const h5=h('2026-12-04','07:46'),rf=pub({'holdings-20261204.json':h5,'holdings-latest.json':h5},['holdings']);nok(rf,/대상일/);a.ok(rf.newFiles['holdings-20261204.json'].some(e=>/대상일/.test(e)));
+  // 대상 아닌 종류의 새 파일은 새 파일 검사에서도 차단
+  const rn=pub({'fear-us-20261203.json':u3,'fear-us-latest.json':u3,'holdings-20261203.json':h3,'holdings-latest.json':h3},['holdings']);nok(rn,/대상이 아닌 종류/);a.ok(rn.newFiles['fear-us-20261203.json'].some(e=>/대상이 아닌 종류/.test(e)));
 });

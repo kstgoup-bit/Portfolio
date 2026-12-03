@@ -6,8 +6,16 @@
  *    이름 순서와 reviewedAt 순서 일치, 최신 시각 동률인데 내용이 다르면 보류). 벽시계(지금 시각)는 쓰지 않는다.
  *  - checkIndex / checkPreserved: index 이름·중복·존재, 이전 main 대비 날짜 파일 원문 보존·index 앞부분 보존·새 파일만 추가.
  *  - usFearTickers: R.validate를 통과한 미국 곡소리 기록(latest·fear-us 날짜 파일)의 미국 카드 티커만(SEC 수집 목록 출처 확인용).
- * CLI: node tools/review-publish-check.cjs --base <이전 main SHA> [--no-index-change]  → 종류별 결과 JSON, 실패 시 종료 코드 1. */
+ *  - checkPublish (지피 CR-FEAR-DAILY-R2-1): 발행 직전 판정. 명시한 KST 대상일·발행 대상 종류로, 대상마다 최신 사본이 그날의
+ *    새 파일이고 이전 main 최신 시각 이후인지(같은 날 이미 같은 내용이 발행돼 있으면 ALREADY_PUBLISHED, 미갱신은 NOT_UPDATED 실패),
+ *    이번에 새로 생긴 날짜 파일 전부의 종류·문서·시각·대상일·이전 최신 이후 조건, 새 index 항목 = 이번에 검증한 새 파일만,
+ *    합의 발행 비활성(PUBLISH_ENABLED=false) 동안 새 파일 카드의 consensus 필드 거부, 대상 아닌 종류는 변경 없음,
+ *    index·보존 실패는 종류별 ok와 무관하게 전체 차단. 기존 역사 파일은 고치지 않는다(검사만).
+ * CLI(발행 판정): node tools/review-publish-check.cjs --base <이전 main SHA> --date <KST YYYYMMDD> --targets fear,fear-us,holdings [--no-index-change]
+ *   종료 0 = 대상 전부 PUBLISHED, 3 = 차단 없음이나 일부·전부 ALREADY_PUBLISHED(새 발행 아님), 1 = 차단, 2 = 사용법.
+ * CLI(진단): --date·--targets 없이 --base 만 주면 종료 4(DIAGNOSTIC_ONLY) — 차단이 없어도 '당일 갱신 성공' 근거가 아니다. */
 const fs = require('fs'), path = require('path'), R = require('../has/review-cards.js');
+const { PUBLISH_ENABLED } = require('./consensus-evidence.cjs');
 
 const KINDS = {
   fear: { prefix: 'fear', latest: 'latest.json', market: 'KR', max: 10, kind: 'fear', ranked: true },
@@ -94,6 +102,73 @@ function checkPreserved(base, head, opts) {
   return errs;
 }
 
+const kindOf = name => Object.keys(KINDS).find(k => datedRe(KINDS[k].prefix).test(name)) || null;
+function maxT(files, kindName) {
+  let best = null;
+  for (const [name, body] of files) if (kindOf(name) === kindName) { const doc = parse(body), at = doc && kst(doc.reviewedAt); if (at && (best == null || at.t > best)) best = at.t; }
+  return best;
+}
+function hasConsensus(doc) {
+  if (!doc || typeof doc !== 'object') return false;
+  if (Object.prototype.hasOwnProperty.call(doc, 'consensus')) return true;
+  return Array.isArray(doc.cards) && doc.cards.some(c => c && typeof c === 'object' && Object.prototype.hasOwnProperty.call(c, 'consensus'));
+}
+
+/* 발행 직전 판정. base·head: Map(name → body). opts: { date: 'YYYYMMDD'(KST), targets: ['fear'|'fear-us'|'holdings'...], indexChange } */
+function checkPublish(base, head, opts) {
+  const o = opts || {}, errs = [];
+  const date = o.date, targets = Array.isArray(o.targets) ? o.targets : [];
+  if (!/^\d{8}$/.test(date || '')) errs.push('대상일(KST YYYYMMDD) 없음·형식 아님');
+  if (!targets.length || targets.some(t => !KINDS[t]) || new Set(targets).size !== targets.length) errs.push('발행 대상 종류 없음·알 수 없음·중복: ' + JSON.stringify(targets));
+  if (!base) errs.push('이전 main 기준 없음');
+  if (errs.length) return { ok: false, status: 'BLOCKED', errors: errs, targets: {}, newFiles: {}, common: null };
+  const common = runAll(base, head, { indexChange: o.indexChange });
+  const newNames = [...head.keys()].filter(n => isDated(n) && !base.has(n)).sort();
+  const newFiles = {};
+  for (const name of newNames) {
+    const k = kindOf(name), e = [], doc = parse(head.get(name)), at = doc && kst(doc.reviewedAt), m = datedRe(KINDS[k].prefix).exec(name);
+    if (!targets.includes(k)) e.push('이번 발행 대상이 아닌 종류(' + k + ')의 새 파일');
+    if (!at) e.push('reviewedAt 없음·JSON 아님');
+    else {
+      if (at.day !== m[1] || (m[2] && at.hm !== m[2])) e.push('파일명 날짜·시각 ≠ reviewedAt KST');
+      if (m[1] !== date) e.push('새 파일 날짜 ' + m[1] + ' ≠ 대상일 ' + date + ' (과거·미래 사본 추가 금지)');
+      const bt = maxT(base, k);
+      if (bt != null && !(at.t > bt)) e.push('이전 main 최신 검토 시각보다 늦지 않음(소급 사본 금지)');
+    }
+    e.push(...checkDoc(head.get(name), k));
+    if (!PUBLISH_ENABLED && hasConsensus(doc)) e.push('합의 발행 비활성(PUBLISH_ENABLED=false) 동안 새 카드의 consensus 필드 금지');
+    newFiles[name] = e;
+  }
+  const bi = parse(base.get('index.json') || ''), hi = parse(head.get('index.json') || '');
+  const indexNew = [];
+  if (bi && hi && Array.isArray(bi.files) && Array.isArray(hi.files))
+    for (const f of hi.files.slice(bi.files.length)) if (!(f in newFiles) || newFiles[f].length) indexNew.push('새 index 항목 ' + f + ' 은 이번 발행에서 검증한 새 날짜 파일이 아님');
+  const tres = {};
+  for (const k of Object.keys(KINDS)) {
+    const K = KINDS[k], cur = common.kinds[k], e = [];
+    if (!targets.includes(k)) {
+      if (head.get(K.latest) !== base.get(K.latest)) e.push(K.latest + ' 변경 — 이번 발행 대상이 아님(실패한 종류는 변경을 빼고 다시 검사)');
+      if (newNames.some(n => kindOf(n) === k)) e.push('대상 아닌 종류의 새 날짜 파일');
+      tres[k] = { target: false, status: e.length ? 'BLOCKED' : 'UNCHANGED', newest: cur.newest, errors: e };
+      continue;
+    }
+    let status;
+    if (!cur.ok || !cur.newest) { status = 'BLOCKED'; e.push(...cur.errors); }
+    else if (!cur.newest.startsWith(K.prefix + '-' + date)) { status = 'NOT_UPDATED'; e.push('최신 사본 ' + cur.newest + ' 이 대상일 ' + date + ' 것이 아님 — 미갱신(성공 아님)'); }
+    else if (newNames.includes(cur.newest)) status = newFiles[cur.newest].length ? 'BLOCKED' : 'PUBLISHED';
+    else if (head.get(K.latest) === base.get(K.latest) && !newNames.some(n => kindOf(n) === k)) status = 'ALREADY_PUBLISHED';
+    else { status = 'BLOCKED'; e.push('최신 사본이 새 파일이 아닌데 latest·사본이 바뀜'); }
+    tres[k] = { target: true, status, newest: cur.newest, errors: e };
+  }
+  const blockedNew = Object.values(newFiles).some(e => e.length);
+  const commonBlocked = common.index.length > 0 || common.preserved.length > 0;
+  const anyBad = Object.values(tres).some(x => x.status === 'BLOCKED' || x.status === 'NOT_UPDATED');
+  const ok = !commonBlocked && !blockedNew && !indexNew.length && !anyBad && common.ok;
+  const allPub = targets.every(t => tres[t].status === 'PUBLISHED');
+  const status = !ok ? 'BLOCKED' : allPub ? 'PUBLISHED' : 'ALREADY_PUBLISHED';
+  return { ok, status, date, errors: indexNew, targets: tres, newFiles, common };
+}
+
 function readDir(dir) { const m = new Map(); for (const f of fs.readdirSync(dir)) if (/\.json$/.test(f)) m.set(f, fs.readFileSync(path.join(dir, f), 'utf8')); return m; }
 
 function usFearTickers(dir) {
@@ -122,12 +197,20 @@ function gitSnapshot(sha, cwd) {
 }
 
 if (require.main === module) {
-  const a = process.argv.slice(2), bi = a.indexOf('--base'), sha = bi >= 0 ? a[bi + 1] : '';
-  const root = path.join(__dirname, '..');
-  if (!/^[0-9a-f]{7,40}$/.test(sha || '')) { console.error('사용법: --base <이전 main SHA> [--no-index-change]'); process.exit(2); }
-  const r = runAll(gitSnapshot(sha, root), readDir(path.join(root, 'reviews')), { indexChange: a.includes('--no-index-change') ? false : undefined });
+  const a = process.argv.slice(2), arg = f => { const i = a.indexOf(f); return i >= 0 ? a[i + 1] : undefined; };
+  const sha = arg('--base'), date = arg('--date'), tg = arg('--targets'), root = path.join(__dirname, '..');
+  const usage = '사용법: --base <이전 main SHA> --date <KST YYYYMMDD> --targets fear,fear-us,holdings [--no-index-change]';
+  if (!/^[0-9a-f]{7,40}$/.test(sha || '')) { console.error(usage); process.exit(2); }
+  const opts = { indexChange: a.includes('--no-index-change') ? false : undefined }, base = gitSnapshot(sha, root), head = readDir(path.join(root, 'reviews'));
+  if (date === undefined && tg === undefined) {
+    const r = runAll(base, head, opts); r.status = r.ok ? 'DIAGNOSTIC_ONLY' : 'BLOCKED';
+    r.note = '진단 전용 — 대상일·대상 종류 없이 통과해도 당일 갱신 성공이 아님';
+    console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 4 : 1);
+  }
+  if (!/^\d{8}$/.test(date || '') || !tg) { console.error(usage); process.exit(2); }
+  const r = checkPublish(base, head, Object.assign(opts, { date, targets: tg.split(',').filter(Boolean) }));
   console.log(JSON.stringify(r, null, 1));
-  process.exit(r.ok ? 0 : 1);
+  process.exit(!r.ok ? 1 : r.status === 'PUBLISHED' ? 0 : 3);
 }
 
-module.exports = { KINDS, checkDoc, checkLatest, checkIndex, checkPreserved, usFearTickers, runAll, readDir, gitSnapshot };
+module.exports = { KINDS, checkDoc, checkLatest, checkIndex, checkPreserved, checkPublish, usFearTickers, runAll, readDir, gitSnapshot };
