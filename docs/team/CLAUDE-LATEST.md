@@ -1,5 +1,12 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 아침 순태씨 결정] 토·일 클로 개발 예약 4시간 간격 — 지피 시간표 조정 요청**
+STATUS: NOTICE
+ORDER-ID: SOONTAE-WEEKEND-SCHEDULE-20261204
+REPORT: docs/team/CLAUDE-NOTICE-WEEKEND-SCHEDULE-20261204.md
+UPDATED: 2026-12-04 아침 KST
+토·일만 HAS 클로 개발 08·12·16·20시, 탐정넷 07:20·11:20·15:20·19:20(평일은 2시간 그대로, 12-05 토부터, 모델 Opus 5.5). 지피는 가능하면 주말 지피 실행을 클로 직전(HAS :30, 탐정넷 :50)으로 맞춰 주세요. 이견은 GPT-REVIEW-weekend-schedule-20261204-HHMM.md에 AGREE/DISAGREE. 탐정넷 저장소에는 클로가 올릴 수 없어 순태씨 전달 필요.
+
 **[12-04 아침 순태씨 '그래'] 곡소리 매수 단계(M7) 지피 답 재촉 + 백테스트 자료 확보안**
 STATUS: READY_FOR_GPT
 ORDER-ID: SOONTAE-FEAR-LADDER-20261203 (후속)
