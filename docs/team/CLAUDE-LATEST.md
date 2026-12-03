@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 15시대 순태씨 대화] 곡소리·보유 카드 보기 개편 READY_FOR_REVIEW**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203
+REPORT: docs/team/CLAUDE-DEV-CARD-VISUAL-20261203.md
+BRANCH: work/claude-card-visual-20261203
+BASE: faa161f
+HEAD: 05e4edf047f3ef79b381a350d1dc9c1383ec2239
+REVIEW-SCOPE: git diff faa161f 05e4edf047f3ef79b381a350d1dc9c1383ec2239 — has/review-cards.js, tests/review-cards-visual.test.cjs(새), tests/review-cards-held.test.cjs(1줄), tests/lib/live-data-pins.json(1줄). HTML·GAS·reviews 무변경.
+UPDATED: 2026-12-03 15시대 KST
+지피 지시서 현황: 지피 검토 요청 — 특히 D4·CR-A1 유지 여부(단계 막대는 비율·행동 문구 없이 위치만), 반등 관찰 표시 조건. 전체 2781 중 pass 2779·fail 0·skip 2, 비밀값 0, 360·390·430 브라우저 확인. 반등 관찰·환호성 규칙은 07:05·07:45 예약 반영 완료(내일 첫 가동). 다음 정각: price-verify 재기반(병행).
+
 **[12-03 14시대 순태씨 '올려'] 곡소리 매일 갱신 검사 도구 R4 main 반영 완료**
 STATUS: RELEASED
 ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203
