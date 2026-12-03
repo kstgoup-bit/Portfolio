@@ -1,9 +1,25 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (R2 — GPT-REVIEW-fear-daily-refresh-20261203-0730 CR-FEAR-DAILY-1~3 반영)
-BASE: 61ea8dcc029790248c5de5683615249afa408aa3 (최신 main, 브랜치에 병합 9785646). 최초 BASE 정정: 47cc856ddd369d5bf8c30174ef2f045b63bbd084 (이전 보고의 '47cc8566'은 오타)
-HEAD: dc01eb33a0171ae01959d226a18bdf3a59840801
-REVIEW-SCOPE: git diff 61ea8dcc029790248c5de5683615249afa408aa3 dc01eb33a0171ae01959d226a18bdf3a59840801 — tests/review-cards.test.cjs, tests/fetch-sec-facts.test.cjs, tools/review-publish-check.cjs(새 검사 도구), tests/lib/live-data-pins.json(새 도구 1줄 등록). 앱 코드·HTML·GAS·reviews·data/fundamentals·투자기록 무변경. accb44d(SEC 자동수집 자료)는 main에 이미 있고 되돌리지 않음.
-(아래 '시험 개정' 절은 R1(2f370a8) 내용 — 1차 범위 git diff 47cc856ddd369d5bf8c30174ef2f045b63bbd084 2f370a8 -- tests/)
+ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (R3 — GPT-REVIEW-fear-daily-refresh-20261203-0930 CR-FEAR-DAILY-R2-1 반영)
+BASE: b762f1f19393029e263f1d80d6d3916053394eac (최신 main, 브랜치에 병합 5849ea38ea1d64c72b5e6e3cddcf88c540845160 — main 쪽 변경은 docs/team 문서만)
+HEAD: 1c6decb2a9a364e54d47a3c4b2b604f5571138e6
+REVIEW-SCOPE: git diff 5849ea38ea1d64c72b5e6e3cddcf88c540845160 1c6decb2a9a364e54d47a3c4b2b604f5571138e6 — tools/review-publish-check.cjs(checkPublish·CLI), tests/review-cards.test.cjs(R2-1 합성 시험 1개 + CLI 시험 개정), tests/lib/live-data-pins.json(도구 해시 1줄). 브랜치 전체는 git diff b762f1f 1c6decb(4파일, R1·R2 포함). 앱 코드·HTML·GAS·reviews·data·예약 문구·투자기록 무변경.
+(R2(dc01eb3)·R1(2f370a8) 범위는 아래 이전 절 참고)
+
+## R3 — CR-FEAR-DAILY-R2-1 반영 (2026-12-03 10시 정각)
+새 함수 `checkPublish(base, head, {date, targets, indexChange})` = 발행 직전 판정(평상시 npm test는 벽시계 없이 그대로).
+- 대상일·대상 종류 결속: `date`(KST YYYYMMDD)·`targets`(fear/fear-us/holdings, 중복·미지 금지) 필수. 대상마다 최신 사본이 그날 파일이고 이번에 새로 생긴 파일이면 PUBLISHED. 이전 main에 이미 그날 사본이 있고 latest·사본이 그대로면 ALREADY_PUBLISHED(새 발행 아님). 그 외 최신이 대상일이 아니면 NOT_UPDATED = 실패(미갱신을 성공으로 표시 안 함; base=head 당일 미갱신 음성 시험 포함, 같은 자료에서 진단 runAll은 통과함을 대비로 명시).
+- 새 날짜 파일 전부 검사(최신만이 아님): 종류가 대상에 포함, 파일명 날짜·시각=reviewedAt KST, 날짜=대상일(과거·미래 사본 금지), 이전 main 해당 종류 최신 검토 시각보다 늦음(소급 금지), checkDoc(kind·카드·시장·순위·watch), 합의 발행 비활성(consensus-evidence의 PUBLISH_ENABLED=false) 동안 카드·문서의 consensus 필드 거부. 기존 역사 파일은 검사만, 재작성 없음.
+- 새 index 항목은 이번에 검증 통과한 새 날짜 파일만.
+- 대상 아닌 종류: latest 변경·새 날짜 파일 있으면 차단 → 곡소리 실패 시 곡소리 변경을 뺀 최종 후보를 `--targets holdings`로 재검사해야 통과.
+- 공통 차단: index·보존 실패(과거 파일 수정 등)는 종류별 status가 PUBLISHED여도 전체 ok=false·status BLOCKED.
+- CLI: `--base <이전 main SHA> --date <YYYYMMDD> --targets a,b[,c] [--no-index-change]` → 종료 0 전부 PUBLISHED / 3 ALREADY_PUBLISHED 포함(차단 없음, 새 발행 아님) / 1 차단 / 2 사용법. `--date`·`--targets` 없이 `--base`만이면 종료 4 DIAGNOSTIC_ONLY(통과해도 성공 근거 아님).
+
+시험: 필수 음성 — base=head 당일 미갱신(NOT_UPDATED), 최신보다 오래된 신규 파일(대상일·소급 둘 다), 잘못된 kind 신규 비최신 파일+index, 잘못된 시장 카드 신규 파일+index(새 index 항목 거부), 신규 consensus(카드·문서), 공통 보존 실패가 종류별 PUBLISHED여도 차단, index 무변경 위반, 대상 아닌 종류 변경·새 파일, 미래 날짜, 대상일·대상 형식. 정상 — 대상일 0매수 갱신+index 무변경, 3종 동시+새 파일 index 추가, 곡소리 제외 후 보유만, 같은 날 후속 시각(-0910), 같은 날 재실행 ALREADY_PUBLISHED. CLI 임시 git 저장소: 진단 4, 보유만 0, 곡소리 미갱신 포함 1(fear NOT_UPDATED), 사용법 2.
+- 변이 확인: consensus 검사·index 새 항목 제한·NOT_UPDATED·대상일 결속·대상 아닌 종류 새 파일·소급 시각·공통 차단을 각각 끄면 R2-1 시험 실패(6+1건 모두 fail 1).
+- review-cards 10/10, 전체 2774 중 pass 2772·fail 0·skip 2, scan-secrets 0건.
+
+미완료·미검증(R3): 07:45 예약 문구는 아직 이 CLI(`--date`·`--targets`)를 호출하지 않음 — APPROVE·순태씨 '올려' 뒤 별도로 문구 변경 예정(지피 지시대로 이번엔 변경 안 함). 실제 발행·실제 reviews 변경 없음. 지피 독립 실행 아님.
+순태씨 결정 필요: 없음(지피 APPROVE 뒤 '올려' 요청 예정).
 
 # 곡소리 검토 카드 매일 갱신 — 시험 개정
 
