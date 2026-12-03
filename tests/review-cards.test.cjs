@@ -101,6 +101,7 @@ test('CR-FEAR-DAILY-2: CLI가 git 이전 커밋과 작업 폴더를 비교(임�
   a.equal(run('--no-index-change','--date','20261203','--targets','holdings').code,0);     // 보유만 오늘 발행
   const nu=run('--no-index-change','--date','20261203','--targets','holdings,fear');a.equal(nu.code,1);a.equal(JSON.parse(nu.out).targets.fear.status,'NOT_UPDATED');
   a.equal(run('--date','20261203').code,2);a.equal(run('--date','2026-12-03','--targets','holdings').code,2);
+  for(const bad of ['20260229','20260230','20261399','20261301','20260001','20261200','202612031','2026123'])a.equal(run('--no-index-change','--date',bad,'--targets','holdings').code,2,bad); // R3-1: 달력에 없는 대상일은 사용법 오류
   w('holdings-latest.json',d1);const r=run('--no-index-change');a.equal(r.code,1);a.match(r.out,/과거 복귀/);a.equal(JSON.parse(r.out).kinds.fear.ok,true); // 곡소리만 따로 판정 가능
   w('holdings-latest.json',d2);w('holdings-20261202.json',d2);a.match(run().out,/과거 날짜 파일 수정/);
   fs.rmSync(d,{recursive:true,force:true});
@@ -150,9 +151,17 @@ test('CR-FEAR-DAILY-R2-1 합성: 발행 직전 판정 — 대상일·대상 종�
   // 음성: 대상 아닌 종류의 변경(곡소리 실패분을 빼지 않고 보유만 대상으로 판정)
   const rr=pub({'fear-20261203.json':f3,'latest.json':f3,'holdings-20261203.json':h3,'holdings-latest.json':h3},['holdings']);nok(rr,/대상이 아님|대상이 아닌/);a.equal(rr.targets.fear.status,'BLOCKED');
   // 음성: 대상일·대상 형식
-  nok(P.checkPublish(base,base,{targets:['holdings']}),/대상일/);nok(P.checkPublish(base,base,{date:'20261203',targets:['x']}),/대상 종류/);nok(P.checkPublish(base,base,{date:'20261203',targets:[]}),/대상 종류/);
+  nok(P.checkPublish(base,base,{targets:['holdings']}),/대상일/);
+  // R3-1: 달력에 없는 대상일 — 정상 발행 내용이라도 PUBLISHED·ALREADY_PUBLISHED 금지
+  for(const bad of ['20260229','20260230','20261399','20261301','20260001','20261200','202612031','2026123',20261203,null]){const r=pub({'holdings-20261203.json':h3,'holdings-latest.json':h3},['holdings'],{date:bad});nok(r,/달력에 없는 날짜/);a.equal(r.status,'BLOCKED',String(bad));a.deepEqual(r.targets,{});}nok(P.checkPublish(base,base,{date:'20261203',targets:['x']}),/대상 종류/);nok(P.checkPublish(base,base,{date:'20261203',targets:[]}),/대상 종류/);
   // 음성: 미래 날짜 새 파일
   const h5=h('2026-12-04','07:46'),rf=pub({'holdings-20261204.json':h5,'holdings-latest.json':h5},['holdings']);nok(rf,/대상일/);a.ok(rf.newFiles['holdings-20261204.json'].some(e=>/대상일/.test(e)));
   // 대상 아닌 종류의 새 파일은 새 파일 검사에서도 차단
   const rn=pub({'fear-us-20261203.json':u3,'fear-us-latest.json':u3,'holdings-20261203.json':h3,'holdings-latest.json':h3},['holdings']);nok(rn,/대상이 아닌 종류/);a.ok(rn.newFiles['fear-us-20261203.json'].some(e=>/대상이 아닌 종류/.test(e)));
+});
+
+test('CR-FEAR-DAILY-R3-1: 대상일 실제 달력 검사(윤년 포함)',()=>{
+  const P=require('../tools/review-publish-check.cjs');
+  for(const ok of ['20240229','20000229','20261203','20261231','20260131','20260228','20260430'])a.equal(P.isValidYmd(ok),true,ok);
+  for(const no of ['20260229','21000229','19000229','20260230','20260431','20261399','20261301','20260001','20261200','20261232','202612031','2026123','2026-12-03','',null,undefined,20261203,'2026120a','00001203'])a.equal(P.isValidYmd(no),false,String(no));
 });

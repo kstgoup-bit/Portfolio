@@ -114,11 +114,20 @@ function hasConsensus(doc) {
   return Array.isArray(doc.cards) && doc.cards.some(c => c && typeof c === 'object' && Object.prototype.hasOwnProperty.call(c, 'consensus'));
 }
 
+/* 실제 달력 날짜(YYYYMMDD 8자리, 1900~2999년, 윤년 반영)인지. 시간대와 무관한 순수 달력 검사. */
+function isValidYmd(s) {
+  if (typeof s !== 'string' || !/^\d{8}$/.test(s)) return false;
+  const y = +s.slice(0, 4), m = +s.slice(4, 6), d = +s.slice(6, 8);
+  if (y < 1900 || y > 2999 || m < 1 || m > 12 || d < 1) return false;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return d <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+}
+
 /* 발행 직전 판정. base·head: Map(name → body). opts: { date: 'YYYYMMDD'(KST), targets: ['fear'|'fear-us'|'holdings'...], indexChange } */
 function checkPublish(base, head, opts) {
   const o = opts || {}, errs = [];
   const date = o.date, targets = Array.isArray(o.targets) ? o.targets : [];
-  if (!/^\d{8}$/.test(date || '')) errs.push('대상일(KST YYYYMMDD) 없음·형식 아님');
+  if (!isValidYmd(date)) errs.push('대상일(KST YYYYMMDD) 없음·형식 아님·달력에 없는 날짜: ' + JSON.stringify(date));
   if (!targets.length || targets.some(t => !KINDS[t]) || new Set(targets).size !== targets.length) errs.push('발행 대상 종류 없음·알 수 없음·중복: ' + JSON.stringify(targets));
   if (!base) errs.push('이전 main 기준 없음');
   if (errs.length) return { ok: false, status: 'BLOCKED', errors: errs, targets: {}, newFiles: {}, common: null };
@@ -207,10 +216,10 @@ if (require.main === module) {
     r.note = '진단 전용 — 대상일·대상 종류 없이 통과해도 당일 갱신 성공이 아님';
     console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 4 : 1);
   }
-  if (!/^\d{8}$/.test(date || '') || !tg) { console.error(usage); process.exit(2); }
+  if (!isValidYmd(date) || !tg) { console.error(usage + (date !== undefined && !isValidYmd(date) ? '\n대상일이 실제 달력 날짜가 아님: ' + date : '')); process.exit(2); }
   const r = checkPublish(base, head, Object.assign(opts, { date, targets: tg.split(',').filter(Boolean) }));
   console.log(JSON.stringify(r, null, 1));
   process.exit(!r.ok ? 1 : r.status === 'PUBLISHED' ? 0 : 3);
 }
 
-module.exports = { KINDS, checkDoc, checkLatest, checkIndex, checkPreserved, checkPublish, usFearTickers, runAll, readDir, gitSnapshot };
+module.exports = { KINDS, isValidYmd, checkDoc, checkLatest, checkIndex, checkPreserved, checkPublish, usFearTickers, runAll, readDir, gitSnapshot };

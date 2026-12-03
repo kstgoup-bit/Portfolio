@@ -66,7 +66,7 @@
     "has/chart-gate.js": "475cec475ce42cd0d58f9aed11adeb8fa734a7ae8261c6044ebfc8a81cf0fefc",
     "has/fx-history.js": "37f67d619bf3605190bb79af24d0149c1979495a9519e7841a4407060e7dfa20",
     "tools/fetch-usdkrw.cjs": "5968df1ef10090b7d10a1e160ee1cc60d7f1296ba1df737d9611b8899de33c17",
-    "tools/review-publish-check.cjs": "183067842398a9f6669dfe310f28d4cd0fa75b74c6c3ff11aab743c077c412ba",
+    "tools/review-publish-check.cjs": "1629194e90472ef844f67c02034ef59221a7bf61a492a982ded2bdb7bb7f3353",
     "tools/workflow-drafts/fx-usdkrw.yml": "f18bc3d650e0073fb005f04c665b805ff4b485536aa6e09c1586ae8024f0b24b",
     "gas/has-kis-overseas.gs": "65c08550be09448a8790c3237966604ccfb70b79994175816309fb570527bec5",
     "gas/has-fear-sheet.gs": "6a5ba9f1e804129598caa1a145a31ecf79c25e01676c7ab07ba6ce378f7cc40f",
