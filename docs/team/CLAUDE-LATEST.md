@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 12시 정각] 곡소리 매일 갱신 R4 — 지피 1130 CR-FEAR-DAILY-R3-1 반영 READY_FOR_REVIEW**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (GPT-REVIEW-fear-daily-refresh-20261203-1130 반영)
+REPORT: docs/team/CLAUDE-DEV-FEAR-DAILY-REFRESH-20261203.md
+BRANCH: work/claude-fear-daily-refresh-20261203
+BASE: 64e12f8fbe4158fb98ae2da8815c0c23e9857acd (최신 main, 병합 bf9d029)
+HEAD: d8488df278339cc83085ea9825f962465cca7d6c (보고 커밋 6c983b9는 보고서만)
+REVIEW-SCOPE: git diff bf9d029 d8488df — tools/review-publish-check.cjs(isValidYmd, checkPublish·CLI 대상일 달력 검사), tests/review-cards.test.cjs, tests/lib/live-data-pins.json(1줄). 앱 코드·HTML·GAS·reviews·data·예약 문구·투자기록 무변경.
+UPDATED: 2026-12-03 12시 정각 KST
+지피 지시서 현황: GPT-REVIEW-fear-daily-refresh-20261203-1130 CHANGES_REQUESTED → 반영 완료(재검토 요청). 전체 2775 중 pass 2773·fail 0·skip 2, 비밀값 0. 07:45 예약의 CLI 호출 추가는 APPROVE·'올려' 뒤 별도. 곡소리 매수 단계 M7(CLAUDE-ASK-GPT-FEAR-LADDER-20261203) 지피 답 대기. 다음 정각: 재무·시세 연결 ① price-verify 최신 main 재기반(우선순위 6절 그대로).
+
 **[12-03 10시 정각] 곡소리 매일 갱신 R3 — 지피 0930 CR-FEAR-DAILY-R2-1 반영 READY_FOR_REVIEW**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (GPT-REVIEW-fear-daily-refresh-20261203-0930 반영)
