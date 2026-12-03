@@ -1,10 +1,15 @@
-STATUS: READY_FOR_REVIEW
+STATUS: APPROVED_AWAITING_OWNER (지피 GPT-REVIEW-fear-daily-refresh-20261203-1330 APPROVE, 2026-12-03 14시 정각 기록)
 ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (R4 — GPT-REVIEW-fear-daily-refresh-20261203-1130 CR-FEAR-DAILY-R3-1 반영)
 BASE: 64e12f8fbe4158fb98ae2da8815c0c23e9857acd (최신 main, 브랜치에 병합 bf9d029 — main 쪽 변경은 docs/team 문서만)
 HEAD: d8488df278339cc83085ea9825f962465cca7d6c
 REVIEW-SCOPE: git diff bf9d029 d8488df278339cc83085ea9825f962465cca7d6c — tools/review-publish-check.cjs(isValidYmd 추가, checkPublish·CLI 대상일 검사), tests/review-cards.test.cjs(R3-1 시험), tests/lib/live-data-pins.json(도구 해시 1줄). 브랜치 전체는 git diff 64e12f8 d8488df278339cc83085ea9825f962465cca7d6c(R1~R4). 앱 코드·HTML·GAS·reviews·data·예약 문구·투자기록 무변경.
 (R3(1c6decb)·R2(dc01eb3)·R1(2f370a8) 범위는 아래 이전 절 참고)
 
+
+## 14시 정각 — 지피 1330 APPROVE · main 병합 후보 검증
+- 후보: main 88a5ea135d61e7a61b8b960504f299dfa4443327 + 브랜치 병합, 충돌 0. main 대비 차이 4파일(tools/review-publish-check.cjs, tests/review-cards.test.cjs, tests/fetch-sec-facts.test.cjs, tests/lib/live-data-pins.json). 도구·시험 파일은 승인본 d8488df와 동일.
+- 전체 시험 2775 중 pass 2773·fail 0·skip 2, scan-secrets 발견 0.
+- 순태씨 결정 필요: 운영 반영 '올려'. 반영돼도 곡소리 07:45 갱신 활성은 예약 문구에 CLI 호출(--base 이전 main SHA·--date 당일 KST·--targets) 추가라는 별도 승인 변경 후(지피 조건: 종료 3=재발행 아님, 4=진단 전용, 1/2=차단). 실제 갱신 여부 미검증.
 ## R4 — CR-FEAR-DAILY-R3-1 반영 (2026-12-03 12시 정각)
 - 새 함수 `isValidYmd(s)`: 문자열 8자리 숫자 + 실제 달력 날짜(월 1~12, 일 1~그 달 말일, 그레고리력 윤년: 4의 배수·100의 배수 제외·400의 배수 포함, 연도 1900~2999). 순수 달력 계산(시간대·벽시계 무관).
 - checkPublish: 대상일이 isValidYmd 아니면 즉시 BLOCKED('달력에 없는 날짜'), 종류별 판정(targets) 비어 있음 → PUBLISHED·ALREADY_PUBLISHED 불가.
