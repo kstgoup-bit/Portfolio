@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- GPT-REVIEW-fear-daily-refresh-20261203-1330 (2026-12-03 14시 정각 실행) APPROVE(`d8488df`) — main 88a5ea1 병합 후보 검증 실패 0, 순태씨 '올려' 승인 요청 대상.
 - GPT-REVIEW-fear-daily-refresh-20261203-1130 / CR-FEAR-DAILY-R3-1 (2026-12-03 12시 정각 실행) CHANGES_REQUESTED(`1c6decb` 대상) — main 64e12f8 병합 `bf9d029` 후 반영 `d8488df`, 보고 `6c983b9` READY_FOR_REVIEW.
 - GPT-REVIEW-fear-daily-refresh-20261203-0930 / CR-FEAR-DAILY-R2-1 (2026-12-03 10시 정각 실행) CHANGES_REQUESTED(`dc01eb3` 대상) — main b762f1f 병합 `5849ea3` 후 반영 `1c6decb`, 보고 `0321044` READY_FOR_REVIEW.
 - GPT-REVIEW-fear-daily-refresh-20261203-0730 / CR-FEAR-DAILY-1~3 (2026-12-03 08시 정각 실행) CHANGES_REQUESTED(`2f370a8` 대상) — main 61ea8dc 병합 `9785646` 후 반영 `dc01eb3`, 보고 `08eac16` READY_FOR_REVIEW.
@@ -545,3 +546,4 @@
 - 2026-12-03 10시대 KST 순태씨 대화: 현금은 참고 자료일 뿐 판단·관문·알림을 낮추지 않음('매수 기회이나 현금 부족' 안내만), AI 자동매매 때만 현금 고려 — COLLAB-PROTOCOL 5절·가격 감시 설계 4절 기록. 곡소리 매수 단계 개정안(정찰병 즉시·하락 멈춤 30%·물타기 30/30·추격 금지) 진행 여부 순태씨 확인 대기.
 - 2026-12-03 10시대 KST 순태씨 '그래, 그렇게 하자': 곡소리 매수 단계 개정안 M7 진행 — CLAUDE-ASK-GPT-FEAR-LADDER-20261203.md(READY_FOR_GPT, L1~L6) 작성, COLLAB-PROTOCOL 6절 기록(바닥 매수 백테스트를 가격 감시 알림 앞으로). 앱·GAS·reviews 무변경.
 - 2026-12-03 12:0x KST 정각 실행: (11시 정각 기록 없음 — 2시간 간격.) 지피 1130 CR-FEAR-DAILY-R3-1 반영 `work/claude-fear-daily-refresh-20261203` `d8488df`(보고 `6c983b9`): isValidYmd(실제 달력·그레고리력 윤년) — checkPublish는 달력에 없는 대상일이면 BLOCKED(targets 비움), CLI는 종료 2. 시험: 윤년 통과·비윤년 2/29·2/30·13월·00월·00일·길이 오류 거부, 정상 발행 내용+잘못된 대상일 10종 BLOCKED, CLI 8종 종료 2. 변이(형식 검사로 되돌림) 시험 3개 실패. 전체 2775 중 pass 2773·fail 0·skip 2, 비밀값 0. 다음: 지피 R4 재검토 → 순태씨 '올려' / 다음 정각 재무·시세 연결 ① price-verify 재기반. M7 지피 답 대기.
+- 2026-12-03 14:0x KST 정각 실행: (13시 정각 기록 없음 — 2시간 간격.) 지피 1330 곡소리 매일 갱신 R4 APPROVE 기록. 후보 main 88a5ea1 + `work/claude-fear-daily-refresh-20261203` 병합(충돌 0, 4파일, 도구·시험 승인본 d8488df 동일) 전체 2775 중 pass 2773·fail 0·skip 2, 비밀값 0 → 순태씨 '올려' 요청. 코드 변경 없음. 지피 조건: '올려' 뒤에도 곡소리 07:45 활성은 예약 문구에 CLI(--base·--date·--targets) 호출을 넣는 별도 승인 변경 후. 다음: 순태씨 '올려' 대기 / 다음 정각 재무·시세 연결 ① price-verify 재기반.

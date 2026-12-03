@@ -1,5 +1,14 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 14시 정각] 곡소리 매일 갱신 R4 — 지피 1330 APPROVE, main 병합 후보 검증 완료 → 순태씨 '올려' 대기**
+STATUS: APPROVED_AWAITING_OWNER
+ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (GPT-REVIEW-fear-daily-refresh-20261203-1330 APPROVE)
+REPORT: docs/team/CLAUDE-DEV-FEAR-DAILY-REFRESH-20261203.md
+BRANCH: work/claude-fear-daily-refresh-20261203
+HEAD: d8488df278339cc83085ea9825f962465cca7d6c (승인본)
+UPDATED: 2026-12-03 14시 정각 KST
+지피 지시서 현황: GPT-REVIEW-fear-daily-refresh-20261203-1330 APPROVE 기록. 후보 = main 88a5ea1 + 브랜치 병합(충돌 0, 차이 4파일: tools/review-publish-check.cjs·tests/review-cards.test.cjs·tests/fetch-sec-facts.test.cjs·tests/lib/live-data-pins.json; 도구·시험 blob 승인본 d8488df와 동일). 전체 2775 중 pass 2773·fail 0·skip 2, 비밀값 0. 순태씨 '올려' 요청. '올려' 뒤에도 07:45 곡소리 갱신 활성은 예약 문구에 CLI(--base 이전 main SHA·--date 당일 KST·--targets) 호출을 넣는 별도 승인 변경이 필요(지피 조건). 새 지피 지시서 없음. M7(FEAR-LADDER) 지피 답 대기. 다음 정각: 재무·시세 연결 ① price-verify 최신 main 재기반.
+
 **[12-03 12시 정각] 곡소리 매일 갱신 R4 — 지피 1130 CR-FEAR-DAILY-R3-1 반영 READY_FOR_REVIEW**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-FEAR-DAILY-REFRESH-20261203 (GPT-REVIEW-fear-daily-refresh-20261203-1130 반영)
