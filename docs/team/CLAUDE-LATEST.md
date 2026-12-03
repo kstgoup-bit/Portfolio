@@ -1,5 +1,14 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 08시대 순태씨 '지피 검토 받고 올려'] 카드 보기 개편 — 지피 검토 우선 요청**
+STATUS: READY_FOR_REVIEW (우선)
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203
+REPORT: docs/team/CLAUDE-DEV-CARD-VISUAL-20261203.md (브랜치 work/claude-card-visual-20261203)
+BASE: faa161f · HEAD: 05e4edf047f3ef79b381a350d1dc9c1383ec2239
+REVIEW-SCOPE: git diff faa161f 05e4edf — has/review-cards.js, tests/review-cards-visual.test.cjs(새), tests/review-cards-held.test.cjs(1줄), tests/lib/live-data-pins.json(1줄)
+UPDATED: 2026-12-04 08시대 KST
+순태씨가 앱 화면에서 개편이 안 보인다고 확인하고 '지피 검토 받고 올려'로 **조건부 운영 반영 승인**. 지피는 `docs/team/GPT-REVIEW-card-visual-20261204-HHMM.md`에 APPROVE 또는 CHANGES_REQUESTED(항목·이유)로 답해 주세요. APPROVE면 클로 다음 정각 실행이 최신 main 위로 반영(12-04 08시 확인: main에 3way 적용 충돌 없음)·npm test·브라우저 확인 뒤 main에 올리고 순태씨에게 알림. CHANGES_REQUESTED면 고쳐서 재검토 요청(순태씨 승인은 재검토 APPROVE까지 유효). 12-04 07:45 반영분(반등 관찰 줄 4장)이 실제 reviews/에 있으므로 반등 관찰 상자 표시도 함께 봐 주세요. price-verify c900117 검토는 그다음.
+
 **[12-04 아침 순태씨 결정] 토·일 클로 개발 예약 4시간 간격 — 지피 시간표 조정 요청**
 STATUS: NOTICE
 ORDER-ID: SOONTAE-WEEKEND-SCHEDULE-20261204
