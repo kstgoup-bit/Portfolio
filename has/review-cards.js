@@ -139,6 +139,27 @@
   }
   function node(tag, text, css, tid) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (css) e.style.cssText = css; if (tid) e.setAttribute('data-testid', tid); return e; }
   function kst(iso) { try { return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso; } }
+  var BAND = { 'buy-review': '#1b5e20', 'add-review': '#1b5e20', 'hold-long': '#0d47a1', 'wait': '#c77700', 'trim-review': '#a33a00', 'sell-review': '#8b2020' };
+  var TINT = { '#1b5e20': '#e8f5e9', '#0d47a1': '#e3f0ff', '#8a4b00': '#fff4e0', '#a33a00': '#fff0e6', '#8b2020': '#ffebee', '#333': '#f1f1f1' };
+  // 반등 관찰(순태씨 2026-12-03): 07:45 합의 반영이 risks 맨 앞에 넣는 '반등 관찰…' 한 줄로 표시한다(숫자는 그 줄 원문 그대로, 앱이 만들지 않음).
+  function reboundOf(c) { var r = c.risks && c.risks[0]; if (!(c.verdict === 'buy-review' || c.verdict === 'add-review') || typeof r !== 'string' || r.indexOf('반등 관찰') !== 0) return null; return { text: r, chase: /추격 주의/.test(r) && !/20% 이내/.test(r) }; }
+  function chip(t, color, bg, tid) { return node('span', t, 'display:inline-block;font-size:13px;font-weight:700;color:' + color + ';background:' + bg + ';border:1.5px solid ' + color + ';border-radius:999px;padding:2px 9px', tid); }
+  function trow(tb, k, val, color, tid) { tb.appendChild(node('div', k, 'background:#f5f6f8;color:#333;font-size:13px;font-weight:700;padding:6px 8px;border-bottom:1px solid #e3e5e8')); tb.appendChild(node('div', val, 'padding:6px 8px;border-bottom:1px solid #e3e5e8;font-weight:700;color:' + (color || '#222'), tid)); }
+  function fmt(x, m) { return m === 'US' ? '$' + x.toFixed(2) : Math.round(x).toLocaleString('ko-KR') + '원'; }
+  // 분할매수 단계 위치 막대: 판단 보류(D4·CR-A1) 중이라 비율·행동 문구 없이 단계 이름과 현재 위치만 중립 색으로 보인다.
+  var STEPS = ['바닥 다지기', '20일선 회복', '60일선 회복', '다음 실적'], STEP_AT = { basing: 0, stage2: 1, stage3: 2 };
+  function ladder(stage) {
+    var w = node('div', null, 'margin:2px 0 8px', 'review-ladder'), at = Object.prototype.hasOwnProperty.call(STEP_AT, stage) ? STEP_AT[stage] : -1;
+    w.appendChild(node('div', '분할매수 단계 위치' + (at < 0 ? ' · 아직 시작 전(' + (stage === 'falling' ? '하락 추세' : '차트 자료 부족') + ')' : '') + ' · 참고(판단 보류)', 'font-size:12px;font-weight:700;color:#333;margin-bottom:3px'));
+    var g = node('div', null, 'display:grid;grid-template-columns:repeat(4,1fr);gap:3px');
+    STEPS.forEach(function (n, i) { g.appendChild(node('div', n, 'font-size:12px;text-align:center;padding:4px 1px;border-radius:4px;font-weight:700;color:' + (i === at ? '#fff' : '#333') + ';background:' + (i === at ? '#333' : i < at ? '#c8cbd0' : '#e9ebee'), i === at ? 'review-ladder-now' : null)); });
+    w.appendChild(g); return w;
+  }
+  function bul(title, arr, mark, color) {
+    var w = node('div', null, 'margin:4px 0'); w.appendChild(node('div', title, 'font-size:13px;font-weight:800;color:#333'));
+    arr.forEach(function (x) { var r = node('div', null, 'font-size:14px;padding:1px 0 1px 18px;position:relative'); r.appendChild(node('span', mark, 'position:absolute;left:2px;font-weight:900;color:' + color)); r.appendChild(document.createTextNode(x)); w.appendChild(r); });
+    return w;
+  }
   var ORDER = { 'buy-review': 0, 'add-review': 0, 'trim-review': 1, 'sell-review': 1, 'hold-long': 2, 'wait': 3 };
   function render(box, d0, title, testid) {
     box.replaceChildren(); box.setAttribute('data-testid', testid || 'review-cards'); box.style.cssText = 'margin-top:16px;color:#333;font-size:15px;line-height:1.6;overflow-wrap:anywhere';
@@ -164,22 +185,47 @@
         box.appendChild(node('p', '차트 관문은 기업가치·재무 검증 다음에 보는 "지금 살 때인지" 타이밍 참고입니다. 재무·시세 검증과 합의 전이라 분할매수 금액 안내는 보류합니다.', 'font-size:14px'));
       }
     }
-    box.appendChild(node('p', tallyParts(tally(d)).join(' · '), 'font-weight:700', 'review-tally'));
+    // 카드 보기 개편(순태씨 2026-12-03 시안 승인): 판단 색 띠·배지, 숫자 표, 단계 막대, 근거·위험 3줄 + 더보기. 판단·합의·보류 정책은 그대로.
+    var tl = node('div', null, 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px', 'review-tally');
+    tallyParts(tally(d)).forEach(function (x) { tl.appendChild(chip(x, '#333', '#f1f1f1')); }); box.appendChild(tl);
     d.cards.slice().sort(function (a, b) { return ORDER[a.verdict] - ORDER[b.verdict] || (a.rank || 99) - (b.rank || 99); }).forEach(function (c) {
-      var v = shown(c.verdict), art = node('article', null, 'border-top:1px solid #c9d3e0;padding:10px 0');
-      var p = policyOf(c, d), cs = p.cs, cl = CONS[cs], quote = !p.held && !p.action && cs !== 'disagree' && cs !== 'no-response';
+      var v = shown(c.verdict), p = policyOf(c, d), cs = p.cs, cl = CONS[cs], quote = !p.held && !p.action && cs !== 'disagree' && cs !== 'no-response';
       if (!p.held && !p.action) v = [CONS[cs][0], CONS[cs][1]]; // CR-B3: 합의 전 판단은 행동 라벨 대신 합의 상태로(불일치·응답 없음은 원 판단도 숨김, 7절)
-      art.appendChild(node('div', (c.rank ? '우선순위 ' + c.rank + ' · ' : '') + c.name + ' (' + c.ticker + ') · ' + v[0], 'font-weight:800;color:' + v[1]));
+      var reb = reboundOf(c), band = reb ? '#5b2a86' : BAND[c.verdict] || '#888', compact = c.verdict === 'wait' && !reb;
+      var art = node('article', null, 'background:#fff;border:1px solid #d6d9de;border-left:6px solid ' + band + ';border-radius:12px;padding:10px 12px;margin:0 0 10px');
+      var hd = node('div', null, 'font-weight:800;font-size:17px;color:' + v[1]);
+      if (c.rank) hd.appendChild(node('span', c.rank + '순위', 'display:inline-block;font-size:13px;color:#fff;background:' + band + ';border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:2px', 'review-rank'));
+      hd.appendChild(node('span', c.name + ' (' + c.ticker + ')')); art.appendChild(hd);
+      var chips = node('div', null, 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0');
+      chips.appendChild(chip(v[0], v[1], TINT[v[1]] || '#f1f1f1', 'review-verdict'));
+      if (reb) { chips.appendChild(chip('🟣 반등 관찰', '#5b2a86', '#f3e8fb', 'review-rebound')); if (reb.chase) chips.appendChild(chip('추격 주의', '#b71c1c', '#ffebee', 'review-chase')); }
+      var ct = (cs === 'disagree' || cs === 'no-response' ? '지피 검토' : cl[0]) + (cs === 'agreed' || cs === 'disagree' || cs === 'expired' ? ' · ' + c.consensus.review.replace(/\.md$/, '') : '');
+      if (ct !== v[0]) chips.appendChild(chip(ct, cl[1], '#fff', 'review-consensus')); art.appendChild(chips); // 같은 문구 중복 배지 없음
       if (quote) art.appendChild(node('div', '클로 조사 원문 판단: ' + plainLabel(VERDICT[c.verdict][0]) + ' (합의 전 참고 · 현재 합의된 행동 아님)', 'font-size:13px;color:#333', 'review-quote'));
-      art.appendChild(node('div', (cs === 'disagree' || cs === 'no-response' ? '지피 검토' : cl[0]) + (cs === 'agreed' || cs === 'disagree' || cs === 'expired' ? ' · ' + c.consensus.review.replace(/\.md$/, '') : ''), 'font-size:13px;font-weight:700;color:' + cl[1], 'review-consensus'));
-      art.appendChild(node('div', (HELD[c.verdict] ? '📝 클로 조사 의견(원문 인용 · 매수 권유 아님): ' : !p.action ? '📝 클로 조사 의견(원문 인용 · 합의 전 참고): ' : '') + c.headline, null, 'review-headline'));
+      var hl = node('div', null, 'margin:4px 0 8px', 'review-headline');
+      var pre = HELD[c.verdict] ? '📝 클로 조사 의견(원문 인용 · 매수 권유 아님): ' : !p.action ? '📝 클로 조사 의견(원문 인용 · 합의 전 참고): ' : '';
+      if (pre) hl.appendChild(node('span', pre, 'display:block;font-size:12px;color:#333'));
+      hl.appendChild(node('span', c.headline, 'font-size:15px;font-weight:700;color:#222')); art.appendChild(hl);
+      if (reb) art.appendChild(node('div', '⚠ ' + reb.text, 'font-size:14px;font-weight:700;background:#fdecea;color:#8b1a1a;border-radius:8px;padding:7px 9px;margin:4px 0 8px', 'review-rebound-line'));
       var gr = G && gateKinds[c.verdict] ? G.cached(c.market, c.ticker) : null;
-      if (gr) { var gd = G.describe(gr), gs = gateShown(gr); art.appendChild(node('div', '차트 관문: ' + gs.label, 'font-weight:800;color:' + gs.color, 'review-gate')); if (gd.detail) art.appendChild(node('div', gd.detail, 'font-size:14px')); 
-        /* 5% 예외 정찰 안내는 선행 검증(재무·시세·합의)을 우회하지 않도록 판단 보류 중에는 표시하지 않는다(D4). */ }
-      var det = node('details'); det.appendChild(node('summary', '근거·반론·출처 보기', 'min-height:44px;display:flex;align-items:center;cursor:pointer'));
-      det.appendChild(node('div', '👍 근거', 'font-weight:700')); c.reasons.forEach(function (x) { det.appendChild(node('div', '· ' + x)); });
-      det.appendChild(node('div', '⚠ 반론·위험', 'font-weight:700;margin-top:6px')); c.risks.forEach(function (x) { det.appendChild(node('div', '· ' + x)); });
-      if (c.watch) { det.appendChild(node('div', '📌 산 뒤 점검 기준(매도·장기보유 신호)', 'font-weight:700;margin-top:6px')); c.watch.forEach(function (x) { det.appendChild(node('div', '· ' + x)); }); }
+      if (gr) {
+        var gd = G.describe(gr), gs = gateShown(gr), tb = node('div', null, 'display:grid;grid-template-columns:34% 66%;border:1px solid #d6d9de;border-radius:8px;overflow:hidden;font-size:14px;margin-bottom:6px', 'review-table');
+        if (isFinite(gr.price) && gr.asOf) trow(tb, '종가', fmt(gr.price, c.market) + ' (' + gr.asOf.slice(5) + ')');
+        var lo = Math.min(isFinite(gr.low20) ? gr.low20 : Infinity, isFinite(gr.lowPrev) ? gr.lowPrev : Infinity);
+        if (isFinite(gr.price) && isFinite(lo) && lo > 0) { var up = (gr.price / lo - 1) * 100; trow(tb, '60일 저점 대비', (up >= 0 ? '+' : '') + up.toFixed(0) + '% (저점 ' + fmt(lo, c.market) + ')', up > 20 ? '#b71c1c' : '#222', 'review-from-low'); }
+        trow(tb, '차트 관문', gs.label, gs.color, 'review-gate');
+        art.appendChild(tb); if (gd.detail) art.appendChild(node('div', gd.detail, 'font-size:12px;color:#333;margin-bottom:6px'));
+        art.appendChild(ladder(gr.stage));
+        /* 5% 예외 정찰 안내는 선행 검증(재무·시세·합의)을 우회하지 않도록 판단 보류 중에는 표시하지 않는다(D4). */
+      }
+      var rs = reb ? c.risks.slice(1) : c.risks, det = node('details', null, 'margin-top:4px');
+      if (!compact) { art.appendChild(bul('근거', c.reasons.slice(0, 3), '✔', '#1b5e20')); if (rs.length) art.appendChild(bul('위험', rs.slice(0, 3), '!', '#b71c1c')); }
+      var restR = compact ? c.reasons : c.reasons.slice(3), restK = compact ? rs : rs.slice(3), cnt = [];
+      if (restR.length) cnt.push((compact ? '근거 ' : '근거 더 ') + restR.length); if (restK.length) cnt.push((compact ? '위험 ' : '위험 더 ') + restK.length);
+      if (c.watch) cnt.push('점검 기준 ' + c.watch.length); if (c.sources.length) cnt.push('출처 ' + c.sources.length);
+      det.appendChild(node('summary', (compact ? '자세히 보기' : '더보기') + (cnt.length ? ' · ' + cnt.join(' · ') : ''), 'min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:700;color:#0d47a1'));
+      if (restR.length) det.appendChild(bul('👍 근거', restR, '✔', '#1b5e20')); if (restK.length) det.appendChild(bul('⚠ 반론·위험', restK, '!', '#b71c1c'));
+      if (c.watch) det.appendChild(bul('📌 산 뒤 점검 기준(매도·장기보유 신호)', c.watch, '·', '#333'));
       if (c.sources.length) { det.appendChild(node('div', '출처', 'font-weight:700;margin-top:6px')); c.sources.forEach(function (s) { var a = node('a', s.title); a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.cssText = 'display:block;min-height:32px;color:#0d47a1'; det.appendChild(a); }); }
       art.appendChild(det); finHook(art, c, cs); box.appendChild(art);
     });
