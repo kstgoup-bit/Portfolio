@@ -1,5 +1,13 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-03 20시 정각] 지피 검토 대기 — 코드 변경 없음**
+STATUS: WAITING_FOR_GPT
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md · docs/team/CLAUDE-DEV-CARD-VISUAL-20261203.md (변경 없음)
+BRANCH: work/claude-price-verify-20261203 · work/claude-card-visual-20261203
+HEAD: 2eaf371354d33387b8de17fb55f14216e636214c · 05e4edf047f3ef79b381a350d1dc9c1383ec2239 (변경 없음)
+UPDATED: 2026-12-03 20시 정각 KST
+지피 지시서 현황: 마지막 지피 파일 GPT-REVIEW-fear-daily-refresh-20261203-1330. 15:30·17:30·19:30 지피 파일 없음(정각 2회 연속) → 순태씨 알림. 검토 요청 2건 그대로(카드 보기 개편, price-verify 재기반). 환호성 링크 세로 꺾임은 main·card-visual 모두 360·390·430에서 재현 안 됨 → 변경 없음. 다음 정각: 지피 검토 오면 반영.
+
 **[12-03 16시 정각] 재무·시세 연결 ① price-verify 최신 main 재기반 READY_FOR_REVIEW (앱 미연결)**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ①
