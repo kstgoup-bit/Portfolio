@@ -31,7 +31,8 @@ test('검증기·공급자를 등록한 합성 trust여도 조정 기준이 달�
  a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:p,consensus:'agreed'},NOWISO,TRUST)),['price-evidence-mismatch']);});
 test('(가정) 조정 기준이 같다면: 0.5% 안 차이도 허용오차 미승인으로 보류, 완전히 같은 값만 시세 조건 통과',()=>{
  const same=(p)=>{p.adjustment='raw-close';p.evidence.forEach(e=>{e.adjustment='raw-close';});return p;};
- const near=same(P.toGateInput(P.compare(yahoo(),kis(i=>(100+i)*1.004),{ticker:'AAA',now:NOW}),'AAA',NOWISO));
+ a.equal(P.toGateInput(P.compare(yahoo(),kis(i=>(100+i)*1.004),{ticker:'AAA',now:NOW}),'AAA',NOWISO),null,'0.4% 차이는 모듈 단계에서 이미 미연결(근소 불일치)');
+ const near=same(P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO));near.evidence[1].close=near.evidence[1].close*1.004;
  a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:near,consensus:'agreed'},NOWISO,TRUST)),['price-conflict-tolerance-undefined']);
  const eq=same(P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO)),g=G.evaluate({card,assessment:null,price:eq,consensus:'agreed'},NOWISO,TRUST);
  a.deepEqual(priceCodes(g),[]);a.equal(g.state,'held','재무·합의가 없으므로 전체는 계속 보류');});

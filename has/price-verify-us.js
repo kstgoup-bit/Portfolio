@@ -1,11 +1,13 @@
 /* 미국 종목 확정 종가를 두 공급자(Yahoo 이력 · KIS 해외 일봉)로 대조한다. 읽기 전용: 평가가격·신호·투자기록·백업·저장소를 바꾸지 않는다.
- * 목적: 검토 카드의 '시세 독립 대조' 조건(has/review-fin-gate.js의 price)을 사실로 채운다. 국내 보유 종목용 has/kis-crosscheck.js와 같은 원칙(오늘 장중 봉 제외, 같은 날짜끼리, 허용 차이 0.5%).
+ * 목적: 검토 카드의 '시세 독립 대조' 조건(has/review-fin-gate.js의 price)을 사실로 채운다. 국내 보유 종목용 has/kis-crosscheck.js와 같은 원칙(오늘 장중 봉 제외, 같은 날짜끼리). 단 통과는 '완전히 같은 값'만(아래 순태씨 결정, 0.5%는 진단용).
  * 같은 사용자 GAS를 거치지만 GAS는 전달 수단일 뿐이고 원천은 Yahoo와 KIS로 서로 다르다.
  * 자동 대조(순태씨 2026-11-26 요청): 하루(한국 날짜) 1회만 자동으로 조회한다 — KIS 하루 호출 예산(150회)을 지키려고 시작 전에 오늘 날짜를 기록하고(기록 실패 시 자동 안 함, 실패해도 같은 날 자동 재시도 없음),
  *   결과는 이 기기 전용 키(has_priceVerifyUS_v1, 백업 대상 아님·20시간 유효)에 남겨 앱을 다시 열어도 재조회하지 않는다. 버튼은 그대로 있고 10분 안에는 재조회하지 않는다.
- * 미검증: 미국 KIS 일봉 GAS(has-kis-overseas.gs)는 실제 호출로 확인 전. 수정주가(KIS)와 Yahoo 종가의 배당·분할 차이는 허용 차이를 넘으면 '불일치'로 보수적으로 처리한다.
+ * 미검증: 미국 KIS 일봉 GAS(has-kis-overseas.gs)는 실제 호출로 확인 전. 수정주가(KIS)와 Yahoo 종가의 배당·분할 차이는 값이 다르면 보류로 보수적으로 처리한다.
  * 한 종목 판정 = ok(독립 대조 통과) / 그 밖은 모두 미검증. 투자 자문 아님.
- * 2026-12-03 최신 main 재기반: 앱(review-cards·fin-panel)에는 아직 연결하지 않는다 — 모듈과 관문 계약 변환(toGateInput)만. 연결은 다음 단위(지피 검토 후). */
+ * 2026-12-03 최신 main 재기반: 앱(review-cards·fin-panel)에는 아직 연결하지 않는다 — 모듈과 관문 계약 변환(toGateInput)만. 연결은 다음 단위(지피 검토 후).
+ * 2026-12-03 순태씨 결정(COLLAB-PROTOCOL 6절): 두 출처 값은 같은 정밀도(소수 4자리)로 맞춘 뒤 완전히 같을 때만 '일치'. 조금이라도 다르면 보류.
+ *   0.5%는 진단 문구(근소 불일치 / 불일치 경고)로만 쓰고 통과 조건으로 쓰지 않는다. 조정 기준 허용 목록은 'raw-close' 하나(ADJ_ALLOWED). */
 (function (root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api; else root.HASPriceVerifyUS = api;
@@ -36,6 +38,10 @@
     return out;
   }
   function diffPct(a, b) { return Math.abs(a - b) / b * 100; }
+  function norm(x) { return Math.round(x * 10000) / 10000; } // 같은 정밀도(소수 4자리)로 정규화 — 부동소수 꼬리만 지운다
+  // 진단(통과 조건 아님): exact = 정규화 후 완전히 같음, near = 0.5% 이내지만 다름(보류), warn = 0.5% 초과(보류).
+  var DIAG_LABEL = Object.freeze({ exact: '일치', near: '근소 불일치 — 보류(0.5% 이내)', warn: '불일치 경고 — 보류(0.5% 초과)' });
+  function diagOf(a, b) { return norm(a) === norm(b) ? 'exact' : diffPct(a, b) <= TOLERANCE_PCT ? 'near' : 'warn'; }
   function compare(yahooRaw, kisRaw, options) {
     var o = options || {}, ticker = o.ticker, now = o.now == null ? Date.now() : o.now;
     if (!validTicker(ticker)) return { ok: false, status: 'invalid-ticker' };
@@ -44,12 +50,12 @@
     if (!y) return { ok: false, status: 'missing-yahoo' };
     var common = Object.keys(k).filter(function (d) { return Object.prototype.hasOwnProperty.call(y, d); }).sort().reverse().slice(0, WINDOW);
     if (!common.length) return { ok: false, status: 'no-common-date' };
-    var rows = common.map(function (d) { var p = diffPct(y[d], k[d]); return { d: d, yahoo: y[d], kis: k[d], diffPct: p, match: p <= TOLERANCE_PCT }; });
+    var rows = common.map(function (d) { var g = diagOf(y[d], k[d]); return { d: d, yahoo: y[d], kis: k[d], diffPct: diffPct(y[d], k[d]), diag: g, match: g === 'exact' }; });
     var mismatches = rows.filter(function (r) { return !r.match; }), latest = rows[0];
     var kl = Object.keys(k).sort().pop(), yl = Object.keys(y).sort().pop(), today = ny(now).day;
     var stale = latest.d !== kl || latest.d !== yl ? 'source-lag' : dayGap(latest.d, today) > STALE_DAYS ? 'old' : '';
     var status = !latest.match ? 'mismatch' : stale ? 'stale' : mismatches.length ? 'partial' : rows.length < MIN_COMMON ? 'short' : 'match';
-    return { ok: true, status: status, stale: stale, latest: latest, checked: rows.length, matched: rows.length - mismatches.length, mismatches: mismatches.slice(0, 5), kisLatest: kl, yahooLatest: yl };
+    return { ok: true, status: status, stale: stale, diag: latest.diag, latest: latest, checked: rows.length, matched: rows.length - mismatches.length, mismatches: mismatches.slice(0, 5), kisLatest: kl, yahooLatest: yl };
   }
   // 카드 규칙(has/review-fin-gate.js)이 받는 모양. 통과('match')만 독립 대조 완료, 나머지는 미검증.
   function toTrust(r) {
@@ -59,9 +65,11 @@
   // 재기반(2026-12-03): 해제 관문(has/review-fin-gate.js) 계약 v2의 price 모양으로 변환한다. 'match'만 만들고 나머지는 null(=미연결).
   // 정직한 변환일 뿐 해제 근거를 만들지 않는다: 이 검증기·공급자는 trust에 등록되지 않았고(→ price-verifier-untrusted),
   // 두 출처의 조정 기준이 다르며(Yahoo 종가 조정 여부 미확인 / KIS MODP=1 수정주가 → price-evidence-mismatch),
-  // 0.5% 허용 차이는 관문에서 승인되지 않았다(값이 다르면 price-conflict-tolerance-undefined). 셋 모두 지피 검토·순태씨 결정 대상.
+  // 값은 compare에서 이미 '완전히 같음'만 match(순태씨 결정 ②). 조정 기준: 허용 목록은 raw-close 하나(결정 ①) — 지금 두 출처 모두 raw-close가 아니라
+  // (Yahoo chart v8 종가의 배당·분할 조정 여부 미확인, KIS MODP=1 수정주가) 관문에서 보류된다. KIS를 MODP=0으로 받는 GAS 변경은 별도 승인.
   // collectedAt은 공급자별 수신 시각을 따로 기록하지 않아 대조 시각(verifiedAt)으로 둔다(미검증).
-  var VERIFIER = Object.freeze({ id: 'has-price-verify-us', version: '1' }), ADJ = { yahoo: 'yahoo-close-unverified', kis: 'kis-modp1-adjusted' };
+  var VERIFIER = Object.freeze({ id: 'has-price-verify-us', version: '1' }), ADJ = { yahoo: 'yahoo-close-unverified', kis: 'kis-modp1-adjusted' }, ADJ_ALLOWED = Object.freeze(['raw-close']);
+  function adjustmentApproved() { return ADJ_ALLOWED.indexOf(ADJ.yahoo) >= 0 && ADJ_ALLOWED.indexOf(ADJ.kis) >= 0; }
   function toGateInput(r, ticker, verifiedAt) {
     if (!validTicker(ticker) || !(r && r.ok === true && r.status === 'match' && plain(r.latest) && validDate(r.latest.d) && validPrice(r.latest.yahoo) && validPrice(r.latest.kis))) return null;
     if (typeof verifiedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(verifiedAt) || !Number.isFinite(Date.parse(verifiedAt)) || verifiedAt.slice(0, 10) < r.latest.d) return null;
@@ -153,5 +161,5 @@
     if (!persist(day)) { autoDay = prev; return Promise.resolve({ ok: false, reason: 'no-storage-write' }); }
     return verify(list, o);
   }
-  return Object.freeze({ compare: compare, toTrust: toTrust, toGateInput: toGateInput, VERIFIER: VERIFIER, verify: verify, auto: auto, trustOf: trustOf, resultOf: function (t) { return results[t] || null; }, isBusy: function () { return busy; }, lastError: function () { return lastError; }, _reset: function (st) { results = Object.create(null); busy = false; lastAt = 0; lastError = ''; autoDay = ''; hydrated = false; testStorage = st || null; }, autoDayOf: function () { return autoDay; }, TOLERANCE_PCT: TOLERANCE_PCT, MIN_COMMON: MIN_COMMON, MAX_TICKERS: MAX_TICKERS });
+  return Object.freeze({ compare: compare, toTrust: toTrust, toGateInput: toGateInput, VERIFIER: VERIFIER, DIAG_LABEL: DIAG_LABEL, ADJ_ALLOWED: ADJ_ALLOWED, adjustmentApproved: adjustmentApproved, verify: verify, auto: auto, trustOf: trustOf, resultOf: function (t) { return results[t] || null; }, isBusy: function () { return busy; }, lastError: function () { return lastError; }, _reset: function (st) { results = Object.create(null); busy = false; lastAt = 0; lastError = ''; autoDay = ''; hydrated = false; testStorage = st || null; }, autoDayOf: function () { return autoDay; }, TOLERANCE_PCT: TOLERANCE_PCT, MIN_COMMON: MIN_COMMON, MAX_TICKERS: MAX_TICKERS });
 });
