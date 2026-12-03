@@ -1,0 +1,39 @@
+'use strict';
+// 2026-12-03 재기반: has/price-verify-us.js toGateInput() ↔ has/review-fin-gate.js 계약 v2. 해제 근거를 만들지 않음(실패 폐쇄)을 고정한다. 외부 접속 없음.
+const test=require('node:test'),a=require('node:assert/strict'),fs=require('fs'),path=require('path');
+const P=require('../has/price-verify-us.js'),G=require('../has/review-fin-gate.js');
+const NOW=Date.parse('2026-11-26T01:00:00Z'),NOWISO='2026-11-26T01:00:00Z';
+function days(from,to){const out=[];for(let t=Date.parse(from+'T00:00:00Z');t<=Date.parse(to+'T00:00:00Z');t+=86400000){const d=new Date(t).toISOString().slice(0,10),w=new Date(t).getUTCDay();if(w&&w<6)out.push(d);}return out;}
+const ALL=days('2026-10-20','2026-11-25');
+const yahoo=(f)=>({source:'yahoo-chart-v8',symbol:'AAA',currency:'USD',bars:ALL.map((d,i)=>({d,c:f?f(i):100+i}))});
+const kis=(f)=>({source:'kis-overseas-daily',symbol:'AAA',currency:'USD',bars:ALL.map((d,i)=>({d,c:f?f(i):100+i}))});
+const card={ticker:'AAA',market:'US',verdict:'buy-review',asOf:'2026-11-25',sha256:'a'.repeat(64)};
+const priceCodes=(g)=>g.missing.filter(m=>/^price-/.test(m));
+const TRUST=G.__createTrustForContractTest({priceVerifiers:{'has-price-verify-us':{version:'1'}},priceProviders:{'yahoo-chart-v8':{group:'yahoo'},'kis-overseas-daily':{group:'kis'}}});
+test('match만 계약 v2 모양으로 변환: 두 공급자·실제 종가·synthetic false·기준일',()=>{
+ const r=P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),p=P.toGateInput(r,'AAA',NOWISO);
+ a.equal(r.status,'match');a.equal(p.ticker,'AAA');a.equal(p.market,'US');a.equal(p.currency,'USD');a.equal(p.priceType,'close');a.equal(p.session,'final');a.equal(p.synthetic,false);a.equal(p.marketDate,'2026-11-25');
+ a.deepEqual(p.verifier,{id:'has-price-verify-us',version:'1'});a.deepEqual(p.evidence.map(e=>e.provider),['yahoo-chart-v8','kis-overseas-daily']);
+ a.deepEqual(p.evidence.map(e=>e.close),[r.latest.yahoo,r.latest.kis]);for(const e of p.evidence){a.equal(e.synthetic,false);a.equal(e.marketDate,p.marketDate);a.equal(e.collectedAt,NOWISO);}
+ a.notEqual(p.evidence[0].adjustment,p.evidence[1].adjustment,'두 출처 조정 기준은 다르게 정직하게 표시');});
+test('match 아님·형식 불량·대조 시각 오류는 null(=미연결)',()=>{
+ const mm=P.compare(yahoo(),kis(i=>(100+i)*1.006),{ticker:'AAA',now:NOW});a.equal(mm.status,'mismatch');a.equal(P.toGateInput(mm,'AAA',NOWISO),null);
+ const ok=P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW});
+ for(const t of ['aaa','',null,'AAAAAA'])a.equal(P.toGateInput(ok,t,NOWISO),null);
+ for(const v of [null,'','2026-11-26','2026-11-26 01:00:00','2026-11-24T00:00:00Z',NOW])a.equal(P.toGateInput(ok,'AAA',v),null,String(v));
+ for(const r of [null,{},{ok:true,status:'match'},{ok:true,status:'match',latest:{d:'2026-11-25',yahoo:1}},{ok:true,status:'match',latest:{d:'2026-11-25',yahoo:1,kis:'1'}}])a.equal(P.toGateInput(r,'AAA',NOWISO),null);});
+test('관문 기본 trust: 일치해도 시세 검증기 미등록으로 보류(해제 없음)',()=>{
+ const p=P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO),g=G.evaluate({card,assessment:null,price:p,consensus:'agreed'},NOWISO);
+ a.equal(g.state,'held');a.deepEqual(priceCodes(g),['price-verifier-untrusted']);
+ a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:null,consensus:'agreed'},NOWISO)),['price-missing']);});
+test('검증기·공급자를 등록한 합성 trust여도 조정 기준이 달라 보류(price-evidence-mismatch)',()=>{
+ const p=P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO);
+ a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:p,consensus:'agreed'},NOWISO,TRUST)),['price-evidence-mismatch']);});
+test('(가정) 조정 기준이 같다면: 0.5% 안 차이도 허용오차 미승인으로 보류, 완전히 같은 값만 시세 조건 통과',()=>{
+ const same=(p)=>{p.adjustment='raw-close';p.evidence.forEach(e=>{e.adjustment='raw-close';});return p;};
+ const near=same(P.toGateInput(P.compare(yahoo(),kis(i=>(100+i)*1.004),{ticker:'AAA',now:NOW}),'AAA',NOWISO));
+ a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:near,consensus:'agreed'},NOWISO,TRUST)),['price-conflict-tolerance-undefined']);
+ const eq=same(P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO)),g=G.evaluate({card,assessment:null,price:eq,consensus:'agreed'},NOWISO,TRUST);
+ a.deepEqual(priceCodes(g),[]);a.equal(g.state,'held','재무·합의가 없으므로 전체는 계속 보류');});
+test('앱 미연결: 앱 HTML·카드·재무 블록이 price-verify-us.js를 불러오지 않는다',()=>{
+ for(const f of ['portfolio_v5.html','has/review-cards.js','has/fin-panel.js'])a.equal(fs.readFileSync(path.join(__dirname,'..',f),'utf8').includes('price-verify-us'),false,f);});
