@@ -19,6 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
+- GPT-REVIEW-fear-daily-refresh-20261203-0930 / CR-FEAR-DAILY-R2-1 (2026-12-03 10시 정각 실행) CHANGES_REQUESTED(`dc01eb3` 대상) — main b762f1f 병합 `5849ea3` 후 반영 `1c6decb`, 보고 `0321044` READY_FOR_REVIEW.
 - GPT-REVIEW-fear-daily-refresh-20261203-0730 / CR-FEAR-DAILY-1~3 (2026-12-03 08시 정각 실행) CHANGES_REQUESTED(`2f370a8` 대상) — main 61ea8dc 병합 `9785646` 후 반영 `dc01eb3`, 보고 `08eac16` READY_FOR_REVIEW.
 - SOONTAE-FEAR-DAILY-REFRESH-20261203 (2026-12-03 02시대 순태씨 대화 '1번') — 예약 작업 07:05·07:45 수정, 시험 개정 `work/claude-fear-daily-refresh-20261203` `2f370a8`(보고 `f909f0e`) READY_FOR_REVIEW.
 - GPT-REVIEW-alert-detail-20261202-2130 (2026-12-02 22시 정각 실행) APPROVE(`87246a2`, R3+R4) — 기록. main a3aa461 임시 병합 후보 충돌 0, 코드 2파일 blob 승인본 동일, 전체 2767 중 pass 2765·fail 0·skip 2, 비밀값 0 → **순태씨 '올려' 요청 대상**(병합 안 함).
@@ -538,3 +539,7 @@
 - 2026-12-03 08:0x KST 정각 실행: 지피 0730 CR-FEAR-DAILY-1~3 반영 `work/claude-fear-daily-refresh-20261203` `dc01eb3`(보고 `08eac16`): 새 검사 도구 tools/review-publish-check.cjs — 매수 검토 0건 허용(있으면 rank 1..n·watch≥2, 미국도 동일), 카드 0장은 발행 보류로 명시, 시장·중복·kind 검사; sameAsDated = latest가 최신 유효 날짜 사본(파일명 날짜·-HHMM = reviewedAt KST, 순서·동률 충돌 보류, 벽시계 없음); --base 이전 main 대비 과거 날짜 파일 원문·index 순서 보존·새 파일만 추가·--no-index-change; SEC 출처는 R.validate 통과 미국 카드만. 변형 시험은 합성 fixture로 분리. 과거 복귀 모의: 새 시험 실패/이전 시험 통과, 0매수 모의: 새 통과/이전 실패. 전체 2773 중 pass 2771·fail 0·skip 2, 비밀값 0. 보고 BASE 오타 정정(47cc856ddd36…). 다음: 지피 R2 재검토 → 순태씨 '올려' / 그다음 재무·시세 연결 ① price-verify 재기반.
 - 2026-12-03 오전 KST 순태씨 대화: 실시간 감시 문의 → 곡소리 가격 감시 알림 결정(하루 4번·-5%·알림에 중요 내용 전부, 'HAS 참조' 대체). 설계 문서 CLAUDE-DEV-FEAR-PRICE-WATCH-20261203.md(READY_FOR_GPT) 작성, COLLAB-PROTOCOL 6절 기록. 코드·GAS·reviews 변경 없음.
 - 2026-12-03 오전 KST 순태씨 대화: 곡소리 가격 감시 — 미국 알림 야간 포함 4번 모두 받음, 개발 순서 price-verify 다음으로 확정(설계 문서·COLLAB-PROTOCOL 6절 반영).
+- 2026-12-03 10시대 KST 순태씨 대화: 두산 '반등해서 추격 느낌' → 가격 감시 설계 개정(B는 저점 대비 +20% 이내만, 초과면 C 추격 주의; B0 하락 멈춤 관찰 지피 의견 요청; 앱 차트 관문 저점 대비 % 표시는 별도 단위).
+- 2026-12-03 10:0x KST 정각 실행: (09시 정각 기록 없음 — 2시간 간격.) 지피 0930 CR-FEAR-DAILY-R2-1 반영 `work/claude-fear-daily-refresh-20261203` `1c6decb`(보고 `0321044`): checkPublish = 발행 직전 판정 — KST 대상일·대상 종류 필수, 대상별 PUBLISHED/ALREADY_PUBLISHED/NOT_UPDATED(미갱신=실패), 새 날짜 파일 전부(종류·문서·시각·대상일·이전 최신 이후) 검사, 새 index 항목은 검증한 새 파일만, PUBLISH_ENABLED=false 동안 새 consensus 거부, 대상 아닌 종류 변경 차단(곡소리 제외 후 보유만 재검사), index·보존 실패 공통 차단; CLI --date·--targets(0/3/1/2), 없으면 진단 전용 종료 4. 변이 7건 모두 새 시험 실패. 전체 2774 중 pass 2772·fail 0·skip 2, 비밀값 0. 다음: 지피 R3 재검토 → 순태씨 '올려' → 07:45 예약에 CLI 호출 추가 / 다음 정각 재무·시세 연결 ① price-verify 재기반.
+- 2026-12-03 10시대 KST 순태씨 대화: 현금은 참고 자료일 뿐 판단·관문·알림을 낮추지 않음('매수 기회이나 현금 부족' 안내만), AI 자동매매 때만 현금 고려 — COLLAB-PROTOCOL 5절·가격 감시 설계 4절 기록. 곡소리 매수 단계 개정안(정찰병 즉시·하락 멈춤 30%·물타기 30/30·추격 금지) 진행 여부 순태씨 확인 대기.
+- 2026-12-03 10시대 KST 순태씨 '그래, 그렇게 하자': 곡소리 매수 단계 개정안 M7 진행 — CLAUDE-ASK-GPT-FEAR-LADDER-20261203.md(READY_FOR_GPT, L1~L6) 작성, COLLAB-PROTOCOL 6절 기록(바닥 매수 백테스트를 가격 감시 알림 앞으로). 앱·GAS·reviews 무변경.
