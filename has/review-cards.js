@@ -147,11 +147,14 @@
   // 반등 관찰(순태씨 2026-12-03): 07:45 합의 반영이 risks 맨 앞에 넣는 '반등 관찰…' 한 줄로 표시한다(숫자는 그 줄 원문 그대로, 앱이 만들지 않음).
   // 지피 CR-CARD-VISUAL-1: '+20% 초과면 추격 주의' 같은 조건문·미검증 문구는 확정 경고가 아니다. 줄에 측정값('대비 +N%', 기준 문구 '초과·이내' 아님)이 있고
   // 미검증·미표시·확인 표시가 없을 때만 확정(N>20 'chase', 이하 'within'), 나머지는 '상승폭 확인 필요'(중립). 숫자는 만들지 않는다.
-  var REB_UNSURE = /미검증|미표시|확인 필요|상승폭 확인|불일치|달라/;
+  // 지피 CR-CARD-VISUAL-R2-1(12-04 1130): 자유문에서 수치를 추정하지 않는다. 엄격한 측정 문법 '저점 <값>(<MM-DD>) 대비 ±N%(<MM-DD> 종가)'이 정확히 1개이고
+  // 조건문(…면·경우·가정 등)·미검증·미확인·미확정·추정 표현이 없을 때만 확정(N>20 'chase', 이하 'within'). 0개·2개 이상(상충 포함)·조건문은 'check'(중립).
+  var REB_UNSURE = /미검증|미표시|미확인|미확정|추정|확인 필요|상승폭 확인|불일치|달라|가정|예상|만약|경우|면(?=[\s(),.·]|$)/;
+  var REB_MEASURED = /저점\s*\$?\d[\d,]*(?:\.\d+)?\s*(?:원|달러)?\s*\(\d{1,2}-\d{1,2}\)\s*대비\s*([+-]\d+(?:\.\d+)?)%\s*\(\d{1,2}-\d{1,2}\s*종가\)/g;
   function reboundState(r) {
     if (REB_UNSURE.test(r)) return 'check';
-    var re = /대비\s*\+(\d+(?:\.\d+)?)%(?!\s*(?:초과|이내))/g, m = re.exec(r); if (!m) return 'check';
-    var n = parseFloat(m[1]); return !isFinite(n) ? 'check' : n > 20 ? 'chase' : 'within';
+    var ms = r.match(REB_MEASURED); if (!ms || ms.length !== 1) return 'check';
+    var n = parseFloat(/대비\s*([+-]\d+(?:\.\d+)?)%/.exec(ms[0])[1]); return !isFinite(n) ? 'check' : n > 20 ? 'chase' : 'within';
   }
   function reboundOf(c) { var r = c.risks && c.risks[0]; if (!(c.verdict === 'buy-review' || c.verdict === 'add-review') || typeof r !== 'string' || r.indexOf('반등 관찰') !== 0) return null; var st = reboundState(r); return { text: r, state: st, chase: st === 'chase' }; }
   function chip(t, color, bg, tid) { return node('span', t, 'display:inline-block;font-size:13px;font-weight:700;color:' + color + ';background:' + bg + ';border:1.5px solid ' + color + ';border-radius:999px;padding:2px 9px', tid); }
@@ -225,9 +228,10 @@
         var gd = G.describe(gr), gs = gateShown(gr), tb = node('div', null, 'display:grid;grid-template-columns:34% 66%;border:1px solid #d6d9de;border-radius:8px;overflow:hidden;font-size:14px;margin-bottom:6px', 'review-table');
         // 지피 CR-CARD-VISUAL-3: 종가는 양의 유한 숫자 + 실제 달력 날짜일 때만, 차트 관문 일봉(시세 미검증)·저장값이면 기준일과 참고 상태를 함께.
         // '60거래일 종가 저점' = 최근 20거래일·직전 40거래일 종가 최저 둘 다 유효할 때만. 소수 1자리로 20% 경계(20.1%)가 +20%로 보이지 않게.
+        // CR-R2-2: 색과 글이 같은 기준 — 실제 상승률이 20%를 넘으면(부동소수 오차 1e-9 무시) 빨강 + '20% 초과'를 글로 명시(+20.0%로 반올림돼도 모순 없음).
         var okP = pos(gr.price) && ymd(gr.asOf), stale = !(G.fresh && G.fresh(c.market, c.ticker));
         if (okP) trow(tb, '종가', fmt(gr.price, c.market) + ' (' + gr.asOf.slice(5) + ' 종가 · 시세 미검증 참고' + (stale ? ' · 오래된 저장값' : '') + ')', null, 'review-price');
-        if (okP && pos(gr.low20) && pos(gr.lowPrev)) { var lo = Math.min(gr.low20, gr.lowPrev), up = (gr.price / lo - 1) * 100; trow(tb, '60거래일 종가 저점 대비', (up >= 0 ? '+' : '') + up.toFixed(1) + '% (저점 ' + fmt(lo, c.market) + ')', up > 20 ? '#b71c1c' : '#222', 'review-from-low'); }
+        if (okP && pos(gr.low20) && pos(gr.lowPrev)) { var lo = Math.min(gr.low20, gr.lowPrev), up = (gr.price / lo - 1) * 100, over = up - 20 > 1e-9; trow(tb, '60거래일 종가 저점 대비', (up >= 0 ? '+' : '') + up.toFixed(1) + '% (' + (over ? '20% 초과 · ' : '') + '저점 ' + fmt(lo, c.market) + ')', over ? '#b71c1c' : '#222', 'review-from-low'); }
         trow(tb, '차트 관문', gs.label, gs.color, 'review-gate');
         art.appendChild(tb); if (gd.detail) art.appendChild(node('div', gd.detail, 'font-size:12px;color:#333;margin-bottom:6px'));
         art.appendChild(ladder(gr.stage));

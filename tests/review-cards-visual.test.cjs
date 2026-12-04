@@ -131,3 +131,44 @@ test('정책 유지: 매수 쪽은 판단 보류 배지(초록 매수 검토 없
   a.equal(art('WAI1').querySelectorAll('[data-testid=review-consensus]').length, 0); a.equal((art('WAI1').textContent.match(/클로 단독 의견/g) || []).length, 1);
   for (const e of m.querySelectorAll('*')) { const f = e.style.fontSize; if (f) a.ok(parseFloat(f) >= 12, f); }
 });
+// 지피 CR-CARD-VISUAL-R2-1(12-04 1130): 엄격한 측정 문법만 확정. 조건문·복수·상충·미확인/미확정은 중립.
+test('CR-R2-1: 확정 측정 1개만 추격 주의/이내, 조건문·복수·상충·미확인은 상승폭 확인 필요', async () => {
+  const L = {
+    C1: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가)', 'chase'],
+    C2: ['반등 관찰 · 저점 $12.5(11-06) 대비 +12.5%(12-03 종가)', 'within'],
+    C3: ['반등 관찰 · 저점 100원(11-06) 대비 -3%(12-03 종가)', 'within'],
+    K1: ['반등 관찰 · 저점 대비 +25% 상승하면 추격 주의', 'check'],
+    K2: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가)이면 추격 주의', 'check'],
+    K3: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가) 넘는 경우 추격 주의', 'check'],
+    K4: ['반등 관찰 · 저점 100원(11-06) 대비 +10%(12-03 종가) · 저점 90원(11-07) 대비 +25%(12-03 종가)', 'check'],
+    K5: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가) · 저점 100원(11-06) 대비 +25%(12-03 종가)', 'check'],
+    K6: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가) · 종가 미확정', 'check'],
+    K7: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가) · 저점 미확인', 'check'],
+    K8: ['반등 관찰 · 저점 대비 +25%(종가)', 'check'],
+    K9: ['반등 관찰 · 저점 100원 대비 +25%(12-03 종가)', 'check'],
+    K10: ['반등 관찰 · 대비 +25% · 추정 상승', 'check']
+  };
+  const cards = Object.entries(L).map(([t, [r]]) => card({ ticker: t, name: '문법' + t, verdict: 'buy-review', risks: [r, 'k1'] }));
+  for (const k of ['071970', '267260', 'WDC', 'GLW']) cards.push(card({ ticker: 'X' + k, name: '실제' + k, verdict: 'buy-review', risks: [REAL[k], 'k1'] }));
+  const { art } = await mounted(null, cards);
+  for (const [t, [, want]] of Object.entries(L)) {
+    const x = art(t), ch = !!x.querySelector('[data-testid=review-chase]'), ck = !!x.querySelector('[data-testid=review-rise-check]');
+    a.equal(ch ? 'chase' : ck ? 'check' : 'within', want, t);
+  }
+  for (const k of ['071970', '267260', 'WDC', 'GLW']) { const x = art('X' + k); a.equal(x.querySelector('[data-testid=review-chase]'), null, k); a.ok(x.querySelector('[data-testid=review-rise-check]'), k); }
+});
+// 지피 CR-CARD-VISUAL-R2-2: 표의 색과 글이 같은 기준(실제 >20%면 빨강 + '20% 초과' 명시), 정확히 20%·부동소수 경계는 빨강 아님.
+test('CR-R2-2: 60거래일 종가 저점 대비 — 20%·20.01%·20.1%·20.12%·부동소수 경계에서 색과 글 일치', async () => {
+  const P = { E20: [120, 100, false], F20: [360, 300, false], F20C: [0.6, 0.5, false], E2001: [120.01, 100, true], E201: [120.1, 100, true], E2012: [120.6, 100.4, true], E1999: [119.99, 100, false] };
+  const cards = Object.keys(P).map(t => card({ ticker: t, name: '경계' + t, verdict: 'buy-review' }));
+  for (const [t, [p, lo]] of Object.entries(P)) GATE[t] = { stage: 'basing', asOf: '2026-12-02', price: p, low20: lo, lowPrev: lo * 2 };
+  const { art } = await mounted(null, cards);
+  for (const [t, [p, lo, over]] of Object.entries(P)) {
+    const ar = art(t); a.ok(ar, t + " 카드"); const fl = ar.querySelector("[data-testid=review-from-low]"); a.ok(fl, t + " 칸"); const txt = fl.textContent;
+    a.equal(fl.style.color, over ? 'rgb(183, 28, 28)' : 'rgb(34, 34, 34)', t);
+    a.equal(/20% 초과/.test(txt), over, t + ' 글 ' + txt);
+  }
+  a.match(art('E2001').querySelector('[data-testid=review-from-low]').textContent, /^\+20\.0% \(20% 초과 · 저점 100원\)$/);
+  a.equal(art('E20').querySelector('[data-testid=review-from-low]').textContent, '+20.0% (저점 100원)');
+  a.match(art('E2012').querySelector('[data-testid=review-from-low]').textContent, /^\+20\.1% \(20% 초과/);
+});
