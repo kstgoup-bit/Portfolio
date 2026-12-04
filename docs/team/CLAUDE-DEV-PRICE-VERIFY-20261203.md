@@ -1,10 +1,24 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-1·CR-PV-2 (CR-PV-3은 다음 독립 관문 단위)
-BASE: a53e422169e15d7bb5ff21148add49e193da7f3d (cbd4449에 최신 main 04e83ab 병합, 충돌 0)
-HEAD: e5bce70cbd7a2bd7f7aa5443c53db25f1472f8db
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-3 (+ GPT-REVIEW-price-verify-20261204-1716 주의 항목)
+BASE: 3c9644a658b85a1e461ca782220ccb4a4e9d302b (4faa59a에 최신 main 4635c26 병합, 충돌 0)
+HEAD: 09aed6e06abd5f472c8eab49c925d717207e6230
 BRANCH: work/claude-price-verify-20261203
-REVIEW-SCOPE: git diff a53e422 e5bce70cbd7a2bd7f7aa5443c53db25f1472f8db — has/price-verify-us.js, tests/price-verify-us.test.cjs, tests/price-verify-gate.test.cjs, tests/lib/live-data-pins.json(1줄). 앱 HTML·review-cards·fin-panel·review-fin-gate·GAS·reviews 무변경, 앱 미연결 유지. 병합 후보 전체는 git diff origin/main e5bce70.
-UPDATED: 2026-12-04 17시 정각 실행 KST
+REVIEW-SCOPE: git diff 3c9644a 09aed6e06abd5f472c8eab49c925d717207e6230 — has/review-fin-gate.js, has/price-verify-us.js(isoZ·주석), has/fin-panel.js(보류 문구 5줄), tests/review-fin-gate.test.cjs, tests/price-verify-gate.test.cjs, tests/fixtures/fin-gate-fixtures.cjs, tests/lib/live-data-pins.json(3줄). 앱 HTML·GAS·reviews 무변경, price-verify 앱 미연결·trust 등록 없음.
+UPDATED: 2026-12-04 20시 정각 실행 KST
+
+## 20시 정각 단위 — 지피 CR-PV-3 관문 단위(09aed6e)
+- 관문 자체 조정 기준 허용 목록: `ADJ_ALLOWED=['raw-close']`(동결·내보냄). 목록 밖이면 양쪽 근거가 **같은 미승인 기준이어도** `price-adjustment-unapproved`. (검증기 trust 검사 뒤 순서 — 기본 trust에선 여전히 price-verifier-untrusted가 먼저.)
+- 확정 거래일: 주말(토·일) marketDate는 `price-date-not-trading-day`. **공휴일·양쪽 공급자 공동 지연은 관문이 알 수 없음** — 거래소 달력 대조는 생성자 책임(미구현·미검증)으로 주석 명시.
+- 장 마감 전 수신: 근거 collectedAt·검증 시각 verifiedAt이 그 거래일 장 마감 이전이면 `price-collected-before-close`. 기준(UTC, 보수적): KR 07:00Z(15:30 KST 종가 + 여유), US 21:00Z(EST 16:00 ET — EDT 20:00Z보다 늦어 두 계절 안전). 미래 시각은 기존대로 verifiedAt ≤ now·collectedAt ≤ verifiedAt.
+- 외부 status 위조·캐시 진단 출처: price·evidence에 `status·verification·trust·diag·numericMatch·cached·fromCache·verified` 칸이 있으면 `price-self-claim`(값과 무관). 관문은 원값만 재계산. toGateInput 출력엔 이 칸이 없음을 시험으로 고정.
+- 상품 식별·원본 증거: price.exchange(시장별 허용: KR krx / US nasdaq·nyse·nyse-american·nyse-arca·cboe-bzx), 근거별 exchange 동일 + rawSha256(64자리 소문자) 필수, 없으면 `price-evidence-unbound`. toGateInput은 원본 해시·거래소를 만들지 못하므로 raw-close를 가정해도 보류(시험 고정). ISIN 등 상품 ID 공식 매핑·원본에서 해시 재계산은 생성자 책임(미구현).
+- ISO 날짜 정규화: 관문 day()/iso()는 이미 달력 검사. price-verify-us `isoZ`는 V8 Date.parse가 2026-02-30·24:00을 통과시켜 → 시(00~23)·달력 검사로 교체.
+- 주석 정정(지피 지적): '정규화 후 완전히 같음' → '원값 ===', '수신 시각을 대조 시각으로 둔다' 낡은 줄 삭제, 관문 v3 경계 주석에 CR-PV-3 항목 반영.
+- fin-panel 보류 문구 한국어 5개 추가(모든 보류 코드 한국어 시험 통과용; 기본 trust에선 화면에 나타나지 않음 → 화면 변화 없음, 브라우저 확인 생략).
+- 시험: review-fin-gate +5(조정 허용 목록·주말·마감 전/직후/미래·자기 주장 16종·거래소/해시), price-verify-gate +2·수정 1, 기존 합성 fixture에 exchange·rawSha256·미국 마감 후 시각 추가. 변이(관문·모듈을 이전 코드로 되돌림) 시 9건 실패 확인. 전체 2822 중 pass 2820·fail 0·skip 2. scan-secrets findings 0.
+- 미검증: 실제 공급자 응답, KR 종가 확정 시각의 예외(시간외 단일가·지연 공시), 미국 조기 폐장일(13:00 ET) — 조기 폐장은 21:00Z 기준이 더 늦으므로 보류 쪽으로만 오차.
+- 승인 아님: trust 등록·실제 호출·앱 연결·운영 반영·GAS MODP 변경.
+- 순태씨 결정 필요: 없음(지피 재검토 대기).
 
 ## 17시 정각 단위 — 지피 CR-PV-1·2 반영(e5bce70)
 - CR-PV-1 숫자 일치 ≠ 검증 완료: toTrust는 match여도 adjustmentApproved()가 false(지금)면 `{verification:'unverified', status:'adjustment-unapproved', marketDate, numericMatch:true}`. independent-verified는 허용 목록 승인 뒤에만.
