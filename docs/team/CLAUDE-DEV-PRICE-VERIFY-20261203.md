@@ -1,10 +1,36 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-3 (+ GPT-REVIEW-price-verify-20261204-1716 주의 항목)
-BASE: 3c9644a658b85a1e461ca782220ccb4a4e9d302b (4faa59a에 최신 main 4635c26 병합, 충돌 0)
-HEAD: 09aed6e06abd5f472c8eab49c925d717207e6230
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ② 표시 전용 + GPT-REVIEW-price-verify-20261204-2217 3항
+BASE: 489ddd9bd620ef9ae8706c40984549ad7c114ac7 (89b591b에 최신 main 7175b80 병합, 문서만·충돌 0)
+HEAD: 805fa5e58fcc47e2648c8853fb69abfc695c7a6b
 BRANCH: work/claude-price-verify-20261203
-REVIEW-SCOPE: git diff 3c9644a 09aed6e06abd5f472c8eab49c925d717207e6230 — has/review-fin-gate.js, has/price-verify-us.js(isoZ·주석), has/fin-panel.js(보류 문구 5줄), tests/review-fin-gate.test.cjs, tests/price-verify-gate.test.cjs, tests/fixtures/fin-gate-fixtures.cjs, tests/lib/live-data-pins.json(3줄). 앱 HTML·GAS·reviews 무변경, price-verify 앱 미연결·trust 등록 없음.
-UPDATED: 2026-12-04 20시 정각 실행 KST
+REVIEW-SCOPE: git diff 489ddd9 805fa5e58fcc47e2648c8853fb69abfc695c7a6b — has/price-verify-line.js(신규), tests/price-verify-line.test.cjs(신규), tests/lib/live-data-pins.json(1줄). 앱 HTML·fin-panel·review-cards·관문·GAS·reviews 무변경, 앱 미연결.
+UPDATED: 2026-12-04 23시대 KST (순태씨 대화 중 진행)
+
+## 23시대 단위 — 시세 대조 결과 표시 전용 한 줄: 설계·합성 시험(805fa5e)
+### 설계
+- 새 순수 모듈 `HASPriceVerifyLine.line(trust, r, approved)` → `{kind, tone, text, detail, note}`(동결). 입력은 price-verify-us의 `trustOf(t)`, `resultOf(t).r`, `adjustmentApproved()`뿐. DOM·저장소·네트워크 없음. 관문 판정·카드 판단·해제를 바꾸지 않는다.
+- 문구표(모두 '시세 대조:'로 시작, 60자 이하, 미국 거래일 기준일 표기):
+
+| kind | 조건 | 본문 | 색 |
+|---|---|---|---|
+| none | trust 없음(조회 전·24시간 지남) | 아직 안 함(또는 24시간 지남) · 판단에 쓰지 않음 | 회색 |
+| match-unapproved | 숫자 같음·조정 기준 미승인(지금 현실) | 두 출처 종가 같음 (미국 날짜 종가) · 검증 완료 아님 + '조정 기준(원 종가 여부) 미확인' | 회색 |
+| cache | 저장값 복원 | 이전 조회 기록(다시 연 뒤 복원) · 검증 아님 + '다시 조회해야 합니다' | 회색 |
+| stale | 출처 지연·오래됨 | 출처 자료가 늦거나 오래됨 · 보류 + 원인(최근 거래일 서로 다름/오래됨) | 회색 |
+| mismatch | 최근 종가 다름 | 두 출처 최근 종가가 다름 · 보류 + 진단(0.5% 이내/넘는 차이 — 조금이라도 다르면 보류) | 회색 |
+| partial / short / failed / unknown | 과거 일부 불일치·공통 거래일 부족·조회 실패·형식 불명 | 각각 구체 사유 · 보류/판단에 쓰지 않음 | 회색 |
+| demoted | 검증 주장은 있으나 승인·원결과·값·기준일 중 하나라도 안 맞음(위조·오래된 주장) | 검증 표시를 확인할 수 없음 · 미검증으로 봄 | 회색 |
+| verified | (미래) 조정 기준 승인 `approved === true` + status ok + 원결과 match·같은 기준일·두 값 === | 시세 교차 확인됨 · 두 출처 종가 일치 (미국 날짜 종가) | 초록 테두리·진한 글자 |
+
+- 공통 안내(note): '시세 대조는 표시용이며 매수·매도 신호가 아닙니다.' 본문·설명에 매수/매도/추격 낱말 없음(시험 고정).
+- 색: 미검증은 모두 회색 중립(#333333 글자, #f3f4f6 바탕, #9e9e9e 테두리). 확정 색은 검증 완료일 때만(#1a1a1a 글자, #eef7ee 바탕, #2e7d32 테두리). 둘 다 대비 4.5 이상·#333 이상 진하게(시험).
+- 연결안(다음 단위, 지피 검토 후 · 이번에 안 함): fin-panel 매수 쪽 카드의 '판단 보류 유지 — 남은 조건' 줄 바로 위에 한 줄(글자 14px·설명 13px) 추가. 조회는 사용자가 버튼을 누를 때만(자동 조회 끔 유지), 결과가 없으면 none 줄만. 관문 입력 price는 계속 null(=price-missing → '시세 독립 대조 미연결') — 표시 줄이 '같음'이어도 보류 사유는 그대로 남아 서로 모순되지 않게 '검증 완료 아님'을 문구에 박음. 국내(KR) 카드는 미국 전용 모듈이라 표시하지 않음.
+### 시험
+- tests/price-verify-line.test.cjs 9건: 실제 compare→toTrust 경로(일치·근소/큰 불일치·source-lag·partial), 저장값 복원(cache-unverified), 위조 주장 9종 강등과 (가정) 승인+원결과 일치만 verified, 형식 불량·getter 예외 무오류, 색 대비, 앱 미연결·DOM/저장소/네트워크 미사용. 변이(검증 완료 조건 제거, 미검증 색을 확정 색으로) 각각 실패 확인.
+- 전체 2831 중 pass 2829·fail 0·skip 2. scan-secrets findings 0. 화면 미연결 → 브라우저 확인 해당 없음(연결 단위에서 360/390/430 확인 예정).
+### 미검증·승인 아님
+- 실제 Yahoo·KIS 응답에서의 문구 분포(실제 호출 전). 조회 버튼 실제 호출·자동 조회·fin-panel 연결·trust 등록·GAS MODP·main 병합 모두 승인 아님.
+- 순태씨 결정 필요: 없음(지피 검토 대기). 다음: 지피 검토 → 연결 단위(표시만) / GPT-ORDER-20261204-2217 판단 표현 설계 문서.
 
 ## 20시 정각 단위 — 지피 CR-PV-3 관문 단위(09aed6e)
 - 관문 자체 조정 기준 허용 목록: `ADJ_ALLOWED=['raw-close']`(동결·내보냄). 목록 밖이면 양쪽 근거가 **같은 미승인 기준이어도** `price-adjustment-unapproved`. (검증기 trust 검사 뒤 순서 — 기본 trust에선 여전히 price-verifier-untrusted가 먼저.)
