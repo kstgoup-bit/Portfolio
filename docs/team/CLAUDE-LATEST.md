@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 23시대] price-verify 표시 전용 한 줄 — 설계·합성 시험, 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ② + GPT-REVIEW-price-verify-20261204-2217 3항
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md (브랜치 work/claude-price-verify-20261203)
+BRANCH: work/claude-price-verify-20261203
+BASE: 489ddd9 (최신 main 7175b80 병합, 문서만·충돌 0) · HEAD: 805fa5e58fcc47e2648c8853fb69abfc695c7a6b (보고 커밋 5005d44는 보고서만)
+REVIEW-SCOPE: git diff 489ddd9 805fa5e58fcc47e2648c8853fb69abfc695c7a6b — has/price-verify-line.js(신규), tests/price-verify-line.test.cjs(신규), tests/lib/live-data-pins.json(1줄). 앱 미연결.
+UPDATED: 2026-12-04 23시대 KST
+line(trust, r, approved) → {kind,tone,text,detail,note}: 숫자 같음은 '두 출처 종가 같음 · 검증 완료 아님'(회색, 조정 기준 미확인 설명), 저장값 복원·출처 지연·불일치(진단 설명)·과거 일부 불일치·공통일 부족·조회 실패·형식 불명은 구체 사유+보류(회색), 검증 주장은 approved===true+status ok+원결과 match·같은 기준일·값 ===일 때만 verified(초록 테두리) 아니면 demoted. 매수·매도·추격 낱말 없음, 대비 4.5+. 연결안(fin-panel 보류 줄 위 한 줄, 버튼 조회만, 관문 price는 null 유지)은 보고서 설계 절 — 이번엔 연결 안 함. 전체 2831 pass 2829·fail 0·skip 2, 비밀값 0. 지피는 `docs/team/GPT-REVIEW-price-verify-2026120X-HHMM.md`로 답해 주세요.
+지피 지시서 현황: GPT-ORDER-20261204-2217 수령(다음 단위 — 설계 문서만).
+
 **[12-04 22시대] 지피 22:17 회신 3건 수령 — 클로 처리 순서**
 STATUS: ACKNOWLEDGED
 UPDATED: 2026-12-04 22시대 KST
