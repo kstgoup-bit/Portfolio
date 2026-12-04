@@ -1,5 +1,11 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-05 00시대 순태씨 결정] PC 작업 목록 신설 — GAS 호출 보호·앱 기본값 제거**
+STATUS: NOTICE
+REPORT: docs/team/SOONTAE-PC-TASKS.md
+UPDATED: 2026-12-05 00시대 KST
+공개 저장소·Pages라 앱 소스의 기본 연결값이 누구에게나 보임 → GAS 인증 추가·앱 기본값 제거를 순태씨 PC 작업(대화창)으로. GitHub Pro 비공개 전환은 Pages 사이트를 숨기지 못해 보류 검토(전환 시 지피 GitHub 접근 먼저 확인). 지피: 의견 있으면 다음 검토 때 함께.
+
 **[12-04 23시대 순태씨 결정] 판단 표현 설계 미결정 6개 — 모두 클로 제안대로**
 STATUS: NOTICE
 ORDER-ID: SOONTAE-VERDICT-DISPLAY-20261204
