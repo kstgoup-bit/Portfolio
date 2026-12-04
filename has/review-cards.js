@@ -140,11 +140,24 @@
   function node(tag, text, css, tid) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (css) e.style.cssText = css; if (tid) e.setAttribute('data-testid', tid); return e; }
   function kst(iso) { try { return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso; } }
   var BAND = { 'buy-review': '#1b5e20', 'add-review': '#1b5e20', 'hold-long': '#0d47a1', 'wait': '#c77700', 'trim-review': '#a33a00', 'sell-review': '#8b2020' };
+  // 지피 CR-CARD-VISUAL-2(12-04 0930): 판단 색은 합의된 비매수(p.action)만. 매수 쪽은 판단 보류(D4) 중립 띠, 합의 전 비매수는 상태 중립 띠(원판단을 색으로 노출하지 않음).
+  var BAND_HELD = '#555', BAND_PENDING = '#9e9e9e';
+  function bandOf(p, c, reb) { return reb ? '#5b2a86' : p.action ? (BAND[c.verdict] || BAND_PENDING) : p.held ? BAND_HELD : BAND_PENDING; }
   var TINT = { '#1b5e20': '#e8f5e9', '#0d47a1': '#e3f0ff', '#8a4b00': '#fff4e0', '#a33a00': '#fff0e6', '#8b2020': '#ffebee', '#333': '#f1f1f1' };
   // 반등 관찰(순태씨 2026-12-03): 07:45 합의 반영이 risks 맨 앞에 넣는 '반등 관찰…' 한 줄로 표시한다(숫자는 그 줄 원문 그대로, 앱이 만들지 않음).
-  function reboundOf(c) { var r = c.risks && c.risks[0]; if (!(c.verdict === 'buy-review' || c.verdict === 'add-review') || typeof r !== 'string' || r.indexOf('반등 관찰') !== 0) return null; return { text: r, chase: /추격 주의/.test(r) && !/20% 이내/.test(r) }; }
+  // 지피 CR-CARD-VISUAL-1: '+20% 초과면 추격 주의' 같은 조건문·미검증 문구는 확정 경고가 아니다. 줄에 측정값('대비 +N%', 기준 문구 '초과·이내' 아님)이 있고
+  // 미검증·미표시·확인 표시가 없을 때만 확정(N>20 'chase', 이하 'within'), 나머지는 '상승폭 확인 필요'(중립). 숫자는 만들지 않는다.
+  var REB_UNSURE = /미검증|미표시|확인 필요|상승폭 확인|불일치|달라/;
+  function reboundState(r) {
+    if (REB_UNSURE.test(r)) return 'check';
+    var re = /대비\s*\+(\d+(?:\.\d+)?)%(?!\s*(?:초과|이내))/g, m = re.exec(r); if (!m) return 'check';
+    var n = parseFloat(m[1]); return !isFinite(n) ? 'check' : n > 20 ? 'chase' : 'within';
+  }
+  function reboundOf(c) { var r = c.risks && c.risks[0]; if (!(c.verdict === 'buy-review' || c.verdict === 'add-review') || typeof r !== 'string' || r.indexOf('반등 관찰') !== 0) return null; var st = reboundState(r); return { text: r, state: st, chase: st === 'chase' }; }
   function chip(t, color, bg, tid) { return node('span', t, 'display:inline-block;font-size:13px;font-weight:700;color:' + color + ';background:' + bg + ';border:1.5px solid ' + color + ';border-radius:999px;padding:2px 9px', tid); }
   function trow(tb, k, val, color, tid) { tb.appendChild(node('div', k, 'background:#f5f6f8;color:#333;font-size:13px;font-weight:700;padding:6px 8px;border-bottom:1px solid #e3e5e8')); tb.appendChild(node('div', val, 'padding:6px 8px;border-bottom:1px solid #e3e5e8;font-weight:700;color:' + (color || '#222'), tid)); }
+  function pos(x) { return typeof x === 'number' && isFinite(x) && x > 0; }
+  function ymd(x) { if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false; var t = new Date(x + 'T00:00:00Z'); return !isNaN(t) && t.toISOString().slice(0, 10) === x; }
   function fmt(x, m) { return m === 'US' ? '$' + x.toFixed(2) : Math.round(x).toLocaleString('ko-KR') + '원'; }
   // 분할매수 단계 위치 막대: 판단 보류(D4·CR-A1) 중이라 비율·행동 문구 없이 단계 이름과 현재 위치만 중립 색으로 보인다.
   var STEPS = ['바닥 다지기', '20일선 회복', '60일선 회복', '다음 실적'], STEP_AT = { basing: 0, stage2: 1, stage3: 2 };
@@ -191,14 +204,14 @@
     d.cards.slice().sort(function (a, b) { return ORDER[a.verdict] - ORDER[b.verdict] || (a.rank || 99) - (b.rank || 99); }).forEach(function (c) {
       var v = shown(c.verdict), p = policyOf(c, d), cs = p.cs, cl = CONS[cs], quote = !p.held && !p.action && cs !== 'disagree' && cs !== 'no-response';
       if (!p.held && !p.action) v = [CONS[cs][0], CONS[cs][1]]; // CR-B3: 합의 전 판단은 행동 라벨 대신 합의 상태로(불일치·응답 없음은 원 판단도 숨김, 7절)
-      var reb = reboundOf(c), band = reb ? '#5b2a86' : BAND[c.verdict] || '#888', compact = c.verdict === 'wait' && !reb;
+      var reb = reboundOf(c), band = bandOf(p, c, reb), compact = c.verdict === 'wait' && !reb;
       var art = node('article', null, 'background:#fff;border:1px solid #d6d9de;border-left:6px solid ' + band + ';border-radius:12px;padding:10px 12px;margin:0 0 10px');
       var hd = node('div', null, 'font-weight:800;font-size:17px;color:' + v[1]);
       if (c.rank) hd.appendChild(node('span', c.rank + '순위', 'display:inline-block;font-size:13px;color:#fff;background:' + band + ';border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:2px', 'review-rank'));
       hd.appendChild(node('span', c.name + ' (' + c.ticker + ')')); art.appendChild(hd);
       var chips = node('div', null, 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0');
       chips.appendChild(chip(v[0], v[1], TINT[v[1]] || '#f1f1f1', 'review-verdict'));
-      if (reb) { chips.appendChild(chip('🟣 반등 관찰', '#5b2a86', '#f3e8fb', 'review-rebound')); if (reb.chase) chips.appendChild(chip('추격 주의', '#b71c1c', '#ffebee', 'review-chase')); }
+      if (reb) { chips.appendChild(chip('🟣 반등 관찰', '#5b2a86', '#f3e8fb', 'review-rebound')); if (reb.chase) chips.appendChild(chip('추격 주의', '#b71c1c', '#ffebee', 'review-chase')); else if (reb.state === 'check') chips.appendChild(chip('상승폭 확인 필요', '#333', '#f1f1f1', 'review-rise-check')); }
       var ct = (cs === 'disagree' || cs === 'no-response' ? '지피 검토' : cl[0]) + (cs === 'agreed' || cs === 'disagree' || cs === 'expired' ? ' · ' + c.consensus.review.replace(/\.md$/, '') : '');
       if (ct !== v[0]) chips.appendChild(chip(ct, cl[1], '#fff', 'review-consensus')); art.appendChild(chips); // 같은 문구 중복 배지 없음
       if (quote) art.appendChild(node('div', '클로 조사 원문 판단: ' + plainLabel(VERDICT[c.verdict][0]) + ' (합의 전 참고 · 현재 합의된 행동 아님)', 'font-size:13px;color:#333', 'review-quote'));
@@ -206,13 +219,15 @@
       var pre = HELD[c.verdict] ? '📝 클로 조사 의견(원문 인용 · 매수 권유 아님): ' : !p.action ? '📝 클로 조사 의견(원문 인용 · 합의 전 참고): ' : '';
       if (pre) hl.appendChild(node('span', pre, 'display:block;font-size:12px;color:#333'));
       hl.appendChild(node('span', c.headline, 'font-size:15px;font-weight:700;color:#222')); art.appendChild(hl);
-      if (reb) art.appendChild(node('div', '⚠ ' + reb.text, 'font-size:14px;font-weight:700;background:#fdecea;color:#8b1a1a;border-radius:8px;padding:7px 9px;margin:4px 0 8px', 'review-rebound-line'));
+      if (reb) art.appendChild(node('div', (reb.chase ? '⚠ ' : 'ℹ ') + reb.text, 'font-size:14px;font-weight:700;border-radius:8px;padding:7px 9px;margin:4px 0 8px;' + (reb.chase ? 'background:#fdecea;color:#8b1a1a' : 'background:#f3f3f3;color:#333'), 'review-rebound-line'));
       var gr = G && gateKinds[c.verdict] ? G.cached(c.market, c.ticker) : null;
       if (gr) {
         var gd = G.describe(gr), gs = gateShown(gr), tb = node('div', null, 'display:grid;grid-template-columns:34% 66%;border:1px solid #d6d9de;border-radius:8px;overflow:hidden;font-size:14px;margin-bottom:6px', 'review-table');
-        if (isFinite(gr.price) && gr.asOf) trow(tb, '종가', fmt(gr.price, c.market) + ' (' + gr.asOf.slice(5) + ')');
-        var lo = Math.min(isFinite(gr.low20) ? gr.low20 : Infinity, isFinite(gr.lowPrev) ? gr.lowPrev : Infinity);
-        if (isFinite(gr.price) && isFinite(lo) && lo > 0) { var up = (gr.price / lo - 1) * 100; trow(tb, '60일 저점 대비', (up >= 0 ? '+' : '') + up.toFixed(0) + '% (저점 ' + fmt(lo, c.market) + ')', up > 20 ? '#b71c1c' : '#222', 'review-from-low'); }
+        // 지피 CR-CARD-VISUAL-3: 종가는 양의 유한 숫자 + 실제 달력 날짜일 때만, 차트 관문 일봉(시세 미검증)·저장값이면 기준일과 참고 상태를 함께.
+        // '60거래일 종가 저점' = 최근 20거래일·직전 40거래일 종가 최저 둘 다 유효할 때만. 소수 1자리로 20% 경계(20.1%)가 +20%로 보이지 않게.
+        var okP = pos(gr.price) && ymd(gr.asOf), stale = !(G.fresh && G.fresh(c.market, c.ticker));
+        if (okP) trow(tb, '종가', fmt(gr.price, c.market) + ' (' + gr.asOf.slice(5) + ' 종가 · 시세 미검증 참고' + (stale ? ' · 오래된 저장값' : '') + ')', null, 'review-price');
+        if (okP && pos(gr.low20) && pos(gr.lowPrev)) { var lo = Math.min(gr.low20, gr.lowPrev), up = (gr.price / lo - 1) * 100; trow(tb, '60거래일 종가 저점 대비', (up >= 0 ? '+' : '') + up.toFixed(1) + '% (저점 ' + fmt(lo, c.market) + ')', up > 20 ? '#b71c1c' : '#222', 'review-from-low'); }
         trow(tb, '차트 관문', gs.label, gs.color, 'review-gate');
         art.appendChild(tb); if (gd.detail) art.appendChild(node('div', gd.detail, 'font-size:12px;color:#333;margin-bottom:6px'));
         art.appendChild(ladder(gr.stage));

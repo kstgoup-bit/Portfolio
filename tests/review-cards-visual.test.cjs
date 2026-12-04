@@ -7,29 +7,80 @@ const SRC = fs.readFileSync(path.join(__dirname, '../has/review-cards.js'), 'utf
 const card = (o) => Object.assign({ market: 'KR', headline: 'h', reasons: ['r1', 'r2', 'r3', 'r4'], risks: ['k1', 'k2'], sources: [{ title: 's', url: 'https://example.test/s' }] }, o);
 const REB = '반등 관찰(곡소리 Top10 이탈 12-03, 가격 반등·기업가치 악화 아님) · 저점 342,500원(11-06) 대비 +71%(12-03 종가) · 신규 매수는 추격 주의(저점 대비 +20% 초과)';
 const REB_OK = '반등 관찰(곡소리 Top10 이탈 12-03, 가격 반등·기업가치 악화 아님) · 저점 100원(11-06) 대비 +12%(12-03 종가) · 저점 대비 +20% 이내';
+// 지피 CR-CARD-VISUAL-1: 12-04 07:51 main reviews/latest.json·fear-us-latest.json의 실제 반등 관찰 4줄(원문 그대로).
+const REAL = {
+  '071970': '반등 관찰(곡소리 Top10 이탈, 가격 반등·기업가치 악화 아님) · 저점·종가 미검증 · 신규 매수 전 저점 대비 상승폭 확인(+20% 초과면 추격 주의)',
+  '267260': '반등 관찰(곡소리 Top10 이탈 12-02, 가격 반등·기업가치 악화 아님) · 저점·종가는 출처 간 값이 달라 미표시 · 신규 매수 전 저점 대비 상승폭 확인(+20% 초과면 추격 주의)',
+  WDC: '반등 관찰(곡소리 Top10 이탈 12-04, 가격 반등·기업가치 악화 아님) · 저점·종가는 출처 간 값이 달라 미표시 · 신규 매수 전 저점 대비 상승폭 확인(+20% 초과면 추격 주의)',
+  GLW: '반등 관찰(곡소리 Top10 이탈 12-03, 가격 반등·기업가치 악화 아님) · 저점·종가 미검증 · 신규 매수 전 저점 대비 상승폭 확인(+20% 초과면 추격 주의)'
+};
+// 합의 기록은 오늘(KST) 날짜로 만든다(7일 기한 때문에 고정 날짜는 나중에 만료됨).
+const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), RID = 'GPT-REVIEW-ai-review-' + TODAY.replace(/-/g, '') + '-0730.md';
+const cons = (t, v, st) => ({ status: st || 'agreed', review: RID, date: TODAY, ticker: t, market: 'KR', verdict: v });
 const CARDS = [
   card({ ticker: 'BUY1', name: '매수1', verdict: 'buy-review', rank: 1 }),
   card({ ticker: 'REB1', name: '반등1', verdict: 'buy-review', rank: 2, risks: [REB, 'k1', 'k2', 'k3', 'k4'] }),
   card({ ticker: 'REB2', name: '반등2', verdict: 'buy-review', rank: 3, risks: [REB_OK, 'k1'] }),
   card({ ticker: 'WAI1', name: '관망1', verdict: 'wait', risks: [REB, 'k1'] }),
-  card({ ticker: 'HLD1', name: '장기1', verdict: 'hold-long' })
+  card({ ticker: 'HLD1', name: '장기1', verdict: 'hold-long' }),
+  card({ ticker: 'AGH', name: '합의장기', verdict: 'hold-long', consensus: cons('AGH', 'hold-long') }),
+  card({ ticker: 'AGS', name: '합의매도', verdict: 'sell-review', consensus: cons('AGS', 'sell-review') }),
+  card({ ticker: 'AGT', name: '합의축소', verdict: 'trim-review', consensus: cons('AGT', 'trim-review') }),
+  card({ ticker: 'AGW', name: '합의관망', verdict: 'wait', consensus: cons('AGW', 'wait') }),
+  card({ ticker: 'DSS', name: '불일치매도', verdict: 'sell-review', consensus: cons('DSS', 'sell-review', 'disagree') }),
+  card({ ticker: 'NRT', name: '무응답축소', verdict: 'trim-review', consensus: cons('NRT', 'trim-review', 'no-response') }),
+  card({ ticker: 'EXH', name: '만료장기', verdict: 'hold-long', consensus: Object.assign(cons('EXH', 'hold-long'), { date: '2026-01-02', review: 'GPT-REVIEW-ai-review-20260102-0730.md' }) }),
+  card({ ticker: 'MMS', name: '어긋난매도', verdict: 'sell-review', consensus: cons('MMS', 'hold-long') }),
+  card({ ticker: 'AGB', name: '합의매수', verdict: 'buy-review', consensus: cons('AGB', 'buy-review') }),
+  card({ ticker: 'R1', name: '실제1', verdict: 'buy-review', risks: [REAL['071970'], 'k1'] }),
+  card({ ticker: 'R2', name: '실제2', verdict: 'buy-review', risks: [REAL['267260'], 'k1'] }),
+  card({ ticker: 'R3', name: '실제3', verdict: 'buy-review', risks: [REAL.WDC, 'k1'] }),
+  card({ ticker: 'R4', name: '실제4', verdict: 'add-review', risks: [REAL.GLW, 'k1'] }),
+  card({ ticker: 'B201', name: '경계', verdict: 'buy-review', risks: ['반등 관찰 · 저점 100원(11-06) 대비 +20.1%(12-03 종가)'] }),
+  card({ ticker: 'B200', name: '경계이내', verdict: 'buy-review', risks: ['반등 관찰 · 저점 100원(11-06) 대비 +20%(12-03 종가)'] })
 ];
-const GATE = { BUY1: { stage: 'basing', asOf: '2026-12-02', price: 120, low20: 100, lowPrev: 110, ma20: 1, ma60: 1, slope20: 1, slope60: 1 }, REB1: { stage: 'falling', asOf: '2026-12-02', price: 50, low20: 60, lowPrev: 70 }, REB2: { stage: 'stage3', asOf: '2026-12-02', price: 10 }, HLD1: { stage: 'unknown' } };
-function setup() {
+const GATE = { BUY1: { stage: 'basing', asOf: '2026-12-02', price: 120, low20: 100, lowPrev: 110, ma20: 1, ma60: 1, slope20: 1, slope60: 1 }, REB1: { stage: 'falling', asOf: '2026-12-02', price: 50, low20: 60, lowPrev: 70 }, REB2: { stage: 'stage3', asOf: '2026-12-02', price: 10 }, HLD1: { stage: 'unknown' },
+  // CR-CARD-VISUAL-3 합성 결측·형식·경계: 한 구간만(R1), null·문자열(R2·R3), 날짜 형식·달력 오류(R4·AGB), 20.1% 경계(B201), 저장값 오래됨(B200)
+  R1: { stage: 'basing', asOf: '2026-12-02', price: 120, low20: 100 }, R2: { stage: 'basing', asOf: '2026-12-02', price: 120, low20: null, lowPrev: 100 },
+  R3: { stage: 'basing', asOf: '2026-12-02', price: '120', low20: 100, lowPrev: 100 }, R4: { stage: 'basing', asOf: '2026-02-30', price: 120, low20: 100, lowPrev: 100 },
+  AGB: { stage: 'basing', asOf: '12/02', price: 120, low20: 100, lowPrev: 100 }, B201: { stage: 'basing', asOf: '2026-12-02', price: 120.6, low20: 100.4, lowPrev: 101 },
+  B200: { stage: 'basing', asOf: '2026-12-02', price: -5, low20: 100, lowPrev: 100 }, AGH: { stage: 'stage2', asOf: '2026-12-02', price: 120, low20: 100, lowPrev: 90 } };
+const STALE = { AGH: true };
+function setup(at, cards) {
   const dom = new JSDOM('<!doctype html><body><section id="m"></section></body>', { url: 'https://example.test/', runScripts: 'outside-only' });
   const w = dom.window;
-  w.fetch = (u) => Promise.resolve({ ok: !/holdings|fear-us/.test(u), json: () => Promise.resolve({ v: 1, reviewedAt: '2026-12-03T07:50:00+09:00', reviewer: 'Claude', notice: '투자 자문이 아닙니다.', cards: JSON.parse(JSON.stringify(CARDS)) }) });
-  w.HASChartGate = { cached: (m, t) => GATE[t] || null, describe: (r) => ({ label: '실제 문구 정찰병 10% 가능', color: '#1b5e20', detail: r.asOf ? r.asOf + ' 종가 기준' : '' }), fresh: () => true, load: () => Promise.resolve() };
+  w.fetch = (u) => Promise.resolve({ ok: !/holdings|fear-us/.test(u), json: () => Promise.resolve({ v: 1, reviewedAt: at || TODAY + 'T07:50:00+09:00', reviewer: 'Claude', notice: '투자 자문이 아닙니다.', cards: JSON.parse(JSON.stringify(cards || CARDS)) }) });
+  w.HASChartGate = { cached: (m, t) => GATE[t] || null, describe: (r) => ({ label: '실제 문구 정찰병 10% 가능', color: '#1b5e20', detail: r.asOf ? r.asOf + ' 종가 기준' : '' }), fresh: (m, t) => !STALE[t], load: () => Promise.resolve() };
   w.eval(SRC); return w;
 }
 const tick = () => new Promise(r => setTimeout(r, 20));
-async function mounted() { const w = setup(), m = w.document.getElementById('m'); w.HASReviewCards.mount(m); await tick(); await tick(); return { w, m, art: (t) => [...m.querySelectorAll('article')].find(x => x.textContent.includes('(' + t + ')')) }; }
+async function mounted(at, cards) { const w = setup(at, cards), m = w.document.getElementById('m'); w.HASReviewCards.mount(m); await tick(); await tick(); return { w, m, art: (t) => [...m.querySelectorAll('article')].find(x => x.textContent.includes('(' + t + ')')) }; }
 
-test('판단 색 띠·순위 배지: 매수 후보 초록, 반등 관찰 보라, 관망 주황, 장기보유 파랑', async () => {
+const GREY = 'rgb(158, 158, 158)', HELDC = 'rgb(85, 85, 85)';
+test('띠 색(CR-CARD-VISUAL-2): 매수 쪽은 판단 보류 중립, 반등 관찰 보라, 합의 전 비매수는 상태 중립, 합의된 비매수만 판단 색', async () => {
   const { art } = await mounted();
-  a.equal(art('BUY1').style.borderLeftColor, 'rgb(27, 94, 32)'); a.equal(art('REB1').style.borderLeftColor, 'rgb(91, 42, 134)');
-  a.equal(art('WAI1').style.borderLeftColor, 'rgb(199, 119, 0)'); a.equal(art('HLD1').style.borderLeftColor, 'rgb(13, 71, 161)');
+  a.equal(art('BUY1').style.borderLeftColor, HELDC); a.equal(art('AGB').style.borderLeftColor, HELDC, '합의된 매수도 D4 보류 중립'); a.equal(art('REB1').style.borderLeftColor, 'rgb(91, 42, 134)');
+  for (const t of ['WAI1', 'HLD1', 'DSS', 'NRT', 'EXH', 'MMS']) a.equal(art(t).style.borderLeftColor, GREY, t + ' 합의 전 원판단 색 노출 금지');
+  a.equal(art('AGH').style.borderLeftColor, 'rgb(13, 71, 161)'); a.equal(art('AGS').style.borderLeftColor, 'rgb(139, 32, 32)');
+  a.equal(art('AGT').style.borderLeftColor, 'rgb(163, 58, 0)'); a.equal(art('AGW').style.borderLeftColor, 'rgb(199, 119, 0)');
+  a.doesNotMatch(art('DSS').textContent, /매도 검토/); a.doesNotMatch(art('NRT').textContent, /비중 축소/); // 불일치·무응답은 원판단 문구도 숨김(CR-B3)
+  for (const t of ['DSS', 'NRT', 'EXH', 'MMS', 'HLD1']) { const rk = art(t).querySelector('[data-testid=review-rank]'); if (rk) a.equal(rk.style.background, GREY); }
   a.equal(art('BUY1').querySelector('[data-testid=review-rank]').textContent, '1순위'); a.equal(art('WAI1').querySelector('[data-testid=review-rank]'), null);
+});
+test('CR-CARD-VISUAL-2: 합의 기한(7일) 지난 비매수도 상태 중립 띠·상태 라벨', async () => {
+  const old = card({ ticker: 'OLD', name: '기한지남', verdict: 'sell-review', consensus: { status: 'agreed', review: 'GPT-REVIEW-ai-review-20260102-0730.md', date: '2026-01-02', ticker: 'OLD', market: 'KR', verdict: 'sell-review' } });
+  const { art } = await mounted('2026-01-02T07:50:00+09:00', [old]);
+  a.equal(art('OLD').style.borderLeftColor, GREY); a.match(art('OLD').querySelector('[data-testid=review-verdict]').textContent, /합의 기한\(7일\) 지남/);
+});
+test('CR-CARD-VISUAL-1: 실제 4줄(미검증·출처 불일치 조건문)은 확정 추격 주의가 아니라 상승폭 확인 필요(중립), 원문 유지', async () => {
+  const { art } = await mounted();
+  for (const [t, k] of [['R1', '071970'], ['R2', '267260'], ['R3', 'WDC'], ['R4', 'GLW']]) {
+    const x = art(t); a.ok(x.querySelector('[data-testid=review-rebound]'), t); a.equal(x.querySelector('[data-testid=review-chase]'), null, t + ' 확정 추격 주의 금지');
+    a.equal(x.querySelector('[data-testid=review-rise-check]').textContent, '상승폭 확인 필요');
+    const ln = x.querySelector('[data-testid=review-rebound-line]'); a.equal(ln.textContent, 'ℹ ' + REAL[k]); a.equal(ln.style.color, 'rgb(51, 51, 51)');
+  }
+  a.ok(art('B201').querySelector('[data-testid=review-chase]'), '확정 +20.1%는 추격 주의'); a.equal(art('B200').querySelector('[data-testid=review-chase]'), null, '+20%는 이내');
+  a.equal(art('B200').querySelector('[data-testid=review-rise-check]'), null); a.equal(art('REB2').querySelector('[data-testid=review-rise-check]'), null);
 });
 test('반등 관찰: buy·add의 risks 맨 앞 줄만, +20% 초과면 추격 주의 배지, 줄은 위험 목록에서 빠지고 경고 상자로', async () => {
   const { art } = await mounted();
@@ -39,13 +90,23 @@ test('반등 관찰: buy·add의 risks 맨 앞 줄만, +20% 초과면 추격 주
   a.ok(art('REB2').querySelector('[data-testid=review-rebound]')); a.equal(art('REB2').querySelector('[data-testid=review-chase]'), null, '20% 이내는 추격 주의 없음');
   a.equal(art('WAI1').querySelector('[data-testid=review-rebound]'), null, '관망 카드는 반등 관찰 아님'); a.equal(art('BUY1').querySelector('[data-testid=review-rebound]'), null);
 });
-test('숫자 표: 종가·60일 저점 대비(+20% 초과 빨강)·차트 관문 중립 문구', async () => {
+test('숫자 표: 종가(기준일·미검증 참고)·60거래일 종가 저점 대비(+20% 초과 빨강)·차트 관문 중립 문구', async () => {
   const { art } = await mounted();
-  const fl = art('BUY1').querySelector('[data-testid=review-from-low]'); a.equal(fl.textContent, '+20% (저점 100원)'); a.equal(fl.style.color, 'rgb(34, 34, 34)');
-  a.match(art('BUY1').querySelector('[data-testid=review-table]').textContent, /종가120원 \(12-02\)/);
+  const fl = art('BUY1').querySelector('[data-testid=review-from-low]'); a.equal(fl.textContent, '+20.0% (저점 100원)'); a.equal(fl.style.color, 'rgb(34, 34, 34)');
+  a.match(art('BUY1').querySelector('[data-testid=review-table]').textContent, /60거래일 종가 저점 대비\+20\.0%/);
+  a.equal(art('BUY1').querySelector('[data-testid=review-price]').textContent, '120원 (12-02 종가 · 시세 미검증 참고)');
   const g = art('BUY1').querySelector('[data-testid=review-gate]'); a.equal(g.textContent, '바닥 다지기 · 타이밍 참고(판단 보류)'); a.equal(g.style.color, 'rgb(51, 51, 51)');
-  a.match(art('REB1').querySelector('[data-testid=review-from-low]').textContent, /^-17%/);
+  a.match(art('REB1').querySelector('[data-testid=review-from-low]').textContent, /^-16\.7%/);
   a.equal(art('REB2').querySelector('[data-testid=review-from-low]'), null, '저점 자료 없으면 칸 없음');
+});
+test('CR-CARD-VISUAL-3: 결측·형식·경계 — 한 구간·null·문자열·잘못된 날짜·음수는 칸 없음, 20.1%는 +20.1% 빨강, 오래된 저장값 표시', async () => {
+  const { art } = await mounted();
+  a.ok(art('R1').querySelector('[data-testid=review-price]')); a.equal(art('R1').querySelector('[data-testid=review-from-low]'), null, '직전 40거래일 없음');
+  a.equal(art('R2').querySelector('[data-testid=review-from-low]'), null, 'null 저점');
+  for (const t of ['R3', 'R4', 'AGB', 'B200']) { a.equal(art(t).querySelector('[data-testid=review-price]'), null, t); a.equal(art(t).querySelector('[data-testid=review-from-low]'), null, t); }
+  const b = art('B201').querySelector('[data-testid=review-from-low]'); a.match(b.textContent, /^\+20\.\d%/); a.notEqual(b.textContent.slice(0, 4), '+20%'); a.equal(b.style.color, 'rgb(183, 28, 28)');
+  a.match(art('AGH').querySelector('[data-testid=review-price]').textContent, /12-02 종가 · 시세 미검증 참고 · 오래된 저장값/);
+  a.doesNotMatch(art('AGH').textContent, /60일 저점/);
 });
 test('단계 위치 막대: 판단 보류 중 비율·행동 문구 없이 단계 이름·현재 위치만', async () => {
   const { art, m } = await mounted();
