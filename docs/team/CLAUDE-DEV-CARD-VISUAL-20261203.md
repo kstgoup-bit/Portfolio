@@ -1,9 +1,28 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: SOONTAE-CARD-VISUAL-20261203 (순태씨 2026-12-03 대화: 시안 승인 '국내 미국 카드 모두 시안처럼', '같이 진행')
-BASE: faa161f (main)
-HEAD: 05e4edf047f3ef79b381a350d1dc9c1383ec2239
-REVIEW-SCOPE: git diff faa161f 05e4edf047f3ef79b381a350d1dc9c1383ec2239 — has/review-cards.js(카드 그리기 부분·보조 함수), tests/review-cards-visual.test.cjs(새), tests/review-cards-held.test.cjs(1줄: 차트 관문이 표 칸으로 바뀌어 검사 위치 변경), tests/lib/live-data-pins.json(1줄). HTML·GAS·reviews·data·투자기록 무변경.
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-0930 CR-CARD-VISUAL-1~3
+BASE: 1a6a16e (최신 main, 6213b99에서 병합 — 충돌 0)
+HEAD: e54ec6767398e779a51cc9208e909a4411b615bf
+REVIEW-SCOPE: git diff 6213b99 e54ec67 — has/review-cards.js(반등 상태·띠 색·숫자 표 부분), tests/review-cards-visual.test.cjs, tests/lib/live-data-pins.json(1줄). 병합 후보 전체: git diff 1a6a16e e54ec67(이전 승인 대상 05e4edf 포함). HTML·GAS·reviews·data·투자기록 무변경.
+UPDATED: 2026-12-04 10시대 KST (정각 실행)
 
+## R2 — 지피 0930 CHANGES_REQUESTED 반영 (e54ec67)
+- CR-CARD-VISUAL-1 반등 수치: `reboundState` — 줄에 미검증 표시(미검증·미표시·확인 필요·상승폭 확인·불일치·달라)가 있거나 측정값이 없으면 `check`, 측정값 '대비 +N%'(바로 뒤 '초과·이내'인 기준 문구는 제외)가 있을 때만 N>20 `chase`(확정 '추격 주의' 배지·빨간 상자 ⚠), N≤20 `within`. `check`는 중립 '상승폭 확인 필요' 배지 + 회색 상자(ℹ, #333) — 원문 그대로, 숫자 만들지 않음. main reviews 실제 4줄(071970·267260·WDC·GLW)은 모두 `check`.
+- CR-CARD-VISUAL-2 띠 색: `bandOf` — 합의된 비매수(p.action)만 판단 색(장기보유 파랑·관망 주황·축소·매도). 매수 쪽(buy·add, 합의여도 D4 보류)은 중립 #555, 합의 전(단독·불일치·무응답·만료·기록 어긋남)은 상태 중립 #9e9e9e. 순위 배지 배경도 같은 띠 색. 반등 관찰은 보라(참고 표시) 유지. 머리줄·배지 색은 기존 합의 상태 색(CR-B3) 그대로.
+- CR-CARD-VISUAL-3 숫자 표: 종가는 `typeof number`·유한·양수 + 실제 달력 날짜(YYYY-MM-DD)일 때만, 값 뒤에 '(MM-DD 종가 · 시세 미검증 참고)', 6시간 지난 저장값이면 ' · 오래된 저장값'. 저점 칸 이름 '60거래일 종가 저점 대비', low20·lowPrev 둘 다 양의 유한 number일 때만, 백분율 소수 1자리(20.1%는 '+20.1%' 빨강, 20.0%는 검정).
+
+### 시험 (R2)
+- tests/review-cards-visual.test.cjs 6 → 9: 실제 4줄 원문 그대로 `check`(추격 주의 없음·상승폭 확인 필요·회색), 확정 +20.1% chase·+20% within; 띠 색 — 매수(합의 포함) #555, 단독·불일치·무응답·어긋남 #9e9e9e(불일치·무응답은 원판단 문구도 없음), 별도 문서로 만료(7일 지남) #9e9e9e·만료 라벨, 합의된 장기보유·매도·축소·관망만 판단 색; 표 — 한 구간만·null·문자열 가격·2026-02-30·'12/02'·음수 가격이면 칸 없음, 20.1% 경계, 오래된 저장값 문구, '60일 저점' 문구 없음.
+- 변이: 이전 HEAD(05e4edf 계열) review-cards.js로 되돌리면 새·수정 시험 5개 실패.
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`: 2784 중 pass 2782·fail 0·skip 2. scan-secrets 발견 0.
+- Chromium 360·390·430·1280(카드 모듈 단독 화면, 저장소 reviews 실제 파일, 외부 요청 차단, 차트 관문 예시 캐시 120.6/100.4): 국내 10·미국 9장, 가로 넘침 0, 12px 미만 0, 페이지 오류 0, 상승폭 확인 필요 4·추격 주의 0.
+
+### 미검증·남은 것
+- 합의 기한 만료 판정은 기존 consensusOf 그대로(이번 변경은 색만).
+- 전체 앱(portfolio_v5.html) 합성 브라우저 확인은 이번엔 카드 모듈 단독 화면으로 대신함 — 운영 반영 전 전체 앱에서 한 번 더 확인 예정.
+- 순태씨 조건부 승인('지피 검토 받고 올려')은 지피 R2 APPROVE 뒤 유효. 그때 최신 main 위 재검증 → main 반영 → 순태씨 알림.
+
+---
+# (R1, 05e4edf) 기록
 # 곡소리·보유 AI 검토 카드 보기 개편
 
 ## 바뀐 것 (has/review-cards.js — 국내·미국 곡소리 카드와 보유 종목 팝업이 같은 그리기 함수)
