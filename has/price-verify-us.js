@@ -6,7 +6,7 @@
  * 미검증: 미국 KIS 일봉 GAS(has-kis-overseas.gs)는 실제 호출로 확인 전. 수정주가(KIS)와 Yahoo 종가의 배당·분할 차이는 값이 다르면 보류로 보수적으로 처리한다.
  * 한 종목 판정 = ok(독립 대조 통과) / 그 밖은 모두 미검증. 투자 자문 아님.
  * 2026-12-03 최신 main 재기반: 앱(review-cards·fin-panel)에는 아직 연결하지 않는다 — 모듈과 관문 계약 변환(toGateInput)만. 연결은 다음 단위(지피 검토 후).
- * 2026-12-03 순태씨 결정(COLLAB-PROTOCOL 6절): 두 출처 값은 같은 정밀도(소수 4자리)로 맞춘 뒤 완전히 같을 때만 '일치'. 조금이라도 다르면 보류.
+ * 2026-12-03 순태씨 결정(COLLAB-PROTOCOL 6절): 두 출처 값이 완전히 같을 때만 '일치'(12-04 지피 CR-PV-2로 소수 4자리 반올림 정규화는 삭제 — 원값 그대로 비교). 조금이라도 다르면 보류.
  *   0.5%는 진단 문구(근소 불일치 / 불일치 경고)로만 쓰고 통과 조건으로 쓰지 않는다. 조정 기준 허용 목록은 'raw-close' 하나(ADJ_ALLOWED). */
 (function (root, factory) {
   var api = factory(root);
@@ -38,10 +38,11 @@
     return out;
   }
   function diffPct(a, b) { return Math.abs(a - b) / b * 100; }
-  function norm(x) { return Math.round(x * 10000) / 10000; } // 같은 정밀도(소수 4자리)로 정규화 — 부동소수 꼬리만 지운다
+  // 2026-12-04 지피 CR-PV-2: 소수 4자리 반올림 정규화 삭제 — 공급자 정밀도·가격 단위 미확인이라 서로 다른 원값(예: 0.00010 vs 0.00014)은 모두 보류.
+  //   '일치'는 원값이 완전히 같을 때만(표현만 다른 같은 수, 예: JSON 123.4500과 123.45는 같은 숫자로 읽혀 일치). 관문(review-fin-gate.js)의 엄격 비교와 같은 기준.
   // 진단(통과 조건 아님): exact = 정규화 후 완전히 같음, near = 0.5% 이내지만 다름(보류), warn = 0.5% 초과(보류).
   var DIAG_LABEL = Object.freeze({ exact: '일치', near: '근소 불일치 — 보류(0.5% 이내)', warn: '불일치 경고 — 보류(0.5% 초과)' });
-  function diagOf(a, b) { return norm(a) === norm(b) ? 'exact' : diffPct(a, b) <= TOLERANCE_PCT ? 'near' : 'warn'; }
+  function diagOf(a, b) { return a === b ? 'exact' : diffPct(a, b) <= TOLERANCE_PCT ? 'near' : 'warn'; }
   function compare(yahooRaw, kisRaw, options) {
     var o = options || {}, ticker = o.ticker, now = o.now == null ? Date.now() : o.now;
     if (!validTicker(ticker)) return { ok: false, status: 'invalid-ticker' };
@@ -55,11 +56,12 @@
     var kl = Object.keys(k).sort().pop(), yl = Object.keys(y).sort().pop(), today = ny(now).day;
     var stale = latest.d !== kl || latest.d !== yl ? 'source-lag' : dayGap(latest.d, today) > STALE_DAYS ? 'old' : '';
     var status = !latest.match ? 'mismatch' : stale ? 'stale' : mismatches.length ? 'partial' : rows.length < MIN_COMMON ? 'short' : 'match';
-    return { ok: true, status: status, stale: stale, diag: latest.diag, latest: latest, checked: rows.length, matched: rows.length - mismatches.length, mismatches: mismatches.slice(0, 5), kisLatest: kl, yahooLatest: yl };
+    return { ok: true, ticker: ticker, status: status, stale: stale, diag: latest.diag, latest: latest, checked: rows.length, matched: rows.length - mismatches.length, mismatches: mismatches.slice(0, 5), kisLatest: kl, yahooLatest: yl };
   }
-  // 카드 규칙(has/review-fin-gate.js)이 받는 모양. 통과('match')만 독립 대조 완료, 나머지는 미검증.
+  // 카드 규칙(has/review-fin-gate.js)이 받는 모양. 2026-12-04 지피 CR-PV-1: 숫자 일치(진단)와 검증 완료를 분리한다.
+  //   두 출처 조정 기준이 허용 목록(raw-close)에 들기 전(adjustmentApproved() false — 지금)에는 숫자가 같아도 'unverified'·'adjustment-unapproved'(numericMatch: true는 진단 표시용).
   function toTrust(r) {
-    if (r && r.ok === true && r.status === 'match' && r.latest && validDate(r.latest.d)) return { verification: 'independent-verified', status: 'ok', marketDate: r.latest.d };
+    if (r && r.ok === true && r.status === 'match' && r.latest && validDate(r.latest.d)) return adjustmentApproved() ? { verification: 'independent-verified', status: 'ok', marketDate: r.latest.d } : { verification: 'unverified', status: 'adjustment-unapproved', marketDate: r.latest.d, numericMatch: true };
     return { verification: 'unverified', status: r && r.status === 'stale' ? 'stale' : r && r.status === 'mismatch' ? 'date-mismatch' : 'unknown', marketDate: r && r.latest && validDate(r.latest.d) ? r.latest.d : null };
   }
   // 재기반(2026-12-03): 해제 관문(has/review-fin-gate.js) 계약 v2의 price 모양으로 변환한다. 'match'만 만들고 나머지는 null(=미연결).
@@ -70,11 +72,16 @@
   // collectedAt은 공급자별 수신 시각을 따로 기록하지 않아 대조 시각(verifiedAt)으로 둔다(미검증).
   var VERIFIER = Object.freeze({ id: 'has-price-verify-us', version: '1' }), ADJ = { yahoo: 'yahoo-close-unverified', kis: 'kis-modp1-adjusted' }, ADJ_ALLOWED = Object.freeze(['raw-close']);
   function adjustmentApproved() { return ADJ_ALLOWED.indexOf(ADJ.yahoo) >= 0 && ADJ_ALLOWED.indexOf(ADJ.kis) >= 0; }
-  function toGateInput(r, ticker, verifiedAt) {
-    if (!validTicker(ticker) || !(r && r.ok === true && r.status === 'match' && plain(r.latest) && validDate(r.latest.d) && validPrice(r.latest.yahoo) && validPrice(r.latest.kis))) return null;
-    if (typeof verifiedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(verifiedAt) || !Number.isFinite(Date.parse(verifiedAt)) || verifiedAt.slice(0, 10) < r.latest.d) return null;
+  // 2026-12-04 지피 CR-PV-2: 외부 r.status만 믿지 않고 값 완전 일치(r.latest.yahoo === r.latest.kis)와 종목 결속(r.ticker === ticker)을 다시 확인한다.
+  //   공급자별 실제 수신 시각(collectedAt = { yahoo, kis }, ISO UTC, 기준일 이후·대조 시각 이전)이 없으면 증거로 승격하지 않는다(null). 대조 시각으로 대신 채우지 않는다.
+  //   verify()는 응답을 받은 시각을 resultOf(t).collectedAt에 기록한다(저장소에는 남기지 않음 → 다시 연 뒤 복원값은 승격 불가). 시험의 합성 시각은 시험 파일에서만 넣는다.
+  function isoZ(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v) && Number.isFinite(Date.parse(v)); }
+  function toGateInput(r, ticker, verifiedAt, collectedAt) {
+    if (!validTicker(ticker) || !(r && r.ok === true && r.status === 'match' && r.ticker === ticker && plain(r.latest) && validDate(r.latest.d) && validPrice(r.latest.yahoo) && validPrice(r.latest.kis) && r.latest.yahoo === r.latest.kis)) return null;
+    if (!isoZ(verifiedAt) || verifiedAt.slice(0, 10) < r.latest.d) return null;
+    if (!plain(collectedAt) || !['yahoo', 'kis'].every(function (k) { var c = collectedAt[k]; return isoZ(c) && Date.parse(c) <= Date.parse(verifiedAt) && c.slice(0, 10) >= r.latest.d; })) return null;
     var base = { ticker: ticker, market: 'US', currency: 'USD', priceType: 'close', marketDate: r.latest.d, session: 'final' };
-    function ev(kind) { return Object.assign({ provider: SOURCES[kind], adjustment: ADJ[kind], close: r.latest[kind], collectedAt: verifiedAt, synthetic: false }, base); }
+    function ev(kind) { return Object.assign({ provider: SOURCES[kind], adjustment: ADJ[kind], close: r.latest[kind], collectedAt: collectedAt[kind], synthetic: false }, base); }
     return Object.assign({ adjustment: 'mixed-unverified', verifier: { id: VERIFIER.id, version: VERIFIER.version }, verifiedAt: verifiedAt, synthetic: false, evidence: [ev('yahoo'), ev('kis')] }, base);
   }
   // ---- 조회(사용자가 버튼을 눌렀을 때만) ----
@@ -85,14 +92,17 @@
   function okItem(t, x, now) {
     return validTicker(t) && plain(x) && typeof x.at === 'number' && Number.isFinite(x.at) && x.at <= now + 60000 && now - x.at <= MAX_AGE_MS && plain(x.trust) && VERIFS.indexOf(x.trust.verification) >= 0 && typeof x.trust.status === 'string' && x.trust.status.length <= 30 &&
       (x.trust.marketDate === null || validDate(x.trust.marketDate)) && plain(x.r) && typeof x.r.status === 'string' && x.r.status.length <= 30 && (x.r.latest === undefined || (plain(x.r.latest) && validDate(x.r.latest.d))) &&
-      (x.trust.verification !== 'independent-verified' || (x.trust.status === 'ok' && x.r.ok === true && x.r.status === 'match' && x.trust.marketDate === x.r.latest.d));
+      (x.trust.verification !== 'independent-verified' || (x.trust.status === 'ok' && x.r.ok === true && x.r.status === 'match' && x.trust.marketDate === x.r.latest.d)) &&
+      (x.trust.numericMatch === undefined || (x.trust.numericMatch === true && x.r.ok === true && x.r.status === 'match' && x.trust.marketDate === x.r.latest.d));
   }
+  // 2026-12-04 지피 CR-PV-1: 저장값(기존 v1 포함)의 자기 주장만으로 '검증 완료'를 복원하지 않는다 — 항상 미검증으로 강등(숫자 일치였으면 numericMatch만 남김).
+  function demote(t) { var v = t.verification === 'independent-verified' || t.numericMatch === true; return v ? { verification: 'unverified', status: 'cache-unverified', marketDate: t.marketDate, numericMatch: true } : { verification: 'unverified', status: t.status, marketDate: t.marketDate }; }
   function hydrate(now) { // 저장된 값은 형식·날짜가 맞는 항목만 복원(손상되면 전부 버림). 자동 판정 근거를 저장값으로 조작하지 못하도록 'ok'는 일치 결과와 함께일 때만 인정.
     if (hydrated) return; hydrated = true; var st = store(); if (!st) return;
     try {
       var d = JSON.parse(st.getItem(KEY) || 'null'), n = now == null ? Date.now() : now; if (!plain(d) || d.v !== 1 || !plain(d.items)) return;
       if (typeof d.autoDay === 'string' && validDate(d.autoDay)) autoDay = d.autoDay;
-      Object.keys(d.items).slice(0, 40).forEach(function (t) { if (okItem(t, d.items[t], n) && !results[t]) results[t] = { r: d.items[t].r, trust: d.items[t].trust, at: d.items[t].at }; });
+      Object.keys(d.items).slice(0, 40).forEach(function (t) { if (okItem(t, d.items[t], n) && !results[t]) results[t] = { r: d.items[t].r, trust: demote(d.items[t].trust), at: d.items[t].at }; });
     } catch (e) { /* 저장값 손상 → 무시 */ }
   }
   function persist(extraAutoDay) {
@@ -128,11 +138,11 @@
     if (!list.length) return Promise.resolve({ ok: false, reason: 'no-tickers' });
     if (lastAt && nowFn() - lastAt < MIN_GAP_MS) { lastError = 'KIS 호출 한도를 아끼려고 10분 안에는 다시 조회하지 않습니다.'; return Promise.resolve({ ok: false, reason: 'too-soon' }); }
     busy = true; lastError = ''; lastAt = nowFn();
-    var yahoo = {}, kis = {}, kisError = '';
-    return send({ type: 'history', tickers: list.join(','), market: 'US' }).then(function (d) { if (plain(d)) list.forEach(function (t) { yahoo[t] = d[t]; }); }, function () {})
-      .then(function () { return send({ type: 'kis-us', tickers: list.join(',') }).then(function (d) { if (plain(d) && typeof d.error === 'string') { kisError = KIS_ERR[d.error] ? d.error : 'kis-error'; return; } if (plain(d)) list.forEach(function (t) { kis[t] = d[t]; }); }, function () { kisError = 'kis-unreachable'; }); })
+    var yahoo = {}, kis = {}, kisError = '', yAt = null, kAt = null;
+    return send({ type: 'history', tickers: list.join(','), market: 'US' }).then(function (d) { yAt = new Date(nowFn()).toISOString(); if (plain(d)) list.forEach(function (t) { yahoo[t] = d[t]; }); }, function () {})
+      .then(function () { return send({ type: 'kis-us', tickers: list.join(',') }).then(function (d) { kAt = new Date(nowFn()).toISOString(); if (plain(d) && typeof d.error === 'string') { kisError = KIS_ERR[d.error] ? d.error : 'kis-error'; return; } if (plain(d)) list.forEach(function (t) { kis[t] = d[t]; }); }, function () { kisError = 'kis-unreachable'; }); })
       .then(function () {
-        var now = nowFn(); list.forEach(function (t) { var r = compare(yahoo[t], kis[t], { ticker: t, now: now }); results[t] = { r: r, trust: toTrust(r), at: now }; });
+        var now = nowFn(); list.forEach(function (t) { var r = compare(yahoo[t], kis[t], { ticker: t, now: now }); results[t] = { r: r, trust: toTrust(r), at: now, collectedAt: { yahoo: yAt, kis: kAt } }; });
         if (kisError) lastError = kisError;
         persist();
         return { ok: true, error: kisError || null };
@@ -142,6 +152,7 @@
   function trustOf(ticker, now) {
     hydrate(now); var x = results[ticker]; if (!x) return null;
     var n = now == null ? Date.now() : now; if (n - x.at > 24 * 3600000) return null;
+    if (x.trust.verification === 'independent-verified' && !adjustmentApproved()) return demote(x.trust); // 마지막 방어(CR-PV-1)
     return x.trust;
   }
   // 하루 1회 자동 조회. 조건: 저장소 사용 가능, 오늘(한국 날짜) 아직 자동 시도 안 함, 대상 종목 중 20시간 안의 결과가 없는 것이 있음.

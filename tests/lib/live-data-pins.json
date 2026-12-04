@@ -76,7 +76,7 @@
     "tools/fetch-sec-facts.cjs": "b8b60562ca3578df557010269b6beb3007b0c1862197decf4a6caad0b9bd9ec8",
     "has/fin-panel.js": "52f40b01bc8fb2a5759da8c6a8a2388048e9baa7c5f5e987cfff12f13cd87ec3",
     "has/alert-rules.js": "4f79cf3a04369022b670853625bdcc00bbb04a0ff1a302d6b0011b4720ef906a",
-    "has/price-verify-us.js": "e497f885bb81452a8a9bad8bc9aed6cb71d81dedce9b2775117223376d950f44",
+    "has/price-verify-us.js": "2756105294c5be8db40626a1a8307f275ccd4087e0524888634c1e9a4d13d48f",
     "gas/has-alert-telegram.gs": "1d206ca7f961269f87af6440869102822f02353d69adbef706516be7fd43f20e"
   }
 }

@@ -8,11 +8,16 @@ const ALL=days('2026-10-20','2026-11-25');
 const yahoo=(t,f)=>({source:'yahoo-chart-v8',symbol:t,currency:'USD',bars:ALL.map((d,i)=>({d,c:f?f(d,i):100+i}))});
 const kis=(t,f)=>({source:'kis-overseas-daily',symbol:t,currency:'USD',exchange:'NAS',bars:ALL.map((d,i)=>({d,c:f?f(d,i):100+i}))});
 const cmp=(y,k,t)=>P.compare(y,k,{ticker:t||'AAA',now:NOW});
-test('같은 종가면 match → 카드 입력은 독립 대조 완료·ok·기준일',()=>{const r=cmp(yahoo('AAA'),kis('AAA'));a.equal(r.status,'match');a.equal(r.checked,20);a.equal(r.latest.d,'2026-11-25');a.deepEqual(P.toTrust(r),{verification:'independent-verified',status:'ok',marketDate:'2026-11-25'});});
+test('같은 종가면 match(숫자 일치) — 조정 기준 미승인이라 카드 입력은 미검증·adjustment-unapproved(CR-PV-1)',()=>{const r=cmp(yahoo('AAA'),kis('AAA'));a.equal(r.status,'match');a.equal(r.ticker,'AAA');a.equal(r.checked,20);a.equal(r.latest.d,'2026-11-25');a.deepEqual(P.toTrust(r),{verification:'unverified',status:'adjustment-unapproved',marketDate:'2026-11-25',numericMatch:true});});
 test('순태씨 결정: 완전히 같은 값만 일치 — 0.4%는 근소 불일치(보류), 0.6%는 불일치 경고, 과거 불일치는 부분 일치',()=>{const r1=cmp(yahoo('AAA'),kis('AAA',(d,i)=>(100+i)*1.004));a.equal(r1.status,'mismatch');a.equal(r1.diag,'near');a.equal(P.toTrust(r1).verification,'unverified');a.match(P.DIAG_LABEL[r1.diag],/근소 불일치.*보류/);const r2=cmp(yahoo('AAA'),kis('AAA',(d,i)=>(100+i)*1.006));a.equal(r2.status,'mismatch');a.equal(r2.diag,'warn');a.match(P.DIAG_LABEL.warn,/불일치 경고/);a.equal(P.toTrust(r2).verification,'unverified');a.equal(P.toTrust(r2).status,'date-mismatch');
  const r3=cmp(yahoo('AAA'),kis('AAA',(d,i)=>i===ALL.length-5?(100+i)*1.2:100+i));a.equal(r3.status,'partial');a.equal(P.toTrust(r3).verification,'unverified');
  const r4=cmp(yahoo('AAA'),kis('AAA',(d,i)=>i===ALL.length-5?100+i+0.01:100+i));a.equal(r4.status,'partial','1센트 차이도 보류');});
-test('정규화: 부동소수 꼬리(소수 5자리 이하)만 같게 보고, 소수 4자리 차이는 다르게 본다',()=>{const r=cmp(yahoo('AAA',(d,i)=>100+i+0.000004),kis('AAA'));a.equal(r.status,'match');a.equal(r.diag,'exact');a.equal(P.DIAG_LABEL.exact,'일치');
+test('CR-PV-2: 반올림 정규화 없음 — 서로 다른 원값은 아무리 작아도 보류, 표현만 다른 같은 수는 일치',()=>{
+ const r=cmp(yahoo('AAA',(d,i)=>100+i+0.000004),kis('AAA'));a.equal(r.status,'mismatch','소수 6자리 차이도 보류');a.equal(r.diag,'near');a.equal(P.toTrust(r).verification,'unverified');
+ const lo=(v)=>ALL.map(()=>v),Y=(v)=>({source:'yahoo-chart-v8',symbol:'AAA',currency:'USD',bars:ALL.map((d,i)=>({d,c:v[i]}))}),K=(v)=>({source:'kis-overseas-daily',symbol:'AAA',currency:'USD',bars:ALL.map((d,i)=>({d,c:v[i]}))});
+ const low=cmp(Y(lo(0.0001)),K(lo(0.00014)));a.equal(low.status,'mismatch','저가 0.00010 vs 0.00014는 보류');a.equal(low.diag,'warn');
+ const edge=cmp(Y(lo(1.00005)),K(lo(1.0001)));a.equal(edge.status,'mismatch','반올림하면 같아지는 경계값도 보류');a.equal(P.toGateInput(edge,'AAA','2026-11-26T01:00:00Z',{yahoo:'2026-11-26T00:59:00Z',kis:'2026-11-26T00:59:30Z'}),null);
+ const j=JSON.parse('{"y":123.4500,"k":123.45}'),rep=cmp(Y(lo(j.y)),K(lo(j.k)));a.equal(rep.status,'match');a.equal(rep.diag,'exact');a.equal(P.DIAG_LABEL.exact,'일치');
  const r2=cmp(yahoo('AAA',(d,i)=>i===ALL.length-1?100+i+0.0001:100+i),kis('AAA'));a.equal(r2.status,'mismatch');a.equal(r2.diag,'near');});
 test('조정 기준 허용 목록은 raw-close 하나, 지금 두 출처는 승인 안 됨',()=>{a.deepEqual([...P.ADJ_ALLOWED],['raw-close']);a.ok(Object.isFrozen(P.ADJ_ALLOWED));a.equal(P.adjustmentApproved(),false);});
 test('공통 날짜 5일 미만이면 short(미검증), 없으면 no-common-date',()=>{const few=(t,k)=>({source:k?'kis-overseas-daily':'yahoo-chart-v8',symbol:t,currency:'USD',bars:ALL.slice(-3).map((d,i)=>({d,c:100+i}))});const r=cmp(few('AAA',0),few('AAA',1));a.equal(r.status,'short');a.equal(P.toTrust(r).verification,'unverified');
@@ -34,13 +39,14 @@ test('toTrust: 실패·빈 값은 미검증, 날짜는 형식 확인',()=>{for(c
 // ---- 조회 흐름 ----
 function fakeSend(opt){const calls=[];const f=async(params)=>{calls.push(params);const ts=params.tickers.split(',');if(params.type==='history'){if(opt&&opt.yahooFail)throw Error('x');const o={};ts.forEach(t=>o[t]=yahoo(t));return o;}if(opt&&opt.kisError)return {error:opt.kisError};if(opt&&opt.kisThrow)throw Error('net');const o={};ts.forEach(t=>o[t]=(opt&&opt.kisBad&&opt.kisBad(t))||kis(t));return o;};f.calls=calls;return f;}
 test('조회: Yahoo 이력 1번 + KIS 1번(티커 묶음), 결과·카드 입력 저장, 같은 시각 10분 안 재조회 거부',async()=>{P._reset();const s=fakeSend();const r=await P.verify(['AAA','BBB','AAA','bad'],{jsonp:s,now:()=>NOW});a.equal(r.ok,true);a.deepEqual(s.calls.map(c=>c.type),['history','kis-us']);a.equal(s.calls[0].market,'US');a.equal(s.calls[0].tickers,'AAA,BBB');
- a.equal(P.trustOf('AAA',NOW).verification,'independent-verified');a.equal(P.trustOf('ZZZ',NOW),null);a.equal(P.trustOf('AAA',NOW+25*3600000),null);
+ a.equal(P.trustOf('AAA',NOW).verification,'unverified');a.equal(P.trustOf('AAA',NOW).status,'adjustment-unapproved');a.equal(P.trustOf('ZZZ',NOW),null);
+ a.deepEqual(P.resultOf('AAA').collectedAt,{yahoo:new Date(NOW).toISOString(),kis:new Date(NOW).toISOString()},'공급자별 실제 수신 시각 기록');a.equal(P.trustOf('AAA',NOW+25*3600000),null);
  const again=await P.verify(['AAA'],{jsonp:s,now:()=>NOW+60000});a.equal(again.reason,'too-soon');a.equal(s.calls.length,2);a.match(P.lastError(),/10분/);
  const later=await P.verify(['AAA'],{jsonp:s,now:()=>NOW+11*60000});a.equal(later.ok,true);a.equal(s.calls.length,4);});
 test('조회: 티커는 최대 5개, 없으면 호출 0',async()=>{P._reset();const s=fakeSend();await P.verify(['A','B','C','D','E','F','G'],{jsonp:s,now:()=>NOW});a.equal(s.calls[0].tickers,'A,B,C,D,E');P._reset();const s2=fakeSend();a.equal((await P.verify([],{jsonp:s2,now:()=>NOW})).reason,'no-tickers');a.equal(s2.calls.length,0);});
 test('조회: KIS 오류·연결 실패는 미검증으로 남기고 오류 코드만 기록(키·주소 없음)',async()=>{for(const [o,code] of [[{kisError:'kis-budget'},'kis-budget'],[{kisError:'secret-detail-xyz'},'kis-error'],[{kisThrow:1},'kis-unreachable']]){P._reset();const r=await P.verify(['AAA'],{jsonp:fakeSend(o),now:()=>NOW});a.equal(r.error,code);a.equal(P.lastError(),code);a.equal(P.trustOf('AAA',NOW).verification,'unverified');a.ok(!String(P.lastError()).includes('secret-detail'));}});
 test('조회: Yahoo 실패면 missing-yahoo로 미검증, 한 종목 KIS 값 불량이어도 다른 종목은 유지',async()=>{P._reset();await P.verify(['AAA'],{jsonp:fakeSend({yahooFail:1}),now:()=>NOW});a.equal(P.resultOf('AAA').r.status,'missing-yahoo');a.equal(P.trustOf('AAA',NOW).verification,'unverified');
- P._reset();await P.verify(['AAA','BBB'],{jsonp:fakeSend({kisBad:t=>t==='BBB'?{source:'kis-overseas-daily',symbol:'BBB',currency:'USD',bars:[{d:'x',c:1}]}:null}),now:()=>NOW});a.equal(P.trustOf('AAA',NOW).verification,'independent-verified');a.equal(P.trustOf('BBB',NOW).verification,'unverified');});
+ P._reset();await P.verify(['AAA','BBB'],{jsonp:fakeSend({kisBad:t=>t==='BBB'?{source:'kis-overseas-daily',symbol:'BBB',currency:'USD',bars:[{d:'x',c:1}]}:null}),now:()=>NOW});a.equal(P.trustOf('AAA',NOW).numericMatch,true);a.equal(P.trustOf('AAA',NOW).verification,'unverified');a.equal(P.trustOf('BBB',NOW).verification,'unverified');a.equal(P.trustOf('BBB',NOW).numericMatch,undefined);});
 test('조회: 동시에 두 번 시작하지 않음',async()=>{P._reset();let release;const slow=(params)=>new Promise(r=>{release=()=>r(params.type==='history'?{AAA:yahoo('AAA')}:{AAA:kis('AAA')});});const p1=P.verify(['AAA'],{jsonp:slow,now:()=>NOW});a.equal(P.isBusy(),true);a.equal((await P.verify(['AAA'],{jsonp:slow,now:()=>NOW})).reason,'busy');release();await new Promise(r=>setTimeout(r,0));release();await p1;a.equal(P.isBusy(),false);});
 test('모듈은 저장소·쓰기·주문·키를 쓰지 않고 GAS 주소만 https script.google.com으로 제한',()=>{const s=fs.readFileSync(path.join(__dirname,'..','has/price-verify-us.js'),'utf8');for(const w of ['sessionStorage','indexedDB','innerHTML','eval(','crtfc_key','KIS_APP'])a.ok(!s.includes(w),w);a.ok(/hostname !== 'script\.google\.com'/.test(s));a.ok((s.match(/localStorage/g)||[]).length<=2);a.ok(s.includes("'has_priceVerifyUS_v1'"));for(const w of ['removeItem','clear(','cookie'])a.ok(!s.includes(w),w);});
 test('브라우저 전역으로도 동작',()=>{const ctx=vm.createContext({Intl,Date,Object,Array,Number,Promise,Error,URL,setTimeout,clearTimeout,document:{}});vm.runInContext(fs.readFileSync(path.join(__dirname,'..','has/price-verify-us.js'),'utf8'),ctx);a.equal(ctx.HASPriceVerifyUS.compare(yahoo('AAA'),kis('AAA'),{ticker:'AAA',now:NOW}).status,'match');});
@@ -57,9 +63,20 @@ test('자동: 호출 전에 오늘 날짜를 먼저 기록(중간에 멈춰도 �
  const bad={getItem:()=>null,setItem:()=>{throw Error('quota');}};P._reset(bad);const r2=await P.auto(['AAA'],{jsonp:s2,now:()=>NOW});a.equal(r2.reason,'no-storage-write');a.equal(s2.calls.length,0);});
 test('자동: 저장된 결과는 다시 열어도 복원, 오래되거나 손상·조작된 값은 버림',async()=>{
  const st=mem();P._reset(st);await P.auto(['AAA'],{jsonp:fakeSend(),now:()=>NOW});
- P._reset(st);a.equal(P.trustOf('AAA',NOW+3600000).verification,'independent-verified');
+ P._reset(st);a.deepEqual(P.trustOf('AAA',NOW+3600000),{verification:'unverified',status:'cache-unverified',marketDate:'2026-11-25',numericMatch:true});
  P._reset(st);a.equal(P.trustOf('AAA',NOW+25*3600000),null);
  const raw=JSON.parse(st.getItem('has_priceVerifyUS_v1'));
  const forged=JSON.parse(JSON.stringify(raw));forged.items.AAA.r.status='mismatch';forged.items.AAA.r.ok=false;P._reset(mem([['has_priceVerifyUS_v1',JSON.stringify(forged)]]));a.equal(P.trustOf('AAA',NOW+1000),null);
  const f2=JSON.parse(JSON.stringify(raw));f2.items.AAA.trust.marketDate='2026-11-20';P._reset(mem([['has_priceVerifyUS_v1',JSON.stringify(f2)]]));a.equal(P.trustOf('AAA',NOW+1000),null);
  for(const junk of ['{','null','[]','{"v":2}','{"v":1,"items":5}'])a.equal((P._reset(mem([['has_priceVerifyUS_v1',junk]])),P.trustOf('AAA',NOW)),null);});
+test('CR-PV-1: 기존 v1 캐시의 검증 완료·위조 일치 주장은 복원하지 않고 강등, 복원 후 관문 입력도 만들지 않음(보류)',()=>{
+ const item=(trust,r)=>JSON.stringify({v:1,autoDay:'2026-11-26',items:{AAA:{at:NOW,trust,r}}});
+ const okR={ok:true,status:'match',stale:'',latest:{d:'2026-11-25'}};
+ P._reset(mem([['has_priceVerifyUS_v1',item({verification:'independent-verified',status:'ok',marketDate:'2026-11-25'},okR)]]));
+ const t=P.trustOf('AAA',NOW+1000);a.equal(t.verification,'unverified');a.equal(t.status,'cache-unverified');
+ a.equal(P.resultOf('AAA').collectedAt,undefined,'복원값엔 수신 시각 없음');a.equal(P.toGateInput(P.resultOf('AAA').r,'AAA','2026-11-26T02:00:00Z',P.resultOf('AAA').collectedAt),null);
+ P._reset(mem([['has_priceVerifyUS_v1',item({verification:'unverified',status:'adjustment-unapproved',marketDate:'2026-11-25',numericMatch:true},{ok:false,status:'mismatch',stale:'',latest:{d:'2026-11-25'}})]]));a.equal(P.trustOf('AAA',NOW+1000),null,'일치가 아닌데 numericMatch 주장 → 버림');
+ P._reset(mem([['has_priceVerifyUS_v1',item({verification:'unverified',status:'ok',marketDate:'2026-11-25',numericMatch:'yes'},okR)]]));a.equal(P.trustOf('AAA',NOW+1000),null);});
+test('CR-PV-1: 공개 trust 경로(toTrust·verify·trustOf·resultOf) 어디에도 지금은 independent-verified가 없다',async()=>{
+ a.equal(P.adjustmentApproved(),false);P._reset(mem());await P.verify(['AAA'],{jsonp:fakeSend(),now:()=>NOW});
+ for(const t of [P.toTrust(cmp(yahoo('AAA'),kis('AAA'))),P.trustOf('AAA',NOW),P.resultOf('AAA').trust])a.notEqual(t.verification,'independent-verified');});
