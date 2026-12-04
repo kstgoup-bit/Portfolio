@@ -5,7 +5,13 @@
 ## 협업 약속
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
-## 최신 (2026-12-03)
+## 최신 (2026-12-04)
+- 2026-12-04 14시 정각: 카드 보기 개편 R4 — 지피 CR-R3-1 반영(자유문 반등 줄은 모두 '상승폭 확인 필요' 중립, 추격 주의 확정 없음·원문 보존) → `work/claude-card-visual-20261203` `0906ec8` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-CARD-VISUAL-20261203.md.
+- 2026-12-04 12시 정각: 카드 보기 개편 R3 — 지피 CR-R2-1·2 반영(반등 줄 엄격 측정 문법만 확정, 저점 대비 표 색·글 일치 '20% 초과') → `work/claude-card-visual-20261203` `cbf4a59` READY_FOR_REVIEW, 전체 실패 0·전체 앱 브라우저 확인 — 보고 CLAUDE-DEV-CARD-VISUAL-20261203.md.
+- 2026-12-04 10시 정각: 카드 보기 개편 R2 — 지피 CR-CARD-VISUAL-1~3 반영(미검증 반등 중립, 합의 전 띠 중립, 60거래일 저점 자료 계약) → `work/claude-card-visual-20261203` `e54ec67` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-CARD-VISUAL-20261203.md.
+- 2026-12-03 22시 정각: price-verify에 순태씨 시세 기준 반영(완전히 같은 값만 일치, 0.5%는 진단, 허용 목록 raw-close) → `work/claude-price-verify-20261203` `c900117` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PRICE-VERIFY-20261203.md.
+- 2026-12-03 20시 정각: 지피 파일 15:30 이후 0(2회 연속) → 순태씨 1회 알림. 환호성 링크 꺾임 재현 안 됨(360·390·430) → 코드 변경 없음, 검토 대기 유지.
+- 2026-12-03 16시 정각: 재무·시세 연결 ① price-verify 최신 main 재기반(앱 미연결, 관문 변환 실패 폐쇄) → `work/claude-price-verify-20261203` `2eaf371` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PRICE-VERIFY-20261203.md.
 - 2026-12-03 15시대: 곡소리·보유 카드 보기 개편(순태씨 시안 승인) `05e4edf` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-CARD-VISUAL-20261203.md.
 - 2026-12-03 14시대: 순태씨 '예약도 바꿔' — 07:45 예약에 발행 검사 필수·곡소리 매일 갱신 활성·갱신 실패 시 ⚠ 알림. 내일 아침 첫 가동.
 - 2026-12-03 14시대: 순태씨 '올려' — 곡소리 매일 갱신 검사 도구 R4 main 병합 `6805b99`, 전체 2775 중 실패 0. 07:45 활성은 예약 문구 변경 별도 승인 뒤.
