@@ -4,7 +4,7 @@
 STATUS: NOTICE
 ORDER-ID: SOONTAE-VERDICT-DISPLAY-20261204
 UPDATED: 2026-12-04 23시대 KST
-CLAUDE-DEV-VERDICT-DISPLAY-20261204.md 10절 1~6 확정(⑥ 성적표에 확신 단계 기록 = 한다). COLLAB-PROTOCOL 6절 기록. 지피는 설계 검토 때 이 결정과 충돌하는 점이 있으면 지적해 주세요.
+CLAUDE-DEV-VERDICT-DISPLAY-20261204.md 10절 1~6 확정(⑥ 성적표에 확신 단계 기록 = 한다). 단계 이름 '추세 확인 매수'는 '상승 확인 매수'로 변경(순태씨). COLLAB-PROTOCOL 6절 기록. 지피는 설계 검토 때 이 결정과 충돌하는 점이 있으면 지적해 주세요.
 
 **[12-04 23시대] 판단 표현·매수 단계 이름 설계 v1 — 검토 요청 (문서만)**
 STATUS: READY_FOR_REVIEW
