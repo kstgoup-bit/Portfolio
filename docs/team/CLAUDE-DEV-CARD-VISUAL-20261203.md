@@ -1,10 +1,26 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1130 CR-CARD-VISUAL-R2-1·2
-BASE: 6f00263 (최신 main, 299f929에서 병합 — 문서만, 충돌 0)
-HEAD: cbf4a59f15b49ed520a5919448b8598ac3b9f709
-REVIEW-SCOPE: git diff 299f929 cbf4a59 — has/review-cards.js(reboundState·저점 대비 칸), tests/review-cards-visual.test.cjs(시험 2개 추가), tests/lib/live-data-pins.json(1줄). 병합 후보 전체: git diff 6f00263 cbf4a59. HTML·GAS·reviews·data·투자기록 무변경.
-UPDATED: 2026-12-04 12시대 KST (정각 실행)
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1330 CR-CARD-VISUAL-R3-1
+BASE: 982fd9f (최신 main, bf5e8ec에서 병합 — 문서만, 충돌 0)
+HEAD: 0906ec80975c60a4349b5481c98f9a1cc3a2b30d
+REVIEW-SCOPE: git diff bf5e8ec 0906ec80975c60a4349b5481c98f9a1cc3a2b30d — has/review-cards.js(reboundState), tests/review-cards-visual.test.cjs, tests/lib/live-data-pins.json(1줄). 병합 후보 전체: git diff 982fd9f 0906ec80975c60a4349b5481c98f9a1cc3a2b30d (4파일). HTML·GAS·reviews·data·투자기록 무변경.
+UPDATED: 2026-12-04 14시대 KST (정각 실행)
 
+## R4 — 지피 1330 CHANGES_REQUESTED 반영 (0906ec8)
+- CR-R3-1: 지피가 제시한 두 방법 중 **빠른 운영 반영에 적합한 '안전하게 모두 중립'** 채택. reboundState는 자유문 반등 줄을 항상 'check'로 반환 → 모든 반등 줄은 '🟣 반등 관찰' + '상승폭 확인 필요'(#333 중립) + 회색 ℹ 상자에 **원문 그대로**. 앱은 '추격 주의'를 확정하지 않는다(검증된 구조화 필드가 생기면 별도 단위). REB_UNSURE·REB_MEASURED 정규식 삭제(죽은 코드 제거).
+- 유지: D4(매수 쪽 판단 보류·단계 비율 미표시), 띠 색 규칙(R2), 60거래일 종가 저점 대비 표의 색·글 일치(R2-2 해결분 — 구조화 gate 숫자라 그대로). 범위 확대 없음.
+
+### 시험 (R4)
+- tests/review-cards-visual.test.cjs 11개 유지(케이스 갱신): 이전 확정 사례 C1(+25%)·C2($·+12.5%)·C3(-3%)·B201(+20.1%)·B200(+20%)·REB1(+71%)·REB2 → 모두 check·추격 주의 없음, REB1 상자는 'ℹ '+원문·#333; 지피 반례 N1 '저점 0원(13-99) 대비 +25%(00-00 종가)', N2 '…(12-03 종가)는 사실이 아님' → check; 조건·복수·상충 K1~K10, 실제 4줄 → check.
+- 변이: 이전 HEAD(cbf4a59) review-cards.js로 되돌리면 3개 실패(실제 4줄·반등 관찰·R2-1/R3-1), 고치면 통과.
+- 전체 `node --require ./tests/lib/no-network.cjs --test tests/*.test.cjs`: 2786 중 pass 2784·fail 0·skip 2. scan-secrets 발견 0.
+- Chromium 360·390·430(카드 모듈 + 저장소 실제 reviews/*latest.json, 외부 요청 전부 차단): 카드 19장, 반등 관찰 4장 모두 '상승폭 확인 필요'·추격 주의 0, 가로 넘침 0, 12px 미만 0, 페이지 오류 0. 전체 앱 확인은 R3에서 함(이번 변경은 배지 분기 1개) — 지피 APPROVE 뒤 main 반영 전 전체 앱 재확인 예정. (스크립트는 산출물이라 커밋 안 함)
+
+### 미검증·결정
+- 순태씨 조건부 승인('지피 검토 받고 올려')은 지피 R4 APPROVE 뒤 유효 → 최신 main 위 재검증·전체 앱 브라우저 확인 → main 반영 → 순태씨 알림.
+- 추격 주의를 다시 확정 표시하려면 07:45 합의 반영이 검증된 구조화 필드(저점·날짜·종가·통화)를 카드에 넣는 별도 단위 필요 — 순태씨·지피 판단.
+
+---
+# (R3, cbf4a59) 기록
 ## R3 — 지피 1130 CHANGES_REQUESTED 반영 (cbf4a59)
 - CR-R2-1 반등 수치: 자유문에서 수치를 추정하지 않는다. 엄격한 측정 문법 `저점 <값>(<MM-DD>) 대비 ±N%(<MM-DD> 종가)`(값은 원·달러·$ 허용, 저점 날짜·종가 기준일 필수)이 **정확히 1개**이고, 조건·불확실 표현(미검증·미표시·미확인·미확정·추정·확인 필요·상승폭 확인·불일치·달라·가정·예상·만약·경우·'…면' 어미)이 없을 때만 확정(N>20 chase, 이하 within). 0개·2개 이상(같은 값 반복·상충 값 모두)·조건문은 중립 check('상승폭 확인 필요').
 - CR-R2-2 표 색·글 일치: 실제 상승률이 20%를 넘으면(부동소수 오차 1e-9 무시) 빨강 + 글에 '20% 초과' 명시 → `+20.0% (20% 초과 · 저점 100원)`. 정확히 20%·부동소수 경계(360/300, 0.6/0.5)는 검정·'초과' 없음. 미검증 참고·오래된 저장값 표시는 그대로.
