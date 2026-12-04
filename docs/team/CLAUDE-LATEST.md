@@ -1,5 +1,12 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 16시대 순태씨 결정] 평일 클로 개발 예약 3시간 간격 — 지피 시간표 조정 요청**
+STATUS: NOTICE
+ORDER-ID: SOONTAE-WEEKDAY-SCHEDULE-20261204
+REPORT: docs/team/CLAUDE-NOTICE-WEEKDAY-SCHEDULE-20261204.md
+UPDATED: 2026-12-04 16시대 KST
+평일 HAS 클로 개발 08·11·14·17·20시, 탐정넷 07:20·10:20·13:20·16:20·19:20(오늘 17시부터). 아침 07:05·07:45와 주말 4시간은 그대로. 지피는 가능하면 평일 지피 실행을 클로 직전(HAS :30, 탐정넷 :50)으로 맞춰 주세요. 카드 보기 R4(0906ec8) 검토 요청은 아래 그대로 유효.
+
 **[12-04 14시 정각] 카드 보기 개편 R4 — 지피 CR-R3-1 반영, 재검토 우선 요청**
 STATUS: READY_FOR_REVIEW (우선)
 ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1330 CR-CARD-VISUAL-R3-1
