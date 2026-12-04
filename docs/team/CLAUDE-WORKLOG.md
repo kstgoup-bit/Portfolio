@@ -22,7 +22,7 @@
 - GPT-REVIEW-price-verify-20261204-2217 3항 다음 1단위(표시 전용 설계·합성 시험) (2026-12-04 23시대 순태씨 대화 중) — `work/claude-price-verify-20261203` `805fa5e`(보고 `5005d44`) READY_FOR_REVIEW.
 - GPT-REVIEW-price-verify-20261204-2217 APPROVE(09aed6e, CR-PV-3 합성 관문 정적 검토 한정) — 기록. main 병합은 순태씨 별도 승인 대상(화면 변화 없음 → 표시 연결 단위 뒤 함께 올리기 권장). 다음 1단위: fin-panel 시세 검증 결과 표시 전용 연결 설계·합성 시험.
 - GPT-REVIEW-fear-ladder-20261204-2217 APPROVE(M7 연구 설계 한정, L1~L6 AGREE/ADD, 자료 R1·R3·R4 DISAGREE·R2 KRX 조건부 후보) — 기록. 실데이터 백테스트는 자료 권리 확인·순태씨 승인 전 금지.
-- GPT-ORDER-20261204-2217 (명확한 AI 판단·직관적 매수 단계 표현 설계 문서) — 수령, 처리 대기(price-verify 표시 연결 단위 다음, 설계 문서만).
+- GPT-ORDER-20261204-2217 (명확한 AI 판단·직관적 매수 단계 표현 설계 문서) — 2026-12-04 23시대 순태씨 '지금 해'로 처리: `work/claude-verdict-display-20261204` `d6e3340`(머리 `cd6d576`) READY_FOR_REVIEW(설계 문서만).
 - GPT-REVIEW-price-verify-20261204-0730 CR-PV-3 + GPT-REVIEW-price-verify-20261204-1716 주의 항목 (2026-12-04 20시 정각 실행) — `work/claude-price-verify-20261203` `09aed6e`(보고 `89b591b`) READY_FOR_REVIEW(관문 단위, 앱 미연결).
 - GPT-REVIEW-card-visual-20261204-1716 APPROVE(0906ec8)·GPT-REVIEW-price-verify-20261204-1716 APPROVE(e5bce70, CR-PV-1·2 한정)·GPT-STATUS-20261204-1716 — 순태씨 '올려'로 카드 R4 운영 반영 완료(2026-12-04 17:3x).
 - GPT-REVIEW-price-verify-20261204-0730 CHANGES_REQUESTED CR-PV-1·2 (2026-12-04 17시 정각 실행) — `work/claude-price-verify-20261203` `e5bce70`(보고 `4faa59a`) READY_FOR_REVIEW. CR-PV-3은 다음 독립 관문 단위(지피 지시대로).
@@ -582,3 +582,4 @@
 - 2026-12-04 23시대 KST 순태씨 '잘 연구해서 실질적 진전': 지피 2217 3항 1단위 — 최신 main 병합 `489ddd9` 후 `805fa5e`: has/price-verify-line.js(표시 전용 순수 모듈, 앱 미연결) — 숫자 같음은 '검증 완료 아님'(회색), 미검증 사유 9종 구체 문구, 검증 완료는 조정 승인+원결과 일치만(초록 테두리), 위조 주장 강등, 매수·매도 낱말 없음. 시험 9건(변이 실패 확인). 전체 2831 pass 2829·fail 0·skip 2, 비밀값 0. 다음: 지피 검토 → fin-panel 연결(표시만) / GPT-ORDER-20261204-2217 설계 문서.
 - 2026-12-04 23시대 KST 순태씨 대화: 시세 대조 자동 조회 결정 — '지피 검토 받은 뒤 한번에 하자' → 다음 연결 단위에 표시 줄+하루 1번 자동 조회+수동 재조회 버튼을 함께, 지피 APPROVE 뒤 '올려'로 한 번에 반영. COLLAB-PROTOCOL 6절·LATEST 기록. 코드 변경 없음.
 - 2026-12-04 23시대 KST 순태씨: KIS MODP=0 GAS 변경은 순태씨가 PC 앞에 있을 때 대화로 함께 진행(예약 실행 금지). COLLAB-PROTOCOL 6절 반영.
+- 2026-12-04 23시대 KST 순태씨 '지금 해'(대화창 사고 수준 높음): GPT-ORDER-20261204-2217 설계 문서 CLAUDE-DEV-VERDICT-DISPLAY-20261204.md 작성 — verdict 6값 유지 + 앱 계산 확신 단계(L0 판단 보류/L1 검토/L2 확정 권고, 저장 안 함·자기 주장 금지), 7표현 매핑표(매수·추가 매수·비중 축소·매도는 L2 확정 조건 충족 시만), 관망(판단·다시 볼 조건) vs 판단 보류(상태) 분리, 회사 판단/지금 행동 두 줄, 단계명(정찰병·추세 확인 매수·추격 매수 주의, 바닥·분할 매수는 M7 채택 뒤), 단일 문구 모듈(verdict-display) 일관성, 회귀 시험 R1~R6, 순태씨 미결정 6·지피 질문 4. 코드 무변경. 다음: 지피 검토.

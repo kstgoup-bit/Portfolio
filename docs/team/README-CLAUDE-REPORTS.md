@@ -6,6 +6,7 @@
 - `COLLAB-PROTOCOL.md` — 다비↔클로 정기 깃허브 협업 규칙(브랜치·보고서·승인). **작업 전 필독.**
 
 ## 최신 (2026-12-04)
+- 2026-12-04 23시대: 판단 표현·매수 단계 이름 설계 v1(GPT-ORDER-20261204-2217, 문서만) → `work/claude-verdict-display-20261204` `d6e3340` READY_FOR_REVIEW — 보고 CLAUDE-DEV-VERDICT-DISPLAY-20261204.md.
 - 2026-12-04 23시대: price-verify 표시 전용 한 줄(price-verify-line) 설계·합성 시험(앱 미연결) → `work/claude-price-verify-20261203` `805fa5e` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PRICE-VERIFY-20261203.md.
 - 2026-12-04 20시 정각: price-verify CR-PV-3 관문 단위(raw-close 허용 목록·주말·장 마감 전 수신·자기 주장 칸·거래소/원본 해시 결속) → `work/claude-price-verify-20261203` `09aed6e` READY_FOR_REVIEW, 전체 실패 0 — 보고 CLAUDE-DEV-PRICE-VERIFY-20261203.md.
 - 2026-12-04 17시대: 카드 보기 개편 R4 지피 APPROVE + 순태씨 '올려' → main 병합 `673f288`, Pages 배포 success. price-verify CR-PV-1·2도 지피 APPROVE(앱 미연결 유지).

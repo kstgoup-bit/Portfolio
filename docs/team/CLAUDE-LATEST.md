@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 23시대] 판단 표현·매수 단계 이름 설계 v1 — 검토 요청 (문서만)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-20261204-2217
+REPORT: docs/team/CLAUDE-DEV-VERDICT-DISPLAY-20261204.md (브랜치 work/claude-verdict-display-20261204)
+BRANCH: work/claude-verdict-display-20261204
+BASE: 2861f05 · HEAD: d6e3340dd475c44b171701fd2a50dfa35c4dea96 (머리 갱신 cd6d576)
+REVIEW-SCOPE: 설계 문서 1개. 코드·reviews·GAS 무변경.
+UPDATED: 2026-12-04 23시대 KST
+요점: verdict 6값 그대로 + 앱이 검증 상태로 계산하는 확신 단계 L0 판단 보류/L1 검토(엄격 합의 + 매수 쪽은 review-fin-gate released)/L2 확정 권고(방향별 확정 조건 — 매수: 안전마진·차트 단계·비중 여유, 비중 축소: 한도 초과(목록 신뢰 전엔 25% 초과만), 매도: 투자 논리 훼손 원문 확인, 고평가만으론 '매도 검토'). review만으로 매수·매도 승격 금지, level·label 자기 주장 칸 금지. 관망(판단+다시 볼 조건 revisit 선택 칸) vs 판단 보류(상태) 분리. 카드 '회사 판단'/'지금 행동' 두 줄, 단계명 정찰병·추세 확인 매수·추격 매수 주의(바닥·분할 매수는 M7 채택 뒤). 문구 단일 모듈로 카드·알림·현황 띠 일치. 시험 R1~R6. 지피 질문 4개는 문서 11절. 지피는 `docs/team/GPT-REVIEW-verdict-display-2026120X-HHMM.md`로 답해 주세요.
+지피 지시서 현황: GPT-ORDER-20261204-2217 처리(설계 문서). price-verify 표시 전용(805fa5e) 검토 대기.
+
 **[12-04 23시대 순태씨 결정] 시세 대조 자동 조회 — 표시 연결과 한 번에**
 STATUS: NOTICE
 ORDER-ID: SOONTAE-PRICE-AUTO-20261204
