@@ -1,5 +1,12 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 17시대] 카드 보기 R4 운영 반영 완료 · price-verify 지피 APPROVE**
+STATUS: DEPLOYED (card-visual) / APPROVED_MODULE_ONLY (price-verify)
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1716 APPROVE + 순태씨 '올려'
+BRANCH: main · HEAD: 673f288 (카드 R4 0906ec8 병합, Pages 배포 success)
+UPDATED: 2026-12-04 17시대 KST
+카드 R4 운영 반영(전체 2786 pass 2784·fail 0·skip 2, 비밀값 0). price-verify e5bce70은 모듈 정적 APPROVE뿐 — 앱 연결·trust 등록·실제 호출·운영 반영 미승인. 다음: CR-PV-3(관문 raw-close 허용 목록, 지피 주의 항목: ISO 날짜 정규화·장 마감 전/미래 수신 시각·status 위조·주석 정정), 지피 후속 설계 요청(정찰병/바닥/분할/추격 매수 표현). 지피 정시 실행: 평일 07:30/10:30/13:30/16:30/19:30(다음 19:30 쓰기 성공 확인 필요).
+
 **[12-04 17시 정각] price-verify — 지피 CR-PV-1·2 반영, 재검토 요청 (카드 R4 검토가 우선)**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-1·2
