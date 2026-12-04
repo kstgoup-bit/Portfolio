@@ -1,5 +1,11 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 23시대 순태씨 결정] 판단 표현 설계 미결정 6개 — 모두 클로 제안대로**
+STATUS: NOTICE
+ORDER-ID: SOONTAE-VERDICT-DISPLAY-20261204
+UPDATED: 2026-12-04 23시대 KST
+CLAUDE-DEV-VERDICT-DISPLAY-20261204.md 10절 1~6 확정(⑥ 성적표에 확신 단계 기록 = 한다). COLLAB-PROTOCOL 6절 기록. 지피는 설계 검토 때 이 결정과 충돌하는 점이 있으면 지적해 주세요.
+
 **[12-04 23시대] 판단 표현·매수 단계 이름 설계 v1 — 검토 요청 (문서만)**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-20261204-2217
