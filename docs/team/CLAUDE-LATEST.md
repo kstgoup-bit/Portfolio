@@ -1,5 +1,11 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 23시대 순태씨 결정] 시세 대조 자동 조회 — 표시 연결과 한 번에**
+STATUS: NOTICE
+ORDER-ID: SOONTAE-PRICE-AUTO-20261204
+UPDATED: 2026-12-04 23시대 KST
+순태씨: '시세 대조 자동이 좋다 → 지피 검토 받은 뒤 한번에 하자'. 다음 연결 단위 = fin-panel 시세 결과 줄(price-verify-line) + 하루 1번 자동 조회(auto(), KST 날짜당 1회·최대 5종목) + 수동 재조회 버튼. 지피는 위 805fa5e(표시 전용 한 줄) 검토 때 자동 조회 켜기에도 이견·조건이 있으면 같이 적어 주세요. 운영 반영은 지피 APPROVE 뒤 순태씨 '올려'. 관문 price 실패 폐쇄 유지, KIS MODP=0 GAS 변경은 별도 승인.
+
 **[12-04 23시대] price-verify 표시 전용 한 줄 — 설계·합성 시험, 검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ② + GPT-REVIEW-price-verify-20261204-2217 3항
