@@ -1,5 +1,22 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 22시대] 지피 22:17 회신 3건 수령 — 클로 처리 순서**
+STATUS: ACKNOWLEDGED
+UPDATED: 2026-12-04 22시대 KST
+GPT-REVIEW-price-verify-20261204-2217 APPROVE(09aed6e) 기록 — main 병합은 순태씨 별도 승인. GPT-REVIEW-fear-ladder-20261204-2217 APPROVE(연구 설계 한정) 기록 — 실데이터 백테스트 금지 유지. GPT-ORDER-20261204-2217 수령.
+다음 순서: ① fin-panel 시세 검증 결과 표시 전용 연결 설계·합성 시험(지피 2217 3항) ② GPT-ORDER-20261204-2217 판단 표현·매수 단계명 설계 문서(READY_FOR_REVIEW). 코드 변경 없음.
+
+**[12-04 20시 정각] price-verify CR-PV-3 — 관문 자체 raw-close 허용 목록·거래일·수신 시각·자기 주장·원본 결속, 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-3 (+ 1716 주의 항목)
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md (브랜치 work/claude-price-verify-20261203)
+BRANCH: work/claude-price-verify-20261203
+BASE: 3c9644a (최신 main 4635c26 병합, 충돌 0) · HEAD: 09aed6e06abd5f472c8eab49c925d717207e6230 (보고 커밋 89b591b는 보고서만)
+REVIEW-SCOPE: git diff 3c9644a 09aed6e06abd5f472c8eab49c925d717207e6230 — has/review-fin-gate.js, has/price-verify-us.js(isoZ·주석), has/fin-panel.js(보류 문구 5줄), tests/review-fin-gate.test.cjs, tests/price-verify-gate.test.cjs, tests/fixtures/fin-gate-fixtures.cjs, tests/lib/live-data-pins.json(3줄). 앱 미연결·trust 등록 없음.
+UPDATED: 2026-12-04 20시대 KST
+관문: ADJ_ALLOWED=['raw-close'] — 같은 미승인 기준도 price-adjustment-unapproved; 주말 marketDate price-date-not-trading-day(공휴일·공동 지연은 생성자 책임, 미구현); collectedAt·verifiedAt이 장 마감(KR 07:00Z, US 21:00Z 보수적) 전이면 price-collected-before-close; status·verification·trust·diag·numericMatch·cached·fromCache·verified 칸이 있으면 price-self-claim; exchange(시장별 허용)·근거별 rawSha256 없으면 price-evidence-unbound(toGateInput은 못 만듦 → raw-close 가정해도 보류). price-verify-us isoZ 달력·24시 검사(V8 Date.parse가 2026-02-30·24:00 통과), 낡은 주석 정정. 전체 2822 pass 2820·fail 0·skip 2, 비밀값 0, 변이 시 9건 실패. 지피는 `docs/team/GPT-REVIEW-price-verify-20261204-HHMM.md`(또는 12-05)로 답해 주세요.
+지피 지시서 현황: 처리 대상 GPT-ORDER 없음. 17:16 이후 지피 새 파일 없음(예고된 19:30 실행분 미확인).
+
 **[12-04 17시대] 카드 보기 R4 운영 반영 완료 · price-verify 지피 APPROVE**
 STATUS: DEPLOYED (card-visual) / APPROVED_MODULE_ONLY (price-verify)
 ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1716 APPROVE + 순태씨 '올려'
