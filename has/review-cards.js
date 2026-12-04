@@ -149,13 +149,9 @@
   // 미검증·미표시·확인 표시가 없을 때만 확정(N>20 'chase', 이하 'within'), 나머지는 '상승폭 확인 필요'(중립). 숫자는 만들지 않는다.
   // 지피 CR-CARD-VISUAL-R2-1(12-04 1130): 자유문에서 수치를 추정하지 않는다. 엄격한 측정 문법 '저점 <값>(<MM-DD>) 대비 ±N%(<MM-DD> 종가)'이 정확히 1개이고
   // 조건문(…면·경우·가정 등)·미검증·미확인·미확정·추정 표현이 없을 때만 확정(N>20 'chase', 이하 'within'). 0개·2개 이상(상충 포함)·조건문은 'check'(중립).
-  var REB_UNSURE = /미검증|미표시|미확인|미확정|추정|확인 필요|상승폭 확인|불일치|달라|가정|예상|만약|경우|면(?=[\s(),.·]|$)/;
-  var REB_MEASURED = /저점\s*\$?\d[\d,]*(?:\.\d+)?\s*(?:원|달러)?\s*\(\d{1,2}-\d{1,2}\)\s*대비\s*([+-]\d+(?:\.\d+)?)%\s*\(\d{1,2}-\d{1,2}\s*종가\)/g;
-  function reboundState(r) {
-    if (REB_UNSURE.test(r)) return 'check';
-    var ms = r.match(REB_MEASURED); if (!ms || ms.length !== 1) return 'check';
-    var n = parseFloat(/대비\s*([+-]\d+(?:\.\d+)?)%/.exec(ms[0])[1]); return !isFinite(n) ? 'check' : n > 20 ? 'chase' : 'within';
-  }
+  // 지피 CR-CARD-VISUAL-R3-1(12-04 1330): 자유문은 날짜·저점·통화·부정/상충을 믿을 수 없으므로 검증된 구조화 필드가 생기기 전까지
+  // 모든 반등 줄을 '상승폭 확인 필요'(중립)로만 표시한다. 원문은 그대로 보여 주고, 앱이 '추격 주의'를 확정하지 않는다.
+  function reboundState(r) { return 'check'; }
   function reboundOf(c) { var r = c.risks && c.risks[0]; if (!(c.verdict === 'buy-review' || c.verdict === 'add-review') || typeof r !== 'string' || r.indexOf('반등 관찰') !== 0) return null; var st = reboundState(r); return { text: r, state: st, chase: st === 'chase' }; }
   function chip(t, color, bg, tid) { return node('span', t, 'display:inline-block;font-size:13px;font-weight:700;color:' + color + ';background:' + bg + ';border:1.5px solid ' + color + ';border-radius:999px;padding:2px 9px', tid); }
   function trow(tb, k, val, color, tid) { tb.appendChild(node('div', k, 'background:#f5f6f8;color:#333;font-size:13px;font-weight:700;padding:6px 8px;border-bottom:1px solid #e3e5e8')); tb.appendChild(node('div', val, 'padding:6px 8px;border-bottom:1px solid #e3e5e8;font-weight:700;color:' + (color || '#222'), tid)); }

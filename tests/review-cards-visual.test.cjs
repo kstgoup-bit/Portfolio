@@ -79,13 +79,14 @@ test('CR-CARD-VISUAL-1: 실제 4줄(미검증·출처 불일치 조건문)은 �
     a.equal(x.querySelector('[data-testid=review-rise-check]').textContent, '상승폭 확인 필요');
     const ln = x.querySelector('[data-testid=review-rebound-line]'); a.equal(ln.textContent, 'ℹ ' + REAL[k]); a.equal(ln.style.color, 'rgb(51, 51, 51)');
   }
-  a.ok(art('B201').querySelector('[data-testid=review-chase]'), '확정 +20.1%는 추격 주의'); a.equal(art('B200').querySelector('[data-testid=review-chase]'), null, '+20%는 이내');
-  a.equal(art('B200').querySelector('[data-testid=review-rise-check]'), null); a.equal(art('REB2').querySelector('[data-testid=review-rise-check]'), null);
+  // CR-R3-1: 자유문 측정 줄도 확정하지 않는다(구조화 필드 전까지 모두 중립).
+  for (const t of ['B201', 'B200', 'REB2']) { a.equal(art(t).querySelector('[data-testid=review-chase]'), null, t); a.ok(art(t).querySelector('[data-testid=review-rise-check]'), t); }
 });
-test('반등 관찰: buy·add의 risks 맨 앞 줄만, +20% 초과면 추격 주의 배지, 줄은 위험 목록에서 빠지고 경고 상자로', async () => {
+test('반등 관찰: buy·add의 risks 맨 앞 줄만, 자유문은 확정 없이 상승폭 확인 필요(CR-R3-1), 줄은 위험 목록에서 빠지고 중립 상자로', async () => {
   const { art } = await mounted();
-  a.ok(art('REB1').querySelector('[data-testid=review-rebound]')); a.ok(art('REB1').querySelector('[data-testid=review-chase]'));
-  a.equal(art('REB1').querySelector('[data-testid=review-rebound-line]').textContent, '⚠ ' + REB);
+  a.ok(art('REB1').querySelector('[data-testid=review-rebound]')); a.equal(art('REB1').querySelector('[data-testid=review-chase]'), null);
+  a.ok(art('REB1').querySelector('[data-testid=review-rise-check]'));
+  const rl = art('REB1').querySelector('[data-testid=review-rebound-line]'); a.equal(rl.textContent, 'ℹ ' + REB, '원문 보존'); a.equal(rl.style.color, 'rgb(51, 51, 51)');
   a.equal(art('REB1').textContent.split(REB).length - 1, 1, '반등 줄은 한 번만');
   a.ok(art('REB2').querySelector('[data-testid=review-rebound]')); a.equal(art('REB2').querySelector('[data-testid=review-chase]'), null, '20% 이내는 추격 주의 없음');
   a.equal(art('WAI1').querySelector('[data-testid=review-rebound]'), null, '관망 카드는 반등 관찰 아님'); a.equal(art('BUY1').querySelector('[data-testid=review-rebound]'), null);
@@ -132,11 +133,14 @@ test('정책 유지: 매수 쪽은 판단 보류 배지(초록 매수 검토 없
   for (const e of m.querySelectorAll('*')) { const f = e.style.fontSize; if (f) a.ok(parseFloat(f) >= 12, f); }
 });
 // 지피 CR-CARD-VISUAL-R2-1(12-04 1130): 엄격한 측정 문법만 확정. 조건문·복수·상충·미확인/미확정은 중립.
-test('CR-R2-1: 확정 측정 1개만 추격 주의/이내, 조건문·복수·상충·미확인은 상승폭 확인 필요', async () => {
+test('CR-R2-1·R3-1: 자유문 반등 줄은 형식·조건·반례와 무관하게 모두 상승폭 확인 필요(확정 추격 주의·이내 없음)', async () => {
   const L = {
-    C1: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가)', 'chase'],
-    C2: ['반등 관찰 · 저점 $12.5(11-06) 대비 +12.5%(12-03 종가)', 'within'],
-    C3: ['반등 관찰 · 저점 100원(11-06) 대비 -3%(12-03 종가)', 'within'],
+    // CR-R3-1(12-04 1330): 형식이 맞는 자유문도 확정하지 않는다(잘못된 날짜·0원·부정문 반례 포함).
+    C1: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가)', 'check'],
+    C2: ['반등 관찰 · 저점 $12.5(11-06) 대비 +12.5%(12-03 종가)', 'check'],
+    C3: ['반등 관찰 · 저점 100원(11-06) 대비 -3%(12-03 종가)', 'check'],
+    N1: ['반등 관찰 · 저점 0원(13-99) 대비 +25%(00-00 종가)', 'check'],
+    N2: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가)는 사실이 아님', 'check'],
     K1: ['반등 관찰 · 저점 대비 +25% 상승하면 추격 주의', 'check'],
     K2: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가)이면 추격 주의', 'check'],
     K3: ['반등 관찰 · 저점 100원(11-06) 대비 +25%(12-03 종가) 넘는 경우 추격 주의', 'check'],
