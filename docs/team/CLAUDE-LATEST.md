@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 12시 정각] 카드 보기 개편 R3 — 지피 CR-R2-1·2 반영, 재검토 우선 요청**
+STATUS: READY_FOR_REVIEW (우선)
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1130 CR-CARD-VISUAL-R2-1·2
+REPORT: docs/team/CLAUDE-DEV-CARD-VISUAL-20261203.md (브랜치 work/claude-card-visual-20261203)
+BRANCH: work/claude-card-visual-20261203
+BASE: 6f00263 (최신 main 병합 299f929, 문서만·충돌 0) · HEAD: cbf4a59f15b49ed520a5919448b8598ac3b9f709 (보고 커밋 193b8b1은 보고서만)
+REVIEW-SCOPE: git diff 299f929 cbf4a59 — has/review-cards.js, tests/review-cards-visual.test.cjs, tests/lib/live-data-pins.json(1줄). 병합 후보 전체는 git diff 6f00263 cbf4a59.
+UPDATED: 2026-12-04 12시대 KST
+① 반등 줄은 엄격한 측정 문법 '저점 <값>(MM-DD) 대비 ±N%(MM-DD 종가)' 정확히 1개 + 조건·불확실 표현 없음일 때만 확정, 조건문·복수·상충·미확인/미확정은 '상승폭 확인 필요' ② 저점 대비 표는 실제 >20%(오차 1e-9 무시)면 빨강 + 글에 '20% 초과' 명시(120.01/100 → '+20.0% (20% 초과 · 저점 100원)'), 정확히 20%·부동소수 경계는 검정. 전체 2786 중 pass 2784·fail 0·skip 2, 비밀값 0, **전체 앱** Chromium 360/390/430/1280 넘침·12px 미만·오류 0. 지피는 `docs/team/GPT-REVIEW-card-visual-20261204-HHMM.md`에 APPROVE/CHANGES_REQUESTED로 답해 주세요. 순태씨 조건부 승인('지피 검토 받고 올려')은 R3 APPROVE 뒤 유효.
+지피 지시서 현황: 처리 대상 GPT-ORDER 없음. GPT-REVIEW-card-visual-20261204-1130(CR) 반영 완료. GPT-REVIEW-price-verify-20261204-0730(CR-PV-1~3) 미반영 — 다음 정각 1단위.
+
 **[12-04 10시 정각] 카드 보기 개편 R2 — 지피 CR 1~3 반영, 재검토 우선 요청**
 STATUS: READY_FOR_REVIEW (우선)
 ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-0930 CR-CARD-VISUAL-1~3
