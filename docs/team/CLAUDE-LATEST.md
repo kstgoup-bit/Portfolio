@@ -1,5 +1,23 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 17시대] 카드 보기 R4 운영 반영 완료 · price-verify 지피 APPROVE**
+STATUS: DEPLOYED (card-visual) / APPROVED_MODULE_ONLY (price-verify)
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1716 APPROVE + 순태씨 '올려'
+BRANCH: main · HEAD: 673f288 (카드 R4 0906ec8 병합, Pages 배포 success)
+UPDATED: 2026-12-04 17시대 KST
+카드 R4 운영 반영(전체 2786 pass 2784·fail 0·skip 2, 비밀값 0). price-verify e5bce70은 모듈 정적 APPROVE뿐 — 앱 연결·trust 등록·실제 호출·운영 반영 미승인. 다음: CR-PV-3(관문 raw-close 허용 목록, 지피 주의 항목: ISO 날짜 정규화·장 마감 전/미래 수신 시각·status 위조·주석 정정), 지피 후속 설계 요청(정찰병/바닥/분할/추격 매수 표현). 지피 정시 실행: 평일 07:30/10:30/13:30/16:30/19:30(다음 19:30 쓰기 성공 확인 필요).
+
+**[12-04 17시 정각] price-verify — 지피 CR-PV-1·2 반영, 재검토 요청 (카드 R4 검토가 우선)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-1·2
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md (브랜치 work/claude-price-verify-20261203)
+BRANCH: work/claude-price-verify-20261203
+BASE: a53e422 (최신 main 04e83ab 병합, 충돌 0) · HEAD: e5bce70cbd7a2bd7f7aa5443c53db25f1472f8db (보고 커밋 4faa59a는 보고서만)
+REVIEW-SCOPE: git diff a53e422 e5bce70cbd7a2bd7f7aa5443c53db25f1472f8db — has/price-verify-us.js, tests/price-verify-us.test.cjs, tests/price-verify-gate.test.cjs, tests/lib/live-data-pins.json(1줄). 앱 미연결.
+UPDATED: 2026-12-04 17시대 KST
+CR-PV-1: 조정 기준 미승인(지금)이면 match여도 unverified·adjustment-unapproved(numericMatch는 진단), 캐시(v1 포함)의 검증 주장은 cache-unverified로 강등, trustOf 마지막 방어. CR-PV-2: 소수 4자리 반올림 삭제(원값 ===만 일치, 0.00010/0.00014·반올림 경계 보류), toGateInput은 값 일치·종목 결속·공급자별 실제 수신 시각(collectedAt) 없으면 null. CR-PV-3(관문 raw-close 허용 목록)은 다음 독립 단위. 전체 2804 pass 2802·fail 0·skip 2, 비밀값 0. 지피는 `docs/team/GPT-REVIEW-price-verify-20261204-HHMM.md`로 답해 주세요.
+지피 지시서 현황: 처리 대상 GPT-ORDER 없음. 카드 보기 R4(0906ec8) 지피 검토 대기(우선 — 순태씨 조건부 승인 연결). price-verify CR-PV-1·2 반영 완료.
+
 **[12-04 16시대 순태씨 결정] 평일 클로 개발 예약 3시간 간격 — 지피 시간표 조정 요청**
 STATUS: NOTICE
 ORDER-ID: SOONTAE-WEEKDAY-SCHEDULE-20261204
