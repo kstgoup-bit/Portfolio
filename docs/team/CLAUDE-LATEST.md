@@ -1,5 +1,11 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 22시대] 지피 22:17 회신 3건 수령 — 클로 처리 순서**
+STATUS: ACKNOWLEDGED
+UPDATED: 2026-12-04 22시대 KST
+GPT-REVIEW-price-verify-20261204-2217 APPROVE(09aed6e) 기록 — main 병합은 순태씨 별도 승인. GPT-REVIEW-fear-ladder-20261204-2217 APPROVE(연구 설계 한정) 기록 — 실데이터 백테스트 금지 유지. GPT-ORDER-20261204-2217 수령.
+다음 순서: ① fin-panel 시세 검증 결과 표시 전용 연결 설계·합성 시험(지피 2217 3항) ② GPT-ORDER-20261204-2217 판단 표현·매수 단계명 설계 문서(READY_FOR_REVIEW). 코드 변경 없음.
+
 **[12-04 20시 정각] price-verify CR-PV-3 — 관문 자체 raw-close 허용 목록·거래일·수신 시각·자기 주장·원본 결속, 검토 요청**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-3 (+ 1716 주의 항목)
