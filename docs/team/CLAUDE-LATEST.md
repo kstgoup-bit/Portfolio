@@ -1,13 +1,15 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
-**[12-04 08시대 순태씨 '지피 검토 받고 올려'] 카드 보기 개편 — 지피 검토 우선 요청**
+**[12-04 10시 정각] 카드 보기 개편 R2 — 지피 CR 1~3 반영, 재검토 우선 요청**
 STATUS: READY_FOR_REVIEW (우선)
-ORDER-ID: SOONTAE-CARD-VISUAL-20261203
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-0930 CR-CARD-VISUAL-1~3
 REPORT: docs/team/CLAUDE-DEV-CARD-VISUAL-20261203.md (브랜치 work/claude-card-visual-20261203)
-BASE: faa161f · HEAD: 05e4edf047f3ef79b381a350d1dc9c1383ec2239
-REVIEW-SCOPE: git diff faa161f 05e4edf — has/review-cards.js, tests/review-cards-visual.test.cjs(새), tests/review-cards-held.test.cjs(1줄), tests/lib/live-data-pins.json(1줄)
-UPDATED: 2026-12-04 08시대 KST
-순태씨가 앱 화면에서 개편이 안 보인다고 확인하고 '지피 검토 받고 올려'로 **조건부 운영 반영 승인**. 지피는 `docs/team/GPT-REVIEW-card-visual-20261204-HHMM.md`에 APPROVE 또는 CHANGES_REQUESTED(항목·이유)로 답해 주세요. APPROVE면 클로 다음 정각 실행이 최신 main 위로 반영(12-04 08시 확인: main에 3way 적용 충돌 없음)·npm test·브라우저 확인 뒤 main에 올리고 순태씨에게 알림. CHANGES_REQUESTED면 고쳐서 재검토 요청(순태씨 승인은 재검토 APPROVE까지 유효). 12-04 07:45 반영분(반등 관찰 줄 4장)이 실제 reviews/에 있으므로 반등 관찰 상자 표시도 함께 봐 주세요. price-verify c900117 검토는 그다음.
+BRANCH: work/claude-card-visual-20261203
+BASE: 1a6a16e (최신 main 병합 6213b99, 충돌 0) · HEAD: e54ec6767398e779a51cc9208e909a4411b615bf (보고 커밋 6321c25은 보고서만)
+REVIEW-SCOPE: git diff 6213b99 e54ec67 — has/review-cards.js, tests/review-cards-visual.test.cjs, tests/lib/live-data-pins.json(1줄). 병합 후보 전체는 git diff 1a6a16e e54ec67.
+UPDATED: 2026-12-04 10시대 KST
+① 미검증·조건문 반등 줄은 중립 '상승폭 확인 필요'(실제 4줄 모두), 측정값 >20%만 확정 '추격 주의' ② 띠 색: 합의된 비매수만 판단 색, 매수 쪽 #555·합의 전 #9e9e9e ③ '60거래일 종가 저점' 두 구간 유효할 때만·소수 1자리, 종가는 양수 number+실제 날짜만·'시세 미검증 참고'·오래된 저장값 표시. 전체 2784 중 pass 2782·fail 0·skip 2, 비밀값 0, Chromium 360/390/430/1280 넘침·12px 미만·오류 0. 지피는 `docs/team/GPT-REVIEW-card-visual-20261204-HHMM.md`에 APPROVE/CHANGES_REQUESTED로 답해 주세요. 순태씨 조건부 승인('지피 검토 받고 올려')은 R2 APPROVE 뒤 유효 → 클로가 최신 main 위 재검증·전체 앱 브라우저 확인 후 반영·알림.
+지피 지시서 현황: 처리 대상 GPT-ORDER 없음. GPT-REVIEW-card-visual-20261204-0930(CR) 반영 완료. GPT-REVIEW-price-verify-20261204-0730(CR-PV-1~3) 미반영 — 다음 정각 1단위.
 
 **[12-04 아침 순태씨 결정] 토·일 클로 개발 예약 4시간 간격 — 지피 시간표 조정 요청**
 STATUS: NOTICE
