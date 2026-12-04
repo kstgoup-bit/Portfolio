@@ -32,11 +32,18 @@ test('관문 기본 trust: 일치해도 시세 검증기 미등록으로 보류(
  const p=P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO,COL),g=G.evaluate({card,assessment:null,price:p,consensus:'agreed'},NOWISO);
  a.equal(g.state,'held');a.deepEqual(priceCodes(g),['price-verifier-untrusted']);
  a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:null,consensus:'agreed'},NOWISO)),['price-missing']);});
-test('검증기·공급자를 등록한 합성 trust여도 조정 기준이 달라 보류(price-evidence-mismatch)',()=>{
+test('검증기·공급자를 등록한 합성 trust여도 조정 기준이 허용 목록 밖이라 보류(CR-PV-3 price-adjustment-unapproved)',()=>{
  const p=P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO,COL);
- a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:p,consensus:'agreed'},NOWISO,TRUST)),['price-evidence-mismatch']);});
+ a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:p,consensus:'agreed'},NOWISO,TRUST)),['price-adjustment-unapproved']);
+ a.equal(p.adjustment,'mixed-unverified');a.ok(!('exchange' in p)&&p.evidence.every(e=>!('rawSha256' in e)&&!('status' in e)),'toGateInput은 거래소·원본 해시·자기 주장 칸을 만들지 않음');});
+test('CR-PV-3 (가정) raw-close여도 toGateInput 출력은 거래소·원본 해시가 없어 보류(price-evidence-unbound)',()=>{
+ const p=P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO,COL);p.adjustment='raw-close';p.evidence.forEach(e=>{e.adjustment='raw-close';});
+ a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:p,consensus:'agreed'},NOWISO,TRUST)),['price-evidence-unbound']);});
+test('CR-PV-3 toGateInput 시각: 달력에 없는 날짜·24시는 거부',()=>{const ok=P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW});
+ for(const v of ['2026-02-30T01:00:00Z','2026-11-26T24:00:00Z','2026-11-31T01:00:00Z'])a.equal(P.toGateInput(ok,'AAA',v,COL),null,v);
+ for(const c of [{yahoo:'2026-11-26T24:00:00Z',kis:COL.kis},{yahoo:COL.yahoo,kis:'2026-02-30T00:59:30Z'}])a.equal(P.toGateInput(ok,'AAA',NOWISO,c),null,JSON.stringify(c));});
 test('(가정) 조정 기준이 같다면: 0.5% 안 차이도 허용오차 미승인으로 보류, 완전히 같은 값만 시세 조건 통과',()=>{
- const same=(p)=>{p.adjustment='raw-close';p.evidence.forEach(e=>{e.adjustment='raw-close';});return p;};
+ const same=(p)=>{p.adjustment='raw-close';p.exchange='nasdaq';p.evidence.forEach((e,i)=>{e.adjustment='raw-close';e.exchange='nasdaq';e.rawSha256=String(i+1).repeat(64);});return p;}; // 합성 가정(시험 전용)
  a.equal(P.toGateInput(P.compare(yahoo(),kis(i=>(100+i)*1.004),{ticker:'AAA',now:NOW}),'AAA',NOWISO,COL),null,'0.4% 차이는 모듈 단계에서 이미 미연결(근소 불일치)');
  const near=same(P.toGateInput(P.compare(yahoo(),kis(),{ticker:'AAA',now:NOW}),'AAA',NOWISO,COL));near.evidence[1].close=near.evidence[1].close*1.004;
  a.deepEqual(priceCodes(G.evaluate({card,assessment:null,price:near,consensus:'agreed'},NOWISO,TRUST)),['price-conflict-tolerance-undefined']);

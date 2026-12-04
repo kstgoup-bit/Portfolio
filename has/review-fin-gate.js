@@ -12,6 +12,12 @@
   var BUY = ['buy-review', 'add-review'], PRICE_MAX_AGE_DAYS = 7, FIN_MAX_AGE_DAYS = 550, VERSION = 'has-fundamental-v1';
   var NOTICE = '검토 의견이며 투자 자문이 아닙니다. 해제는 재무·시세·합의 확인 표시일 뿐 매수 지시가 아닙니다. 밸류에이션·금액은 별도입니다.';
   var CCY = { KR: 'KRW', US: 'USD' }, REVIEWERS = ['claude', 'gpt'];
+  // 2026-12-04 지피 CR-PV-3: 관문 자체 조정 기준 허용 목록(순태씨 12-03 결정 ① raw-close 하나). 양쪽이 같아도 목록 밖 기준은 해제 불가.
+  // 장 마감 기준(UTC, 보수적): KR 15:30 KST 종가 확정 → 07:00Z, US 16:00 ET 종가 → 21:00Z(EST 기준 — EDT의 20:00Z보다 늦어 두 계절 모두 안전).
+  // 거래소는 시장별 허용 목록, 근거마다 원본 응답 해시(rawSha256)를 요구한다(실제 원본 해시 생성자는 아직 없음 → 실제 입력은 보류).
+  var ADJ_ALLOWED = Object.freeze(['raw-close']), CLOSE_UTC = { KR: 'T07:00:00Z', US: 'T21:00:00Z' };
+  var EXCHANGES = { KR: ['krx'], US: ['nasdaq', 'nyse', 'nyse-american', 'nyse-arca', 'cboe-bzx'] };
+  var SELF_CLAIMS = ['status', 'verification', 'trust', 'diag', 'numericMatch', 'cached', 'fromCache', 'verified'];
   // fundamental-filter.js assess()의 항목·상태·strong 규칙(판정 가능 ≥5, 취약 0, 주의 ≤1, 최근 충돌 없음)을 그대로 대조한다. 임계값 변경 금지 — 바꾸려면 두 파일을 함께.
   var CHECK_IDS = ['roe', 'margin', 'leverage', 'interest', 'fcf', 'quality', 'stability', 'valuation'], CHECK_STATUS = ['pass', 'warn', 'fail', 'na'];
   var STRONG_MIN_USED = 5, STRONG_MAX_WARN = 1;
@@ -62,28 +68,42 @@
    * 승인 전 계약 설계 v3 추가 경계(CR-FIN-P1-R4·R5 — 설계 명시만, 실제 검증 모듈·원문 읽기·서명·공급자 연동 없음. 아래가 승인·구현되기 전에는 실제 해제/발행 불가):
    *  · 증권 동일성: market('KR'/'US')은 국가 구분일 뿐이다. 실제 해제 전 card·price·evidence에 거래소(exchange)와 검증된 상품 ID(예: ISIN 또는 공급자 상품 코드↔공식 매핑)를
    *    넣고 생성자가 모두 같은 증권인지 확인해야 한다. 지금 계약엔 그 칸이 없으므로 released는 합성 계약 시험 전용(scope)이다.
-   *  · 조정 기준: adjustment는 지금 형식(소문자 식별자)만 본다. 허용 목록(예: 'raw-close' 하나)과 산식은 승인 전이며, 승인 안 된 기준은 실제 해제 불가.
-   *  · 공급자별 원본: evidence마다 원본 응답 해시(rawSha256)·검증 결과와 검증기 정책 버전(policyVersion)을 trust 항목과 결속해야 한다(생성자 책임).
+   *  · 조정 기준(CR-PV-3, 12-04): 관문이 허용 목록 ADJ_ALLOWED(raw-close 하나)를 직접 검사 — 목록 밖이면 양쪽이 같아도 price-adjustment-unapproved.
+   *  · 확정 거래일(CR-PV-3): 주말 거래일은 거부(price-date-not-trading-day). 공휴일·양쪽 공급자가 함께 지연된 경우는 이 함수가 알 수 없다 — 거래소 달력 대조는 생성자 책임(미구현).
+   *  · 수신 시각(CR-PV-3): 근거별 collectedAt은 그 거래일 장 마감(CLOSE_UTC) 이후·검증 시각 이전이어야 한다(장중·마감 전 수신은 price-collected-before-close).
+   *  · 자기 주장 칸(CR-PV-3): price·evidence에 status·verification·trust·diag·numericMatch·cached 같은 외부 판정 칸이 있으면 위조 가능성으로 보고 거부(price-self-claim). 관문은 원값만 다시 계산한다.
+   *  · 공급자별 원본: evidence마다 rawSha256(64자리)과 거래소(exchange, price와 같음)가 없으면 price-evidence-unbound(CR-PV-3). 해시를 원본에서 다시 계산하고
+   *    검증기 정책 버전(policyVersion)을 trust 항목과 결속하는 일은 생성자 책임(실제 생성자 없음).
    *  · 합의 원문: 두 경로의 내용 해시가 같으면 복제로 보고 거부(이 함수도 거부). 경로·커밋에서 실제 파일을 읽어 해시를 다시 계산하는 일은 생성자 책임.
    *  · 회사 ID: 문자열 형식(KR 8자리·US 10자리)만 이 함수가 본다. 종목↔corp_code/CIK 공식 매핑 대조는 생성자 책임.
    *  · 재무 공시 시각: 최신 결산 filed뿐 아니라 판정에 쓰인 과거·대체(fallback) 결산과 원문별 공시 시각이 카드 기준일 이전인지 생성자가 대조해야 한다(실제 생성자 없음).
    *  · trust: 사용자·외부 JSON으로 받지 않는다 — 이 모듈이 등록한 동결 객체만 인정(위 BRANDED). */
+  function selfClaim(o) { return SELF_CLAIMS.some(function (k) { return own(o, k); }); }
   function priceCode(p, card, today, nowISO, trust) {
     if (!plain(p)) return 'price-missing';
     if (p.synthetic !== false) return 'price-synthetic-or-unmarked';
     if (p.ticker !== card.ticker || p.market !== card.market || p.currency !== CCY[card.market] || p.priceType !== 'close' || !id(p.adjustment) || p.session !== 'final') return 'price-identity-mismatch';
     if (!within(p.marketDate, today, PRICE_MAX_AGE_DAYS) || p.marketDate > card.asOf) return 'price-date-invalid';
     if (!trusted(trust, 'priceVerifiers', p.verifier) || !iso(p.verifiedAt) || ms(p.verifiedAt) > ms(nowISO) || p.verifiedAt.slice(0, 10) < p.marketDate) return 'price-verifier-untrusted';
+    if (selfClaim(p)) return 'price-self-claim';
+    if (ADJ_ALLOWED.indexOf(p.adjustment) < 0) return 'price-adjustment-unapproved';
+    var wd = new Date(p.marketDate + 'T00:00:00Z').getUTCDay(); if (wd === 0 || wd === 6) return 'price-date-not-trading-day';
+    var closeMs = ms(p.marketDate + CLOSE_UTC[card.market]);
+    if (ms(p.verifiedAt) < closeMs) return 'price-collected-before-close';
+    if (typeof p.exchange !== 'string' || EXCHANGES[card.market].indexOf(p.exchange) < 0) return 'price-evidence-unbound';
     if (!Array.isArray(p.evidence) || p.evidence.length < 2) return 'price-single-source';
     var seen = Object.create(null), groups = Object.create(null), n = 0, first = null;
     for (var i = 0; i < p.evidence.length; i++) {
       var e = p.evidence[i];
       if (!plain(e) || e.synthetic !== false) return 'price-evidence-invalid';
+      if (selfClaim(e)) return 'price-self-claim';
       if (!id(e.provider) || !own(trust.priceProviders, e.provider) || !plain(trust.priceProviders[e.provider]) || !id(trust.priceProviders[e.provider].group)) return 'price-provider-untrusted';
       if (seen[e.provider]) return 'price-evidence-duplicate';                // 같은 공급자 복제는 세지 않고 보류
       seen[e.provider] = 1;
       if (e.ticker !== p.ticker || e.market !== p.market || e.currency !== p.currency || e.priceType !== p.priceType || e.adjustment !== p.adjustment || e.marketDate !== p.marketDate || e.session !== 'final') return 'price-evidence-mismatch';
-      if (!iso(e.collectedAt) || ms(e.collectedAt) > ms(p.verifiedAt) || e.collectedAt.slice(0, 10) < p.marketDate) return 'price-evidence-invalid';
+      if (!iso(e.collectedAt) || ms(e.collectedAt) > ms(p.verifiedAt)) return 'price-evidence-invalid';
+      if (ms(e.collectedAt) < closeMs) return 'price-collected-before-close';
+      if (e.exchange !== p.exchange || !hex(e.rawSha256, 64)) return 'price-evidence-unbound';
       if (typeof e.close !== 'number' || !Number.isFinite(e.close) || e.close <= 0) return 'price-evidence-invalid';
       if (first === null) first = e.close;
       else if (e.close !== first) return 'price-conflict-tolerance-undefined';   // 허용오차·산식 미승인 → 값이 다르면 보류(임의 임계값 없음)
@@ -163,5 +183,5 @@
     if (missing.length) return done('held', missing, finOk ? { asOf: a.asOf } : null);
     return done('released', [], { asOf: a.asOf, priceDate: p.marketDate, scope: 'contract-test-only', label: '매수 검토 · 재무 확인됨(밸류에이션 미확인) · 재무 기준일 ' + a.asOf + ' · 시세 ' + p.marketDate });
   }
-  return Object.freeze({ evaluate: evaluate, PRICE_MAX_AGE_DAYS: PRICE_MAX_AGE_DAYS, DEFAULT_TRUST: DEFAULT_TRUST, CHECK_IDS: CHECK_IDS.slice(), __createTrustForContractTest: createTrust });
+  return Object.freeze({ evaluate: evaluate, PRICE_MAX_AGE_DAYS: PRICE_MAX_AGE_DAYS, ADJ_ALLOWED: ADJ_ALLOWED, DEFAULT_TRUST: DEFAULT_TRUST, CHECK_IDS: CHECK_IDS.slice(), __createTrustForContractTest: createTrust });
 });

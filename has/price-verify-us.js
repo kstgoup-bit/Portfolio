@@ -40,7 +40,7 @@
   function diffPct(a, b) { return Math.abs(a - b) / b * 100; }
   // 2026-12-04 지피 CR-PV-2: 소수 4자리 반올림 정규화 삭제 — 공급자 정밀도·가격 단위 미확인이라 서로 다른 원값(예: 0.00010 vs 0.00014)은 모두 보류.
   //   '일치'는 원값이 완전히 같을 때만(표현만 다른 같은 수, 예: JSON 123.4500과 123.45는 같은 숫자로 읽혀 일치). 관문(review-fin-gate.js)의 엄격 비교와 같은 기준.
-  // 진단(통과 조건 아님): exact = 정규화 후 완전히 같음, near = 0.5% 이내지만 다름(보류), warn = 0.5% 초과(보류).
+  // 진단(통과 조건 아님): exact = 원값이 완전히 같음(===), near = 0.5% 이내지만 다름(보류), warn = 0.5% 초과(보류).
   var DIAG_LABEL = Object.freeze({ exact: '일치', near: '근소 불일치 — 보류(0.5% 이내)', warn: '불일치 경고 — 보류(0.5% 초과)' });
   function diagOf(a, b) { return a === b ? 'exact' : diffPct(a, b) <= TOLERANCE_PCT ? 'near' : 'warn'; }
   function compare(yahooRaw, kisRaw, options) {
@@ -69,13 +69,14 @@
   // 두 출처의 조정 기준이 다르며(Yahoo 종가 조정 여부 미확인 / KIS MODP=1 수정주가 → price-evidence-mismatch),
   // 값은 compare에서 이미 '완전히 같음'만 match(순태씨 결정 ②). 조정 기준: 허용 목록은 raw-close 하나(결정 ①) — 지금 두 출처 모두 raw-close가 아니라
   // (Yahoo chart v8 종가의 배당·분할 조정 여부 미확인, KIS MODP=1 수정주가) 관문에서 보류된다. KIS를 MODP=0으로 받는 GAS 변경은 별도 승인.
-  // collectedAt은 공급자별 수신 시각을 따로 기록하지 않아 대조 시각(verifiedAt)으로 둔다(미검증).
   var VERIFIER = Object.freeze({ id: 'has-price-verify-us', version: '1' }), ADJ = { yahoo: 'yahoo-close-unverified', kis: 'kis-modp1-adjusted' }, ADJ_ALLOWED = Object.freeze(['raw-close']);
   function adjustmentApproved() { return ADJ_ALLOWED.indexOf(ADJ.yahoo) >= 0 && ADJ_ALLOWED.indexOf(ADJ.kis) >= 0; }
   // 2026-12-04 지피 CR-PV-2: 외부 r.status만 믿지 않고 값 완전 일치(r.latest.yahoo === r.latest.kis)와 종목 결속(r.ticker === ticker)을 다시 확인한다.
   //   공급자별 실제 수신 시각(collectedAt = { yahoo, kis }, ISO UTC, 기준일 이후·대조 시각 이전)이 없으면 증거로 승격하지 않는다(null). 대조 시각으로 대신 채우지 않는다.
   //   verify()는 응답을 받은 시각을 resultOf(t).collectedAt에 기록한다(저장소에는 남기지 않음 → 다시 연 뒤 복원값은 승격 불가). 시험의 합성 시각은 시험 파일에서만 넣는다.
-  function isoZ(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v) && Number.isFinite(Date.parse(v)); }
+  // CR-PV-3: 달력에 없는 날짜(2월 30일·평년 2월 29일)·24시 이상은 V8 Date.parse가 넘겨 버리므로 형식·달력을 직접 확인한다.
+  //   장 마감 이후 수신·주말·미래 시각·거래소·원본 해시는 관문(review-fin-gate.js)이 다시 검사한다(toGateInput은 원본 해시·거래소를 만들지 못해 실제 해제 불가).
+  function isoZ(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/.test(v) && validDate(v.slice(0, 10)); }
   function toGateInput(r, ticker, verifiedAt, collectedAt) {
     if (!validTicker(ticker) || !(r && r.ok === true && r.status === 'match' && r.ticker === ticker && plain(r.latest) && validDate(r.latest.d) && validPrice(r.latest.yahoo) && validPrice(r.latest.kis) && r.latest.yahoo === r.latest.kis)) return null;
     if (!isoZ(verifiedAt) || verifiedAt.slice(0, 10) < r.latest.d) return null;

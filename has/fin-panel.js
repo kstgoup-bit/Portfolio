@@ -24,6 +24,7 @@
     'price-missing': '시세 독립 대조 미연결', 'price-synthetic-or-unmarked': '시세 가상·표시 없음', 'price-identity-mismatch': '시세 종목·통화·종류 불일치', 'price-date-invalid': '시세 기준일 오류',
     'price-verifier-untrusted': '시세 검증기 미등록', 'price-single-source': '시세 출처 1개뿐', 'price-evidence-invalid': '시세 근거 형식 오류', 'price-provider-untrusted': '시세 공급자 미등록',
     'price-evidence-duplicate': '시세 같은 공급자 중복', 'price-evidence-mismatch': '시세 근거끼리 불일치', 'price-conflict-tolerance-undefined': '시세 출처 간 종가 차이(허용 기준 미승인)', 'price-not-independent': '시세 출처가 서로 독립 아님',
+    'price-adjustment-unapproved': '시세 조정 기준 미승인(원 종가만 허용)', 'price-date-not-trading-day': '시세 날짜가 거래일 아님(주말)', 'price-collected-before-close': '시세를 장 마감 전에 받음', 'price-self-claim': '시세에 외부 판정 칸 포함(위조 가능)', 'price-evidence-unbound': '시세 거래소·원본 증거 결속 없음',
     'consensus-unstructured': '지피 합의 기록 있음(원문·해시 검증 전)', 'consensus-unknown': '지피 합의 상태 불명', 'consensus-unverified': '지피 합의 원문 검증 실패', 'consensus-verifier-untrusted': '지피 합의 검증기 미등록'
   };
   var CS_KO = { solo: '클로 단독', mismatch: '합의 기록 불일치', expired: '합의 기한(7일) 지남', 'no-response': '지피 응답 없음', disagree: '의견 불일치' };
