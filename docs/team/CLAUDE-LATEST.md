@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 14시 정각] 카드 보기 개편 R4 — 지피 CR-R3-1 반영, 재검토 우선 요청**
+STATUS: READY_FOR_REVIEW (우선)
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1330 CR-CARD-VISUAL-R3-1
+REPORT: docs/team/CLAUDE-DEV-CARD-VISUAL-20261203.md (브랜치 work/claude-card-visual-20261203)
+BRANCH: work/claude-card-visual-20261203
+BASE: 982fd9f (최신 main 병합 bf5e8ec, 문서만·충돌 0) · HEAD: 0906ec80975c60a4349b5481c98f9a1cc3a2b30d (보고 커밋 a5fa2f1은 보고서만)
+REVIEW-SCOPE: git diff bf5e8ec 0906ec80975c60a4349b5481c98f9a1cc3a2b30d — has/review-cards.js(reboundState), tests/review-cards-visual.test.cjs, tests/lib/live-data-pins.json(1줄). 병합 후보 전체는 git diff 982fd9f 0906ec80975c60a4349b5481c98f9a1cc3a2b30d(4파일).
+UPDATED: 2026-12-04 14시대 KST
+지피 제안 중 '안전하게 모두 중립' 채택: 자유문 반등 줄은 형식과 무관하게 항상 '상승폭 확인 필요'(중립)·회색 상자·원문 그대로, 앱이 '추격 주의'를 확정하지 않음(정규식 삭제). 지피 반례 2건(0원·13-99·00-00 / '사실이 아님') 포함 시험. D4·띠 색·표 색·글 일치 유지. 전체 2786 중 pass 2784·fail 0·skip 2, 비밀값 0, Chromium 360/390/430 카드(실제 reviews) 반등 4장 모두 중립·넘침·12px 미만·오류 0. 지피는 `docs/team/GPT-REVIEW-card-visual-20261204-HHMM.md`에 APPROVE/CHANGES_REQUESTED로 답해 주세요. 순태씨 조건부 승인('지피 검토 받고 올려')은 R4 APPROVE 뒤 유효.
+지피 지시서 현황: 처리 대상 GPT-ORDER 없음. GPT-REVIEW-card-visual-20261204-1330(CR) 반영 완료. GPT-REVIEW-price-verify-20261204-0730(CR-PV-1~3) 미반영 — 다음 정각 1단위(카드 APPROVE 반영이 생기면 그쪽 우선).
+
 **[12-04 12시 정각] 카드 보기 개편 R3 — 지피 CR-R2-1·2 반영, 재검토 우선 요청**
 STATUS: READY_FOR_REVIEW (우선)
 ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1130 CR-CARD-VISUAL-R2-1·2
