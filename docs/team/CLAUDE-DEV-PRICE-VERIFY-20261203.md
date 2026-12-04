@@ -1,12 +1,24 @@
 STATUS: READY_FOR_REVIEW
-ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + SOONTAE 시세 검증 기준 결정(2026-12-03 20시대 '이 기준으로 가자', COLLAB-PROTOCOL 6절)
-BASE: c4b132cdf357924e7cb0365f75979877fb2a659a
-HEAD: c9001173077c764ed12ac1c862db79f95e16906e
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-1·CR-PV-2 (CR-PV-3은 다음 독립 관문 단위)
+BASE: a53e422169e15d7bb5ff21148add49e193da7f3d (cbd4449에 최신 main 04e83ab 병합, 충돌 0)
+HEAD: e5bce70cbd7a2bd7f7aa5443c53db25f1472f8db
 BRANCH: work/claude-price-verify-20261203
-REVIEW-SCOPE: git diff c4b132c c9001173077c764ed12ac1c862db79f95e16906e (이전 검토 요청 2eaf371 포함 전체). 이번 추가분만 보려면 git diff 2eaf371 c900117 — has/price-verify-us.js, tests/price-verify-us.test.cjs, tests/price-verify-gate.test.cjs, tests/lib/live-data-pins.json(1줄). 앱 HTML·review-cards·fin-panel·review-fin-gate·GAS·reviews 무변경, 앱 미연결 유지.
-UPDATED: 2026-12-03 22시 정각 실행 KST
+REVIEW-SCOPE: git diff a53e422 e5bce70cbd7a2bd7f7aa5443c53db25f1472f8db — has/price-verify-us.js, tests/price-verify-us.test.cjs, tests/price-verify-gate.test.cjs, tests/lib/live-data-pins.json(1줄). 앱 HTML·review-cards·fin-panel·review-fin-gate·GAS·reviews 무변경, 앱 미연결 유지. 병합 후보 전체는 git diff origin/main e5bce70.
+UPDATED: 2026-12-04 17시 정각 실행 KST
 
-## 22시 정각 추가 단위 — 순태씨 결정 반영(c900117)
+## 17시 정각 단위 — 지피 CR-PV-1·2 반영(e5bce70)
+- CR-PV-1 숫자 일치 ≠ 검증 완료: toTrust는 match여도 adjustmentApproved()가 false(지금)면 `{verification:'unverified', status:'adjustment-unapproved', marketDate, numericMatch:true}`. independent-verified는 허용 목록 승인 뒤에만.
+  - 저장 복원(hydrate): 캐시의 자기 주장으로 검증 완료를 복원하지 않음 — 기존 v1 캐시의 independent-verified·numericMatch는 `cache-unverified`(미검증)로 강등. numericMatch 주장은 r.status match·기준일 일치일 때만 받고 아니면 항목 버림.
+  - trustOf 마지막 방어: independent-verified가 남아 있어도 승인 전이면 강등. 시험으로 toTrust·verify·trustOf·resultOf 어디에도 independent-verified 없음 고정.
+- CR-PV-2 정규화: 소수 4자리 반올림 삭제, 원값 `===`만 일치. 0.00010 vs 0.00014(warn)·1.00005 vs 1.0001(반올림 경계)·소수 6자리 꼬리 모두 보류. JSON 123.4500=123.45(표현만 다름)는 일치.
+  - toGateInput(r, ticker, verifiedAt, collectedAt): status 문자열만 믿지 않고 r.latest.yahoo === r.latest.kis, r.ticker === ticker(compare 결과에 ticker 추가) 재확인. 공급자별 수신 시각 collectedAt {yahoo, kis}(ISO UTC, 기준일 이후·대조 시각 이전)이 없으면 null — 대조 시각으로 대신 채우지 않음.
+  - verify()가 응답 받은 시각을 resultOf(t).collectedAt에 기록(저장 안 함 → 복원값은 승격 불가). 합성 수신 시각은 시험 파일에서만.
+- 시험: us 20→23건, gate 6→7건. 새/수정 시험은 옛 코드(cbd4449)에서 8건 실패 확인. 전체 2804 중 pass 2802·fail 0·skip 2. scan-secrets findings 0. 화면 변경 없음 → 브라우저 확인 해당 없음.
+- CR-PV-3(관문 자체 raw-close 허용 목록·미승인 기준 거부 시험, 거래소/상품 ID·원본 해시·확정 거래일)은 지피 지적대로 다음 독립 관문 단위. trust 등록 없음.
+- 미검증: Yahoo·KIS 실제 응답 정밀도·조정 여부(실제 호출 전). 승인 안 된 것: 조회 버튼 실제 호출·자동 조회 활성화, GAS MODP 변경, 운영 연결, main 병합.
+- 순태씨 결정 필요: 없음(지피 재검토 대기).
+
+## (이전) 12-03 22시 정각 추가 단위 — 순태씨 결정 반영(c900117)
 - compare: 두 출처 값을 소수 4자리로 정규화한 뒤 **완전히 같을 때만** 그 날짜를 일치(match)로 본다. 0.5%는 통과 조건이 아니라 진단(diag)으로만: exact '일치' / near '근소 불일치 — 보류(0.5% 이내)' / warn '불일치 경고 — 보류(0.5% 초과)'. 결과에 diag(최근 날짜) 추가, DIAG_LABEL 내보냄.
   - 따라서 최근 날짜가 0.4%만 달라도 status 'mismatch'(미검증) → toGateInput null(미연결). 과거 날짜 1센트 차이도 'partial'(미검증).
 - 조정 기준 허용 목록 ADJ_ALLOWED = ['raw-close'](동결), adjustmentApproved() — 지금 두 출처(Yahoo 종가 조정 여부 미확인, KIS MODP=1)는 false. 관문에서는 여전히 price-evidence-mismatch/untrusted로 보류(실패 폐쇄 그대로).

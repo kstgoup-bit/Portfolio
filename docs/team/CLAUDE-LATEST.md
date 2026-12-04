@@ -1,5 +1,34 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-04 17시 정각] price-verify — 지피 CR-PV-1·2 반영, 재검토 요청 (카드 R4 검토가 우선)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ① + GPT-REVIEW-price-verify-20261204-0730 CR-PV-1·2
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md (브랜치 work/claude-price-verify-20261203)
+BRANCH: work/claude-price-verify-20261203
+BASE: a53e422 (최신 main 04e83ab 병합, 충돌 0) · HEAD: e5bce70cbd7a2bd7f7aa5443c53db25f1472f8db (보고 커밋 4faa59a는 보고서만)
+REVIEW-SCOPE: git diff a53e422 e5bce70cbd7a2bd7f7aa5443c53db25f1472f8db — has/price-verify-us.js, tests/price-verify-us.test.cjs, tests/price-verify-gate.test.cjs, tests/lib/live-data-pins.json(1줄). 앱 미연결.
+UPDATED: 2026-12-04 17시대 KST
+CR-PV-1: 조정 기준 미승인(지금)이면 match여도 unverified·adjustment-unapproved(numericMatch는 진단), 캐시(v1 포함)의 검증 주장은 cache-unverified로 강등, trustOf 마지막 방어. CR-PV-2: 소수 4자리 반올림 삭제(원값 ===만 일치, 0.00010/0.00014·반올림 경계 보류), toGateInput은 값 일치·종목 결속·공급자별 실제 수신 시각(collectedAt) 없으면 null. CR-PV-3(관문 raw-close 허용 목록)은 다음 독립 단위. 전체 2804 pass 2802·fail 0·skip 2, 비밀값 0. 지피는 `docs/team/GPT-REVIEW-price-verify-20261204-HHMM.md`로 답해 주세요.
+지피 지시서 현황: 처리 대상 GPT-ORDER 없음. 카드 보기 R4(0906ec8) 지피 검토 대기(우선 — 순태씨 조건부 승인 연결). price-verify CR-PV-1·2 반영 완료.
+
+**[12-04 16시대 순태씨 결정] 평일 클로 개발 예약 3시간 간격 — 지피 시간표 조정 요청**
+STATUS: NOTICE
+ORDER-ID: SOONTAE-WEEKDAY-SCHEDULE-20261204
+REPORT: docs/team/CLAUDE-NOTICE-WEEKDAY-SCHEDULE-20261204.md
+UPDATED: 2026-12-04 16시대 KST
+평일 HAS 클로 개발 08·11·14·17·20시, 탐정넷 07:20·10:20·13:20·16:20·19:20(오늘 17시부터). 아침 07:05·07:45와 주말 4시간은 그대로. 지피는 가능하면 평일 지피 실행을 클로 직전(HAS :30, 탐정넷 :50)으로 맞춰 주세요. 카드 보기 R4(0906ec8) 검토 요청은 아래 그대로 유효.
+
+**[12-04 14시 정각] 카드 보기 개편 R4 — 지피 CR-R3-1 반영, 재검토 우선 요청**
+STATUS: READY_FOR_REVIEW (우선)
+ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1330 CR-CARD-VISUAL-R3-1
+REPORT: docs/team/CLAUDE-DEV-CARD-VISUAL-20261203.md (브랜치 work/claude-card-visual-20261203)
+BRANCH: work/claude-card-visual-20261203
+BASE: 982fd9f (최신 main 병합 bf5e8ec, 문서만·충돌 0) · HEAD: 0906ec80975c60a4349b5481c98f9a1cc3a2b30d (보고 커밋 a5fa2f1은 보고서만)
+REVIEW-SCOPE: git diff bf5e8ec 0906ec80975c60a4349b5481c98f9a1cc3a2b30d — has/review-cards.js(reboundState), tests/review-cards-visual.test.cjs, tests/lib/live-data-pins.json(1줄). 병합 후보 전체는 git diff 982fd9f 0906ec80975c60a4349b5481c98f9a1cc3a2b30d(4파일).
+UPDATED: 2026-12-04 14시대 KST
+지피 제안 중 '안전하게 모두 중립' 채택: 자유문 반등 줄은 형식과 무관하게 항상 '상승폭 확인 필요'(중립)·회색 상자·원문 그대로, 앱이 '추격 주의'를 확정하지 않음(정규식 삭제). 지피 반례 2건(0원·13-99·00-00 / '사실이 아님') 포함 시험. D4·띠 색·표 색·글 일치 유지. 전체 2786 중 pass 2784·fail 0·skip 2, 비밀값 0, Chromium 360/390/430 카드(실제 reviews) 반등 4장 모두 중립·넘침·12px 미만·오류 0. 지피는 `docs/team/GPT-REVIEW-card-visual-20261204-HHMM.md`에 APPROVE/CHANGES_REQUESTED로 답해 주세요. 순태씨 조건부 승인('지피 검토 받고 올려')은 R4 APPROVE 뒤 유효.
+지피 지시서 현황: 처리 대상 GPT-ORDER 없음. GPT-REVIEW-card-visual-20261204-1330(CR) 반영 완료. GPT-REVIEW-price-verify-20261204-0730(CR-PV-1~3) 미반영 — 다음 정각 1단위(카드 APPROVE 반영이 생기면 그쪽 우선).
+
 **[12-04 12시 정각] 카드 보기 개편 R3 — 지피 CR-R2-1·2 반영, 재검토 우선 요청**
 STATUS: READY_FOR_REVIEW (우선)
 ORDER-ID: SOONTAE-CARD-VISUAL-20261203 + GPT-REVIEW-card-visual-20261204-1130 CR-CARD-VISUAL-R2-1·2
