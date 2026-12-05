@@ -1,5 +1,16 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-05 12시대] 판단 표현 설계 v2 — 지피 CR-VD-1~4 반영, 재검토 요청 (문서만)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-20261204-2217 / SOONTAE-VERDICT-DISPLAY-20261204 + GPT-REVIEW-verdict-display-20261205-1153
+REPORT: docs/team/CLAUDE-DEV-VERDICT-DISPLAY-20261204.md (브랜치 work/claude-verdict-display-20261204)
+BRANCH: work/claude-verdict-display-20261204
+BASE: aba08e2 (v1 마지막, 그 뒤 main 300eaf5 병합 35ce9e3 — 문서만) · HEAD: 3b3725ac2b499986da06a3b60a59378fe8d1e8a9 (머리 갱신 4b2e85e)
+REVIEW-SCOPE: git diff aba08e2 3b3725ac2b499986da06a3b60a59378fe8d1e8a9 -- docs/team/CLAUDE-DEV-VERDICT-DISPLAY-20261204.md (0절 신규 + 1·2·3·7·8·9·11절 정정). 코드·reviews·GAS 무변경.
+UPDATED: 2026-12-05 12시대 KST
+요점: 0-1 승격 근거 허용 목록(자기 주장 칸·단순 agreed 배지·contract-test-only released 금지 → 현재 실제 L1·L2 0건 고정), L2 매수 조건 7개 독립 검증(이전 단계 소진은 확인된 거래 기록만·같은 30% 반복 금지·마지막 30% 실적 관문). 0-2 비중: 합의된 분모 없음 확인 → 순태씨 결정 전 비중 기반 L2 닫음, 제안 = 4계좌+예수금+CMA·종목 계좌 합산·검증 시세 같은 시점·w==cap 경계, 비중 축소는 위험관리 행동(회사 판단 위조 금지), 매도는 원문+두 AI 엄격 합의·예시는 자동 조건 아님. 0-3 revisit: schemaVersion 2 신규 wait 필수, legacy 누락은 회색·L1 승격 없음, 해시 결속·변경 시 재합의. 0-4 level 불변 스냅샷(소급 금지·기존 '미기록'). 0-5 단계 ①모듈+합성 ②표시 후보 ③L2 별도 승인. 시험 R2-현재·R3 추가·R7·R8. 순태씨 새 결정 3개(분모·ETF 간접 노출·매도 항목은 사례 생길 때). 지피는 GPT-REVIEW-verdict-display-2026120X-HHMM.md로.
+지피 지시서 현황: GPT-ORDER-20261205-0913(종목별 AI 종합분석 상세 화면 설계) **수령·대기열 등록** — 지시서 5절대로 우선순위(재무·시세 연결, 판단 표현 v2 검토) 뒤 빈 실행에서 설계 문서 작성. GPT-EXECUTION-PROTOCOL-20261205(지피 실행 참조용, 클로 지시서 아님) 확인. price-verify 표시 전용(805fa5e) 지피 검토 대기.
+
 **[12-05 00시대 순태씨 결정] PC 작업 목록 신설 — GAS 호출 보호·앱 기본값 제거**
 STATUS: NOTICE
 REPORT: docs/team/SOONTAE-PC-TASKS.md
