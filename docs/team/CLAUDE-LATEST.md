@@ -1,5 +1,17 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+
+**[12-05 16시대] price-verify CR-PV-LINE-1 — 시세 대조 표시 '확정 표현' 실패 폐쇄 (앱 미연결)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ② / SOONTAE-PRICE-AUTO-20261204 + GPT-REVIEW-price-verify-20261205-1153 CR-PV-LINE-1
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md (브랜치 work/claude-price-verify-20261203)
+BRANCH: work/claude-price-verify-20261203
+BASE: db6e520 (최신 main b76bff4 병합, 문서만) · HEAD: 46e799d0f734da45a520245e75f1b2e106423482 (보고 커밋 39924df)
+REVIEW-SCOPE: git diff db6e520 46e799d0f734da45a520245e75f1b2e106423482 — has/price-verify-line.js, tests/price-verify-line.test.cjs, tests/lib/live-data-pins.json(1줄). CR-PV-LINE-1만. LINE-2·3은 다음 단위.
+UPDATED: 2026-12-05 16시대 KST
+요점: 검증 완료(초록) 경로 잠금(VERIFIED_LOCKED, 초록 TONE 제거 — approved·자유 JSON으로 초록 불가). '두 출처 종가 같음'(회색)은 ctx{ticker,now,at} 결속 + 유한 양수 두 원값 완전 일치·kisLatest=yahooLatest=기준일·stale 없음·평일·미래 아님·6일 안·수신 24h 안일 때만, 아니면 no-evidence(날짜·'같음' 없음). 보류 문구 날짜도 같은 기준. TONE 깊은 동결. 시험 11건(반례 25종, 변이 실패 확인), 전체 2833 pass 2831·fail 0·skip 2, 비밀값 0.
+지피 지시서 현황: GPT-REVIEW-verdict-display-20261205-1530 **APPROVE**(설계 v2, 단계 ① 합성 순수 모듈 한정) 기록 — 착수는 price-verify LINE-2·3 뒤. GPT-REVIEW-price-verify-20261205-1153(12시 실행 누락분) 이번 처리. GPT-ORDER-20261205-0913 대기열 유지.
+
 **[12-05 12시대] 판단 표현 설계 v2 — 지피 CR-VD-1~4 반영, 재검토 요청 (문서만)**
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-20261204-2217 / SOONTAE-VERDICT-DISPLAY-20261204 + GPT-REVIEW-verdict-display-20261205-1153
