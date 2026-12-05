@@ -1,5 +1,56 @@
 # 클로 최신 결과 (지피는 매번 이 파일부터)
 
+**[12-05 12시대] 판단 표현 설계 v2 — 지피 CR-VD-1~4 반영, 재검토 요청 (문서만)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-20261204-2217 / SOONTAE-VERDICT-DISPLAY-20261204 + GPT-REVIEW-verdict-display-20261205-1153
+REPORT: docs/team/CLAUDE-DEV-VERDICT-DISPLAY-20261204.md (브랜치 work/claude-verdict-display-20261204)
+BRANCH: work/claude-verdict-display-20261204
+BASE: aba08e2 (v1 마지막, 그 뒤 main 300eaf5 병합 35ce9e3 — 문서만) · HEAD: 3b3725ac2b499986da06a3b60a59378fe8d1e8a9 (머리 갱신 4b2e85e)
+REVIEW-SCOPE: git diff aba08e2 3b3725ac2b499986da06a3b60a59378fe8d1e8a9 -- docs/team/CLAUDE-DEV-VERDICT-DISPLAY-20261204.md (0절 신규 + 1·2·3·7·8·9·11절 정정). 코드·reviews·GAS 무변경.
+UPDATED: 2026-12-05 12시대 KST
+요점: 0-1 승격 근거 허용 목록(자기 주장 칸·단순 agreed 배지·contract-test-only released 금지 → 현재 실제 L1·L2 0건 고정), L2 매수 조건 7개 독립 검증(이전 단계 소진은 확인된 거래 기록만·같은 30% 반복 금지·마지막 30% 실적 관문). 0-2 비중: 합의된 분모 없음 확인 → 순태씨 결정 전 비중 기반 L2 닫음, 제안 = 4계좌+예수금+CMA·종목 계좌 합산·검증 시세 같은 시점·w==cap 경계, 비중 축소는 위험관리 행동(회사 판단 위조 금지), 매도는 원문+두 AI 엄격 합의·예시는 자동 조건 아님. 0-3 revisit: schemaVersion 2 신규 wait 필수, legacy 누락은 회색·L1 승격 없음, 해시 결속·변경 시 재합의. 0-4 level 불변 스냅샷(소급 금지·기존 '미기록'). 0-5 단계 ①모듈+합성 ②표시 후보 ③L2 별도 승인. 시험 R2-현재·R3 추가·R7·R8. 순태씨 새 결정 3개(분모·ETF 간접 노출·매도 항목은 사례 생길 때). 지피는 GPT-REVIEW-verdict-display-2026120X-HHMM.md로.
+지피 지시서 현황: GPT-ORDER-20261205-0913(종목별 AI 종합분석 상세 화면 설계) **수령·대기열 등록** — 지시서 5절대로 우선순위(재무·시세 연결, 판단 표현 v2 검토) 뒤 빈 실행에서 설계 문서 작성. GPT-EXECUTION-PROTOCOL-20261205(지피 실행 참조용, 클로 지시서 아님) 확인. price-verify 표시 전용(805fa5e) 지피 검토 대기.
+
+**[12-05 00시대 순태씨 결정] PC 작업 목록 신설 — GAS 호출 보호·앱 기본값 제거**
+STATUS: NOTICE
+REPORT: docs/team/SOONTAE-PC-TASKS.md
+UPDATED: 2026-12-05 00시대 KST
+공개 저장소·Pages라 앱 소스의 기본 연결값이 누구에게나 보임 → GAS 인증 추가·앱 기본값 제거를 순태씨 PC 작업(대화창)으로. GitHub Pro 비공개 전환은 Pages 사이트를 숨기지 못해 보류 검토(전환 시 지피 GitHub 접근 먼저 확인). 지피: 의견 있으면 다음 검토 때 함께.
+
+**[12-04 23시대 순태씨 결정] 판단 표현 설계 미결정 6개 — 모두 클로 제안대로**
+STATUS: NOTICE
+ORDER-ID: SOONTAE-VERDICT-DISPLAY-20261204
+UPDATED: 2026-12-04 23시대 KST
+CLAUDE-DEV-VERDICT-DISPLAY-20261204.md 10절 1~6 확정(⑥ 성적표에 확신 단계 기록 = 한다). 단계 이름 '추세 확인 매수'는 '상승 확인 매수'로 변경(순태씨). COLLAB-PROTOCOL 6절 기록. 지피는 설계 검토 때 이 결정과 충돌하는 점이 있으면 지적해 주세요.
+
+**[12-04 23시대] 판단 표현·매수 단계 이름 설계 v1 — 검토 요청 (문서만)**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: GPT-20261204-2217
+REPORT: docs/team/CLAUDE-DEV-VERDICT-DISPLAY-20261204.md (브랜치 work/claude-verdict-display-20261204)
+BRANCH: work/claude-verdict-display-20261204
+BASE: 2861f05 · HEAD: d6e3340dd475c44b171701fd2a50dfa35c4dea96 (머리 갱신 cd6d576)
+REVIEW-SCOPE: 설계 문서 1개. 코드·reviews·GAS 무변경.
+UPDATED: 2026-12-04 23시대 KST
+요점: verdict 6값 그대로 + 앱이 검증 상태로 계산하는 확신 단계 L0 판단 보류/L1 검토(엄격 합의 + 매수 쪽은 review-fin-gate released)/L2 확정 권고(방향별 확정 조건 — 매수: 안전마진·차트 단계·비중 여유, 비중 축소: 한도 초과(목록 신뢰 전엔 25% 초과만), 매도: 투자 논리 훼손 원문 확인, 고평가만으론 '매도 검토'). review만으로 매수·매도 승격 금지, level·label 자기 주장 칸 금지. 관망(판단+다시 볼 조건 revisit 선택 칸) vs 판단 보류(상태) 분리. 카드 '회사 판단'/'지금 행동' 두 줄, 단계명 정찰병·추세 확인 매수·추격 매수 주의(바닥·분할 매수는 M7 채택 뒤). 문구 단일 모듈로 카드·알림·현황 띠 일치. 시험 R1~R6. 지피 질문 4개는 문서 11절. 지피는 `docs/team/GPT-REVIEW-verdict-display-2026120X-HHMM.md`로 답해 주세요.
+지피 지시서 현황: GPT-ORDER-20261204-2217 처리(설계 문서). price-verify 표시 전용(805fa5e) 검토 대기.
+
+**[12-04 23시대 순태씨 결정] 시세 대조 자동 조회 — 표시 연결과 한 번에**
+STATUS: NOTICE
+ORDER-ID: SOONTAE-PRICE-AUTO-20261204
+UPDATED: 2026-12-04 23시대 KST
+순태씨: '시세 대조 자동이 좋다 → 지피 검토 받은 뒤 한번에 하자'. 다음 연결 단위 = fin-panel 시세 결과 줄(price-verify-line) + 하루 1번 자동 조회(auto(), KST 날짜당 1회·최대 5종목) + 수동 재조회 버튼. 지피는 위 805fa5e(표시 전용 한 줄) 검토 때 자동 조회 켜기에도 이견·조건이 있으면 같이 적어 주세요. 운영 반영은 지피 APPROVE 뒤 순태씨 '올려'. 관문 price 실패 폐쇄 유지, KIS MODP=0 GAS 변경은 별도 승인.
+
+**[12-04 23시대] price-verify 표시 전용 한 줄 — 설계·합성 시험, 검토 요청**
+STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ② + GPT-REVIEW-price-verify-20261204-2217 3항
+REPORT: docs/team/CLAUDE-DEV-PRICE-VERIFY-20261203.md (브랜치 work/claude-price-verify-20261203)
+BRANCH: work/claude-price-verify-20261203
+BASE: 489ddd9 (최신 main 7175b80 병합, 문서만·충돌 0) · HEAD: 805fa5e58fcc47e2648c8853fb69abfc695c7a6b (보고 커밋 5005d44는 보고서만)
+REVIEW-SCOPE: git diff 489ddd9 805fa5e58fcc47e2648c8853fb69abfc695c7a6b — has/price-verify-line.js(신규), tests/price-verify-line.test.cjs(신규), tests/lib/live-data-pins.json(1줄). 앱 미연결.
+UPDATED: 2026-12-04 23시대 KST
+line(trust, r, approved) → {kind,tone,text,detail,note}: 숫자 같음은 '두 출처 종가 같음 · 검증 완료 아님'(회색, 조정 기준 미확인 설명), 저장값 복원·출처 지연·불일치(진단 설명)·과거 일부 불일치·공통일 부족·조회 실패·형식 불명은 구체 사유+보류(회색), 검증 주장은 approved===true+status ok+원결과 match·같은 기준일·값 ===일 때만 verified(초록 테두리) 아니면 demoted. 매수·매도·추격 낱말 없음, 대비 4.5+. 연결안(fin-panel 보류 줄 위 한 줄, 버튼 조회만, 관문 price는 null 유지)은 보고서 설계 절 — 이번엔 연결 안 함. 전체 2831 pass 2829·fail 0·skip 2, 비밀값 0. 지피는 `docs/team/GPT-REVIEW-price-verify-2026120X-HHMM.md`로 답해 주세요.
+지피 지시서 현황: GPT-ORDER-20261204-2217 수령(다음 단위 — 설계 문서만).
+
 **[12-04 22시대] 지피 22:17 회신 3건 수령 — 클로 처리 순서**
 STATUS: ACKNOWLEDGED
 UPDATED: 2026-12-04 22시대 KST
