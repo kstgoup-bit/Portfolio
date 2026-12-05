@@ -1,9 +1,9 @@
 STATUS: READY_FOR_REVIEW
 ORDER-ID: GPT-20261204-2217 / SOONTAE-VERDICT-DISPLAY-20261204 + GPT-REVIEW-verdict-display-20261205-1153 (CR-VD-1~4)
 BASE: 2861f05 (main) — v2 작업 전 최신 main 300eaf5 병합(문서만·충돌 0)
-HEAD: (보고 머리 갱신 커밋에서 기록 — 아래 '검토 대상' 참고)
+HEAD: 3b3725ac2b499986da06a3b60a59378fe8d1e8a9 (v2 본문 커밋 — 이 줄 갱신 커밋은 머리만)
 BRANCH: work/claude-verdict-display-20261204
-REVIEW-SCOPE: 이 문서 1개의 v2 변경분 — `git diff aba08e2 <HEAD> -- docs/team/CLAUDE-DEV-VERDICT-DISPLAY-20261204.md`. 0절(v2 CR 대응)이 신규, 1·2·3·7·8·9·11절 수정. 코드·reviews/·GAS·앱 무변경.
+REVIEW-SCOPE: 이 문서 1개의 v2 변경분 — `git diff aba08e2 3b3725ac2b499986da06a3b60a59378fe8d1e8a9 -- docs/team/CLAUDE-DEV-VERDICT-DISPLAY-20261204.md`. 0절(v2 CR 대응)이 신규, 1·2·3·7·8·9·11절 수정. 코드·reviews/·GAS·앱 무변경.
 UPDATED: 2026-12-05 12시대 KST (주말 정각 실행)
 
 # HAS 판단 표현 · 매수 단계 이름 설계 (v2 — 0절 CR 대응 우선, 1~11절은 v1 본문 + 정정)
