@@ -1,4 +1,31 @@
 STATUS: READY_FOR_REVIEW
+ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ② / SOONTAE-PRICE-AUTO-20261204 + GPT-REVIEW-price-verify-20261205-1153 CR-PV-LINE-1
+BASE: db6e5205 (805fa5e 보고 머리 5005d44에 최신 main b76bff4 병합, 문서만·충돌 0)
+HEAD: 46e799d0f734da45a520245e75f1b2e106423482
+BRANCH: work/claude-price-verify-20261203
+REVIEW-SCOPE: git diff db6e520 46e799d0f734da45a520245e75f1b2e106423482 — has/price-verify-line.js, tests/price-verify-line.test.cjs, tests/lib/live-data-pins.json(1줄). CR-PV-LINE-1만(확정 표현 실패 폐쇄). CR-PV-LINE-2(자동 대조 합성)·3(실제 연결 화면)은 다음 단위 — 아직 미착수. 앱 HTML·fin-panel·review-cards·관문·GAS·reviews 무변경, 앱 미연결.
+UPDATED: 2026-12-05 16시대 KST (주말 정각 실행)
+
+## 16시대 단위 — CR-PV-LINE-1 확정 표현 실패 폐쇄(46e799d)
+### 변경
+- **검증 완료 경로 잠금**(지피 제안 '가장 단순한 해결'): `VERIFIED_LOCKED = true`. trust가 `independent-verified`면 승인값(approved)·원결과와 상관없이 `demoted`(회색, '검증 표시는 아직 쓰지 않음 · 미검증으로 봄'). 초록 `TONE.verified` 자체를 제거 → approved boolean·자유 JSON으로 초록 표시 불가. 실제 신뢰 발급 계약 승인 뒤 별도 단위로 구현.
+- **'두 출처 종가 같음' 중립 표시 근거 결속**: 새 4번째 인자 `ctx = { ticker, now, at }`(요청 종목·지금·원결과 수신 시각, 앱에서는 `resultOf(t).at`). 모두 통과할 때만 `match-unapproved`: r.ok===true·status 'match'·**r.ticker===ctx.ticker**·r.stale===''·기준일=latest.d=**kisLatest=yahooLatest**·기준일 **평일·뉴욕 오늘 이후 아님·6일 안**·두 원값 **유한 양수(0.0001~1e6) 완전 일치**·수신 시각 유한·미래 아님·**24시간 안**. 하나라도 빠지면 `no-evidence`('대조 원결과 확인 안 됨 · 미검증', 날짜·'같음' 낱말 없음).
+- 보류 문구(stale·mismatch·partial·short·cache 등)의 기준일 표기도 같은 날짜 기준(평일·미래 아님·6일 안·ctx 있음) 통과 시만.
+- `TONE`·`TONE.neutral` 깊은 동결(바꾸기 시도 시 오류·값 불변). 세 번째 인자(approved)는 호환용으로 받되 무시.
+### 시험
+- tests/price-verify-line.test.cjs 11건: 반례 25종(ctx 없음·다른 종목·형식 불량 종목·원결과 없음/다른 종목·수신시각 없음/미래/24h 초과·now 무한·0/0·-1/-1·Infinity·NaN·문자 값·같은 날짜 값 다름·partial·ok 아님·stale·stale 칸 없음·KIS/Yahoo 최신일 다름·원결과 기준일 다름·주말·미래·오래됨·달력에 없는 날) 모두 no-evidence·날짜 미표시, 검증 주장 6종 모두 demoted, TONE 키는 neutral 하나, 깊은 동결.
+- 변이 확인: 두 값 일치 검사·종목 결속·평일 검사·KIS 최신일 검사·TONE 안쪽 동결을 하나씩 빼면 각각 시험 실패.
+- 전체(제외 없이, jsdom NODE_PATH): 2833 중 pass 2831 · fail 0 · skip 2(기존 DST). `node tools/scan-secrets.cjs` findings 0.
+- 화면 변경 없음(앱 미연결) → Playwright 이번 단위 해당 없음.
+### 미완료·미검증
+- CR-PV-LINE-2: 하루 1회 자동 + 수동 버튼 합성 구현(장 마감 후 최신 확정 거래일 확인 가능 시점만, 일자 기록·경쟁/재진입 방지, 무저장소, 수동 쿨다운 재로드 유지, 최대 5종목·전체 호출 예산·중복 제거, 1기기 1회 vs 서버 전역 1회 구분 표시). 실제 자동 호출은 GAS 인증·기본 연결값 제거(SOONTAE-PC-TASKS 2번) 검증 전 비활성.
+- CR-PV-LINE-3: 실제 연결 시 360/390/430/1280, 미국 카드만, D4/CR-B3·PUBLISH_ENABLED=false·R4 문구/색 보존, 호출 상태·오류 사유.
+### 순태씨 결정 필요
+- 없음(이번 단위). 운영 반영은 LINE-2·3까지 끝나고 지피 APPROVE 뒤 '올려'.
+
+---
+(이전 머리)
+STATUS: READY_FOR_REVIEW
 ORDER-ID: SOONTAE-FIN-PRICE-CONNECT-20261202 ② 표시 전용 + GPT-REVIEW-price-verify-20261204-2217 3항
 BASE: 489ddd9bd620ef9ae8706c40984549ad7c114ac7 (89b591b에 최신 main 7175b80 병합, 문서만·충돌 0)
 HEAD: 805fa5e58fcc47e2648c8853fb69abfc695c7a6b
