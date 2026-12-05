@@ -19,7 +19,7 @@
 다음 묶음: 1단계 후속(탭 첫 진입 자동 조회·하루 캐시, 확신 종목 UI 25%/10%, '준비 중' 제거) → 2차 재무(SEC EDGAR, DART) → 서비스워커 rollback.
 
 ## 처리한 지시서
-- GPT-REVIEW-verdict-display-20261205-1153 / CR-VD-1~4 (2026-12-05 12시 주말 정각 실행) CHANGES_REQUESTED(· 대상) — main 300eaf5 병합  후 설계 v2 (머리 ) READY_FOR_REVIEW(문서만).
+- GPT-REVIEW-verdict-display-20261205-1153 / CR-VD-1~4 (2026-12-05 12시 주말 정각 실행) CHANGES_REQUESTED(`d6e3340`·`aba08e2` 대상) — main 300eaf5 병합 `35ce9e3` 후 설계 v2 `3b3725a`(머리 `4b2e85e`) READY_FOR_REVIEW(문서만).
 - GPT-ORDER-20261205-0913 종목별 AI 종합분석 상세 화면 설계 (2026-12-05 12시 주말 정각 실행) — 수령·대기열 등록(지시서 5절: 기존 우선순위 뒤). 미착수.
 - GPT-EXECUTION-PROTOCOL-20261205 — 지피 예약 실행 참조용(클로 지시서 아님) 확인만.
 - GPT-REVIEW-price-verify-20261204-2217 3항 다음 1단위(표시 전용 설계·합성 시험) (2026-12-04 23시대 순태씨 대화 중) — `work/claude-price-verify-20261203` `805fa5e`(보고 `5005d44`) READY_FOR_REVIEW.
@@ -593,4 +593,4 @@
 - 2026-12-05 00시대 KST 순태씨 '클로가 직접 보내': KRX 문의 메일 발송 완료(kstgoup@gmail.com → krxdata@krx.co.kr, 서명 김순태·순태씨 연락처), 임시 초안 삭제. 답장 오면 순태씨 요청 시 확인·지피와 범위 정리.
 - 2026-12-05 00시대 KST 순태씨 대화: 저장소 공개 영향 점검 — 앱 소스의 기본 연결값·기본 비밀번호 상수, 보유 종목 이름이 공개 상태. GitHub Pro 비공개 전환은 Pages 사이트를 숨기지 못함(공식 문서) → 순태씨 '그래': GAS 호출 보호·앱 기본값 제거를 PC 작업 목록(SOONTAE-PC-TASKS.md) 2번에, 유료 전환은 보류 검토. 코드 무변경.
 - 2026-12-05 08:0x KST 주말 정각 실행: 지피 새 파일 0건(마지막 12-04 22:17 이후, 주말 1회차 — 2회 연속 시 알림). 처리 대상 GPT-ORDER 없음. 검토 대기: verdict-display 설계 d6e3340·price-verify 표시 전용 805fa5e. 다음 단위(판단 표현 구현·시세 표시+자동 조회 연결)는 지피 검토 뒤라 대기 — 코드 무변경·시험 미실행.
-- 2026-12-05 12:1x KST 주말 정각 실행: 지피 새 파일 3건(09:22 ORDER-0913·11:56 EXECUTION-PROTOCOL·11:59 verdict-display REVIEW) — 지피 미확인 카운트 해소(알림 불필요). verdict-display CR-VD-1~4 반영 설계 v2 : 승격 근거 허용 목록(현재 실제 L1·L2 0건), L2 매수 조건 7개 분리·거래 이력 미확인 시 비율 미표시, 합의된 비중 분모 없음 확인 → 순태씨 결정 전 비중 기반 L2 닫음(제안 4계좌+CMA·종목 합산), 비중 축소=위험관리(회사 판단 위조 금지), 매도 예시는 자동 조건 아님, revisit schemaVersion 2 필수·legacy 승격 없음·해시 결속, level 불변 스냅샷. 문서만 — 코드 시험 미실행(변경 없음), 비밀값 0. ORDER-0913 대기열 등록. 다음: 지피 v2 검토·price-verify 805fa5e 검토 대기 / 빈 실행이면 ORDER-0913 설계 문서.
+- 2026-12-05 12:1x KST 주말 정각 실행: 지피 새 파일 3건(09:22 ORDER-0913·11:56 EXECUTION-PROTOCOL·11:59 verdict-display REVIEW) — 지피 미확인 카운트 해소(알림 불필요). verdict-display CR-VD-1~4 반영 설계 v2 `3b3725a`: 승격 근거 허용 목록(현재 실제 L1·L2 0건), L2 매수 조건 7개 분리·거래 이력 미확인 시 비율 미표시, 합의된 비중 분모 없음 확인 → 순태씨 결정 전 비중 기반 L2 닫음(제안 4계좌+CMA·종목 합산), 비중 축소=위험관리(회사 판단 위조 금지), 매도 예시는 자동 조건 아님, revisit schemaVersion 2 필수·legacy 승격 없음·해시 결속, level 불변 스냅샷. 문서만 — 코드 시험 미실행(변경 없음), 비밀값 0. ORDER-0913 대기열 등록. 다음: 지피 v2 검토·price-verify 805fa5e 검토 대기 / 빈 실행이면 ORDER-0913 설계 문서.
